@@ -71,6 +71,8 @@ what works, what fails and what you could not test, with screenshots and video.
 ## Step 2. Install, build and run
 - Install the approved dependency list (in containers where possible). Restore packages, build
   every solution/project that is part of the product; record warnings and failures per project.
+  Compare with Prompt 1's delivery assessment (build order, reproducibility, checked-in
+  binaries, machine-installed components) and write back what a clean build really needed.
 - Start the parts in the right order; health-check each (port open, page loads, API responds,
   service logs "started"). Capture logs to testing/logs/.
 

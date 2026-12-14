@@ -49,7 +49,9 @@ Step 5c/5d outputs: api-catalog.csv (authentication per endpoint), logging.csv (
 secrets in logs), file-interfaces.csv, config-settings.csv, ui-logic-in-screens.csv (SQL built
 in screens) and licences.csv; and the Step 5e integrations outputs: integration-auth.csv,
 inbound-surfaces.csv, TLS and certificate validation, payload signing, data shared with each
-partner, and the compliance scope each integration brings. Confirm each
+partner, and the compliance scope each integration brings. From the Step 5f delivery outputs:
+supply-chain.csv, signing.csv, checked-in-binaries.csv, package-feeds.csv, secrets in pipeline
+definitions (locations only), who can change pipelines and approve releases. Confirm each
 one and add it to the findings with its own evidence.
   M1  Pattern-based static scan (lightweight SAST). Write analysis/security/tools/sec-scan.*
       with named rules for every language found: hard-coded secrets, keys, IVs/salts; weak or

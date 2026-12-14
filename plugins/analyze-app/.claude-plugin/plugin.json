@@ -1,6 +1,6 @@
 {
   "name": "analyze-app",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Guided, repeatable application assessment for ECI teams: end-to-end analysis, cyber security assessment, end-to-end testing with Playwright, and modernization planning (convert vs redesign), driven by a short interview. Outputs stay local, branded with the ECI logo.",
   "author": {
     "name": "Badrinarayanan Rangarajan"

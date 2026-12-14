@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+- Stage A gets a build, CI/CD, release and deployment deep dive (Step 5f) for any toolchain: build inventory and dependency graph, reproducibility on a clean machine (checked-in binaries, machine-installed components, floating versions), package feeds and artifacts, every pipeline with triggers, agents, duration and 90-day success rate, a quality-gate matrix (enforced vs skippable), branching and forward-porting, versioning and release model, packaging, distribution and code signing, environments and deployment steps (manual vs automated), rollback and recovery, supply-chain integrity (SLSA level, SBOM, provenance, pipeline permissions), DORA metrics, and the bus factor of the release process.
+- New Delivery Assessment (md, html, xlsx) with engineer-to-customer diagram, pipeline map and DORA tiles; deck slide 10b.
+- Stage T compares its clean build with the assessment; Stages S, M and C use the results.
+
 ## 0.5.0
 - Stage A gets an integrations deep dive (Step 5e): finds every external system and internal service, including hidden ones (direct database access, file drops, mailboxes, desktop automation, other ECI products, customer-built integrations); for each: category, pattern, protocol and version, contracts and field mappings, deprecated API versions, authentication and transport (secret locations only), reliability (timeouts, retries, idempotency, reconciliation), monitoring and support, data ownership and personal data shared with partners, tenancy and sandbox/production switching, blast radius, inbound surfaces, lifecycle and obligations, testability and incident history.
 - Context, data-flow and sequence diagrams, a modules x integrations matrix, health per integration and the ten riskiest; new Integrations Assessment (md, html, xlsx) and deck slide 9a.

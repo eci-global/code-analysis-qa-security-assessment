@@ -112,7 +112,9 @@ and database permissions feed D3 and D8, portability blockers feed D13. The UI a
 cross-cutting assessment feeds D4 (licences), D7 (logging, observability, resilience), D11
 (documentation) and D12 (cost signals). The integrations assessment feeds D3 and D4 (partner
 and supply-chain risk), D7 (reliability and monitoring) and D8 (personal data shared with
-partners, data-processing agreements, data residency). List the evidence an
+partners, data-processing agreements, data residency). The delivery assessment feeds D4
+(SLSA level, SBOM, signing, provenance), D5 (quality gates), D6 (DORA metrics) and D11 (bus
+factor of the release process). List the evidence an
 auditor would need that the repository cannot provide (policies, training records, access
 reviews, incident records, vendor contracts, production monitoring), with who holds it.
 

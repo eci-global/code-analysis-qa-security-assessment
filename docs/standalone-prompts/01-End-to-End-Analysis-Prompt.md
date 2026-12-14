@@ -223,6 +223,8 @@ Each part starts with "In short" (3–5 lines), then detail with tables, then "W
      Solutions and build outputs; pipelines (full vs incremental), tests and gates; branching and
      forward-porting between release branches; version and patch numbering; how a release
      reaches customers/environments (deployer, downloader, installer, updater); rollback.
+     Summarize the Step 5f delivery assessment here (DORA numbers, gate matrix, maturity per
+     area) and link to it.
 
 ## Step 5. Code analysis (analysis/code-analysis/)
 Write re-runnable scripts (one analyser per language family found in Step 2, e.g.
@@ -706,6 +708,94 @@ context diagram, filterable inventory, one card per integration, health heat map
 <PRODUCT_NAME>-Integrations-Assessment.xlsx. Summarize it in 05-Integrations-and-Services.md and
 link it there.
 
+## Step 5f. Build, CI/CD, release and deployment deep dive (analysis/delivery/)
+How code becomes something customers run decides how fast and how safely the product can change.
+Cover the whole path from a developer's commit to a running customer environment, for any
+toolchain (MSBuild, Maven/Gradle, npm/yarn/pnpm, pip/poetry, Go, Cargo, make/CMake, Ant, Bazel,
+InstallShield/WiX/Inno/MSIX, Docker, Helm, Terraform/Bicep/ARM, Ansible). Read pipeline
+definitions in the repo (azure-pipelines*.yml, .github/workflows, Jenkinsfile, .gitlab-ci.yml,
+TeamCity/Octopus/Bamboo exports, build scripts) and, read-only, pipeline runs, branch policies,
+releases and artifacts from Azure DevOps or GitHub Enterprise and ECI Lore repo_pipeline,
+repo_git, pr_list and toolchain_cluster. Write re-runnable scripts tools/delivery-analyze.* that
+write the CSVs to analysis/delivery/out/.
+
+Answer each of these with evidence and counts:
+A. Build inventory: every solution/project/package and what it produces (executables,
+   libraries, services, web packages, installers, containers, database packages, reports);
+   the build order and the project dependency graph; build tools and SDK versions pinned or
+   floating; projects that are part of the repo but never built, and outputs that are built
+   but never shipped.
+B. Reproducibility: can a clean machine build it from the repo alone? Checked-in binaries and
+   DLLs (count, size, known origin or not), references to absolute paths, network shares, GAC
+   or machine-installed components, packages restored from unknown or public feeds, lock
+   files present, deterministic builds, build warnings count, how long a full build takes.
+   Compare with what Stage T experienced when it built the product.
+C. Dependency and artifact management: package feeds used (internal Azure Artifacts/GitHub
+   Packages vs public), version pinning, private package versions shared across repos (Lore
+   stale_internal_packages), where artifacts are stored, retention, and naming.
+D. Pipelines: each pipeline with trigger (commit, pull request, schedule, manual), stages and
+   jobs, agents (hosted or self-hosted, OS, what is installed on them), duration, success rate
+   over the last 90 days, flaky steps, manual steps, approvals, and pipeline templates shared
+   from ECI.
+E. Quality gates: what must pass before merge and before release: compile, unit and integration
+   tests (count and runtime), code coverage threshold, static analysis (SonarQube, CodeQL),
+   dependency and secret scanning (Mend, Dependabot, GitHub Advanced Security), licence checks,
+   container scanning, infrastructure-as-code scanning, database script validation, UI and
+   end-to-end tests, performance tests, manual QA sign-off. Gates that exist but can be
+   skipped or are set to "continue on error".
+F. Branching and change flow: branching model (trunk, GitFlow, release branches, customer
+   branches), branch policies (required reviewers, build validation, linked work items),
+   pull request size and review time (pr_list), forward-porting or cherry-picking between
+   release branches (how often, by hand or automated, and missed ports), merge conflicts and
+   long-lived branches.
+G. Versioning and release model: version and patch numbering explained with an example; how
+   a version is stamped into binaries, database and installers; release cadence (major,
+   minor, patch, hotfix); release notes and change logs; how a release is approved; how many
+   versions are supported in the field at once.
+H. Packaging and distribution: installers, updaters, downloaders, click-once, MSI/MSIX, app
+   stores, container images, web deploy packages; code signing (which artifacts are signed,
+   with what, where the certificate lives: location only); what a customer or hosting team
+   has to do to install or upgrade; prerequisites the installer checks.
+I. Deployment and environments: environments (dev, test, staging, production, per-customer),
+   how each is deployed (pipeline, script, manual steps, remote desktop), infrastructure as
+   code or hand-built servers, configuration per environment, database deployment and its
+   order with the application, zero-downtime or maintenance windows, feature flags at release,
+   how hosted customers vs on-premise customers are upgraded and how long a full rollout takes.
+J. Rollback and recovery: how a bad release is rolled back (application, database, both),
+   whether database changes are reversible, backups taken before upgrade, how long it takes,
+   when it was last done.
+K. Supply-chain integrity (hand to Stage S and C): build provenance and the SLSA level the
+   pipeline could claim, SBOM generation, signed commits and tags, protected branches,
+   secrets in pipeline definitions or variables (locations only), who can change pipelines
+   and approve releases, service connections and their scope, self-hosted agent hygiene.
+L. Delivery performance (DORA, from the last 6–12 months where data exists): deployment or
+   release frequency, lead time for changes (commit to release), change failure rate (hotfixes
+   and rollbacks per release), time to restore (from incident tickets); plus pipeline success
+   rate, build duration and pull request cycle time. Label each "measured" or "estimated".
+M. People and process: who can build and release (bus factor of the release process),
+   release runbooks and checklists, manual steps that only one person knows, release-day
+   effort in person-hours, Jira or Azure Boards release tickets.
+Diagrams: the path from engineer to customer (commit → pull request → build → test → package
+→ sign → release → deploy per channel), the branching and forward-porting flow, and the
+pipeline map (pipelines, triggers and what each produces).
+Data files in delivery/out/: build-projects.csv, build-outputs.csv, checked-in-binaries.csv,
+package-feeds.csv, pipelines.csv, pipeline-runs-summary.csv, quality-gates.csv,
+branch-policies.csv, forward-ports.csv, releases.csv, signing.csv (artifact, signed yes/no,
+certificate location only), environments.csv, deployment-steps.csv (manual vs automated),
+supply-chain.csv, dora.csv.
+Write <PRODUCT_NAME>-Delivery-Assessment.md with: 1 Executive summary (DORA numbers, the five
+numbers that matter, and a maturity rating per area A–M: Good / Needs work / Poor);
+2 Build inventory and dependency graph; 3 Reproducibility; 4 Dependencies and artifacts;
+5 Pipelines; 6 Quality gates (a gate matrix: gate × pipeline × enforced or skippable);
+7 Branching and change flow; 8 Versioning and release model; 9 Packaging and distribution;
+10 Deployment and environments; 11 Rollback and recovery; 12 Supply-chain integrity;
+13 Delivery performance; 14 People and process; 15 Top improvements, each sized S/M/L/XL;
+16 What could not be checked and who can close each gap; 17 Data files.
+Also build <PRODUCT_NAME>-Delivery-Assessment.html (branded, self-contained: engineer-to-customer
+diagram, pipeline map, gate matrix, DORA tiles with trend charts) and
+<PRODUCT_NAME>-Delivery-Assessment.xlsx. Summarize it in 06-Build-CICD-Release-Deployment.md and
+link it there.
+
 ## Step 6. Visual guide (analysis/<PRODUCT_NAME>-Visual-Guide.html)
 One self-contained, branded, interactive page that shows how the whole system works, for
 someone who has never seen the code. A left-hand navigation, a global search box ("find the code
@@ -759,7 +849,8 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
     the context diagram, one card per integration with its health and sequence diagram, and
     the modules × integrations dependency matrix (from Step 5e).
   11 Background services and jobs: one card per service/job (trigger, what it does, tables).
-  12 CI/CD: toolchain and lineage, pipelines, today's runs.
+  12 CI/CD: toolchain and lineage, pipelines, today's runs, the pipeline map, the quality-gate
+    matrix and the DORA tiles (from Step 5f).
   13 Release model: version numbers explained, branching and forward-porting, from engineer to
     customer.
   L ECI Lore insights (dated): product posture, product cohort (related repos), security scan
@@ -840,7 +931,7 @@ Requirements:
 - Views with a toggle: "Slides" (the deck), "Document" (the full stitched document), and embedded
   views of the companion documents (README, each part, code-analysis report and tables, visual
   guide with all its flowcharts, the Step 5b database assessment, the Step 5c UI assessment, the Step 5d cross-cutting
-  assessment, the Step 5e integrations assessment, the Step 6b catalogs and persona hub, and the security
+  assessment, the Step 5e integrations assessment, the Step 5f delivery assessment, the Step 6b catalogs and persona hub, and the security
   documents once Prompt 2 adds them).
 - A deck of about 30–35 slides, each titled with its point, not its topic (for example
   "Seven flows carry the business", "Mostly simple methods, with a dangerous tail").
@@ -866,6 +957,8 @@ Requirements:
     9a Which integrations could hurt us most: health per integration, blast radius, the ten
        riskiest, and data shared with partners (Step 5e)
     10 How it is built and shipped
+    10b How fast and how safely it ships: DORA numbers, quality gates that can be skipped,
+       manual steps, rollback, signing and supply-chain integrity (Step 5f)
     10a How to install, run and test it today (prerequisites, set-up steps, the tests that
         exist and the gaps)
     11 Code health: cyclomatic and cognitive complexity distributions, and the dangerous tail
@@ -893,6 +986,8 @@ Requirements:
 ## Step 9. Check before you finish
 - Re-run every count you quote and confirm it matches; database object counts must agree
   across 04-Database.md, the database assessment, the table catalog and db-objects.csv.
+- Pipeline, project and release counts must agree across 06-Build-CICD-Release-Deployment,
+  the delivery assessment and the visual guide.
 - Integration counts must agree across 05-Integrations-and-Services, the integrations
   assessment, the visual guide and integrations.csv (same INT ids).
 - Screen counts must agree across 03-Functional-Modules, the UI assessment, the screen catalog

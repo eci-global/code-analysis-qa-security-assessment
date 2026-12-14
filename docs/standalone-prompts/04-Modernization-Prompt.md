@@ -163,7 +163,8 @@ Write each as its own document and add it to the blueprint:
       accessibility tests, security tests in CI, test data management.
   4.14 Observability and operations: logs, metrics, traces through ECI's observability platform,
       SLOs and error budgets, alerting, runbooks, on-call, incident management.
-  4.15 Developer experience: repository layout (monorepo or not), CI/CD with preview
+  4.15 Developer experience: start from Prompt 1's delivery assessment (DORA baseline, gate
+      matrix, manual steps, rollback); repository layout (monorepo or not), CI/CD with preview
       environments per pull request, trunk-based development, feature flags, signed desktop and
       mobile builds, development on any OS, coding standards and quality gates.
   4.16 New features: by persona (from the feature catalog), first-release shortlist, and radical
