@@ -78,6 +78,10 @@ what works, what fails and what you could not test, with screenshots and video.
 - Create the database(s) from the repo's schema scripts/migrations in the documented order
   (baseline, then change scripts/patches up to COMMIT); record object counts and compare with
   Prompt 1's numbers; record scripts that fail.
+- Run Prompt 1's live database checks (analysis/tools/db-live.*, Step 5b) read-only against
+  this database: structure checks only (constraints, keys, indexes as built, drift between the
+  scripts and the built database, objects that fail to compile). Write analysis/database/out/
+  live/, mark those numbers "live (test database)", and rebuild the database assessment.
 - Load required reference/configuration data (control tables, menus, settings) from the repo's
   own data scripts; then synthetic seed data from testing/seed/ generators covering every flow
   in Prompt 1's flowcharts and test scenarios: companies/divisions, users and roles (an admin,

@@ -25,6 +25,9 @@ that works as a slide deck plus a full readable document, with every companion d
 - ECI_LOGO:     <path to the official ECI logo file (SVG preferred, else PNG), from ECI's brand
                  assets on SharePoint; if empty, ask me for it before building any report>
 - APP_NAME:     <the application's display name as it should appear on every report>
+- DB_READONLY_COPY: <optional: a non-production, read-only copy of the database you may query for
+                 catalog and statistics (server/database name and sign-in method, never a password);
+                 or "none" (static analysis only, plus the Stage T test database when it exists)>
 
 ## Branding: ECI logo and application name on every report
 Every report you produce carries the ECI logo and APP_NAME:
@@ -209,7 +212,8 @@ Each part starts with "In short" (3–5 lines), then detail with tables, then "W
      legacy paths); control/configuration tables; how much business logic lives in the database
      (procedures, CLR, triggers, jobs); patch and version scheme for schema changes; data-driven
      UI (menus, screens, fields defined in tables); integration tables; multi-tenancy model;
-     database risks.
+     database risks. Summarize the Step 5b database assessment here (normalization, keys,
+     indexing, procedures and triggers, data access, portability) and link to it.
   05-Integrations-and-Services.md
      Every external system and internal service: direction, protocol, authentication, where it
      is configured, what breaks if it is down; a full inventory table.
@@ -297,6 +301,190 @@ Also build:
   complexity, a module heat map, the package-metrics main-sequence chart) and
   <PRODUCT_NAME>-Code-Analysis.xlsx (branded summary sheet plus one sheet per CSV).
 
+## Step 5b. Database deep dive (analysis/database/)
+The database often holds as much of the product as the application code: treat it as a system of
+its own. Work for any engine (SQL Server, Oracle, PostgreSQL, MySQL/MariaDB, DB2, SQLite,
+Progress, Informix, NoSQL stores) and any source of truth (schema scripts, migrations, ORM models
+and mappings, DACPAC/SSDT projects, Liquibase/Flyway/EF/Alembic/Rails migrations, patch folders,
+backups or schema dumps checked into the repo). Write re-runnable scripts tools/db-analyze.* (and
+tools/db-live.* below) that write the CSVs to analysis/database/out/.
+
+Two modes; label every number with the mode it came from:
+  - static (always): parse the schema and SQL code in the repo, plus every query in the
+    application code (inline SQL, ORM queries, stored-procedure calls).
+  - live (only when a database is available to you): run read-only catalog and statistics
+    queries (INFORMATION_SCHEMA, sys.* / DMVs, pg_catalog / pg_stat_*, ALL_* / DBA_* views,
+    performance_schema) against (a) the local test database built in Stage T, or (b) a
+    non-production, read-only copy the user names in `db_readonly_copy`. Never connect to
+    production. Never change anything (no DDL, no DML, no index or statistics maintenance).
+    Use integrated or token sign-in or an environment variable; never write a password into
+    any file. Report counts, sizes and shapes only, never data values. Usage statistics
+    (unused indexes, missing-index suggestions, wait and query stats) mean something only on
+    a copy with realistic data and workload: on the Stage T test database report structure
+    checks only, and say so.
+
+Answer each of these questions with evidence (object, file and line, or catalog query), a count,
+and "what this means":
+
+A. Inventory and size
+  - Which databases and schemas exist, what each holds, and which modules use which?
+  - How many of each object: tables, views, materialized/indexed views, stored procedures,
+    functions (scalar, table-valued, inline), triggers (DML, DDL, logon), sequences, synonyms,
+    user-defined and table types, CLR/Java/external assemblies, packages (Oracle), jobs
+    (SQL Agent, cron, pg_cron, DBMS_SCHEDULER), linked servers / database links, queues
+    (Service Broker, AQ), full-text catalogs, partition functions/schemes, external tables,
+    ETL packages (SSIS, ADF, Informatica), report datasets?
+  - Lines of SQL per object type and per module; the 25 largest procedures; objects per module
+    (bar chart).
+  - Live: row counts and data/index size per table, the 25 largest tables, growth if history
+    is available, database file sizes.
+B. Table design and normalization
+  - Does every table have a primary key? Which are heaps (no clustered index, where the engine
+    has one)? Surrogate vs natural vs composite keys, and is the choice consistent?
+  - Normalization, table by table, with the evidence for each flag:
+      1NF: repeating column groups (Phone1, Phone2, Phone3 / Amt01..Amt12 arrays), delimited
+           lists in one column (comma- or pipe-separated IDs or codes), JSON/XML blobs used
+           as hidden tables;
+      2NF: non-key columns that depend on part of a composite key;
+      3NF: columns copied from another table (e.g. a customer name on every order line;
+           detect same-name/same-type columns across tables joined by a key) and stored
+           derived values (totals, balances, counts) with no rule that keeps them right.
+    For each table give the highest normal form it plausibly meets, and separate deliberate
+    denormalization (reporting, history snapshots, performance, documented) from accidental.
+  - Anti-patterns: entity-attribute-value tables, polymorphic foreign keys (type + id), one
+    "god table" used for many things, "one true lookup table", wide tables (> 50 and > 100
+    columns), tables with mostly nullable columns, status or type stored as free text instead
+    of a code table, booleans as 'Y'/'N' or 0/1 strings, columns that the schema defines but no
+    code reads or writes (dead columns).
+C. Keys, relationships and integrity
+  - Declared foreign keys vs implied ones: columns named like keys (…Id, …_id, …Key, …No, …Code)
+    that are joined on in SQL or code but have no constraint. Build inferred-relationships.csv
+    from the joins and say how sure each one is.
+  - Unique, check, default and NOT NULL constraints: coverage per table; where the rules live
+    instead (application code, triggers, nowhere).
+  - Cascade rules on delete/update and where they are dangerous.
+  - Live: disabled or untrusted constraints; orphan-risk relationships (only counts of rows
+    that break an inferred relationship, on a non-production copy).
+  - Draw an entity-relationship diagram per module (Mermaid erDiagram or SVG) from declared
+    and inferred keys, marked differently, plus one overview of the core entities.
+D. Indexing
+  - Indexes per table; clustered key choice (narrow, unique, ever-increasing, or a random
+    GUID or wide composite that fragments); tables with no index at all.
+  - Foreign keys (declared and inferred) with no supporting index.
+  - Duplicate and overlapping indexes (same leading columns), very wide indexes, indexes on
+    low-selectivity flags, tables with so many indexes that writes suffer.
+  - Queried but unindexed: columns used in WHERE, JOIN, ORDER BY and GROUP BY by procedures and
+    application queries, compared with the indexes that exist (static).
+  - Filtered, covering/included-column, columnstore, full-text, spatial and partial indexes in use.
+  - Live, realistic copy only: unused indexes, missing-index suggestions (treated as hints, not
+    answers), fragmentation, out-of-date statistics, heaps with forwarded records.
+E. Data types and consistency
+  - Deprecated or risky types (text, ntext, image, legacy timestamp, money vs decimal, float
+    for money or quantities), oversized types (varchar(max)/CLOB for short values), char
+    padding, mixed Unicode and non-Unicode for the same kind of data.
+  - The same column name with different types or lengths across tables (causes implicit
+    conversions and lost index use).
+  - Dates and times: types used, time zone handling, local time vs UTC, dates stored as strings.
+  - Identity/sequence columns at risk of running out (int nearing its maximum, live).
+  - Collation and character set differences between databases, tables and columns.
+F. Stored procedures, functions and SQL code
+  - How many procedures and functions, by module and by size, cyclomatic and cognitive
+    complexity (from sql-objects.csv in Step 5), and how much business logic lives in the
+    database vs the application (share of rules, posting and calculations).
+  - Who calls what: a call graph of procedure → procedure/function/table, and application
+    module → procedure; call depth; procedures that nothing calls (candidates for removal,
+    checked against dynamic calls, reports, jobs and integrations before calling them dead).
+  - Practices, with counts and locations: dynamic SQL (and whether it is parameterized;
+    hand the unsafe ones to Stage S), cursors and row-by-row loops, SELECT *, NOLOCK and
+    other table hints, functions on indexed columns and other non-sargable predicates,
+    scalar functions in WHERE or SELECT over large sets, implicit conversions, missing or
+    inconsistent error handling (TRY/CATCH or EXCEPTION blocks, @@ERROR), transactions
+    opened without a guaranteed commit/rollback, nested transactions, temp tables vs table
+    variables, RECOMPILE and plan hints, deprecated syntax, cross-database and linked-server
+    calls, xp_cmdshell, OLE automation or file-system access from SQL, hard-coded server,
+    database or path names.
+  - Triggers: how many, on which tables, what logic they hide, nested/recursive triggers, and
+    their cost on busy tables.
+  - Views: nesting depth, views over views, SELECT * views, views that hide heavy joins.
+G. How the application reaches the data
+  - Access technology per module (ORM, micro-ORM, ADO/JDBC/ODBC, stored procedures only, inline
+    SQL); counts of inline SQL statements in application code; SQL built by string
+    concatenation (hand to Stage S); N+1 query patterns; queries inside loops.
+  - Connection handling: where connection strings live (location only, never values),
+    pooling, timeouts, retry logic, read vs write routing, one login for everything or
+    least-privilege logins.
+  - Transaction boundaries: in code, in procedures, or both; distributed transactions.
+H. Concurrency and transactions
+  - Isolation levels set (database default, per connection, per procedure), snapshot or
+    read-committed-snapshot use, dirty reads, optimistic concurrency columns (rowversion,
+    version numbers), lock escalation risks, objects updated in different orders by different
+    procedures (deadlock risk), long-running transactions and batch jobs that block users.
+I. Data lifecycle, history and volume
+  - History, audit and archive tables; soft delete; who/when columns (created/modified by/at)
+    coverage per table; temporal tables or change data capture; retention and purge jobs, or
+    none; partitioning; how big each table gets per tenant per year (live or from inputs).
+J. Security and privacy in the database (hand findings to Stage S and Stage C)
+  - Columns holding personal, payment, health, bank or government-ID data (pii-columns.csv, by
+    name, type and table only); which are encrypted, masked, hashed or tokenized, and how.
+  - Encryption at rest (TDE or equivalent), column encryption, keys and certificates (names
+    only), backups encryption if configured in the repo.
+  - Permissions model: application logins and their rights (owner or sysadmin is a finding),
+    roles, schema separation, row-level security, execute-only access to procedures, grants
+    to public.
+  - Audit trails held in the database, and secrets or credentials stored in tables (location
+    and column only).
+K. Multi-tenancy
+  - Tenant model (database per customer, schema per customer, shared tables with a tenant
+    key, or a mix); tables that lack the tenant key where it is expected; cross-tenant queries;
+    per-customer customizations held in the schema.
+L. Schema change management
+  - How schema changes ship (migration tool, numbered patch scripts, compare-and-deploy,
+    manual); the version table; whether scripts are idempotent and re-runnable; rollback
+    scripts; reference and seed data scripts; environment-specific scripts.
+  - Drift: differences between the scripts and a database built from them (live, Stage T
+    database), and between release branches if scripts are forward-ported by hand.
+M. Operations
+  - Jobs and schedules (backups, index and statistics maintenance, integrity checks, purges,
+    integrations), high availability and disaster recovery configuration found in the repo
+    (replication, mirroring, log shipping, availability groups), database mail, CDC and
+    change tracking, and what breaks if each job stops.
+N. Engine version and portability (feeds Stage M)
+  - Engine, edition and compatibility level targeted; features deprecated or removed in the
+    next versions; blockers for each likely target (managed cloud database such as Azure SQL
+    Database or Managed Instance, Amazon RDS/Aurora, PostgreSQL): CLR, cross-database
+    queries, linked servers, Agent jobs, xp_cmdshell, FILESTREAM, Service Broker, vendor
+    syntax, case-sensitivity and collation differences. Count each blocker with locations.
+
+Data files in database/out/ (with a mode column where live values are possible):
+  db-objects.csv (database, schema, object, type, module, lines, created by script/migration,
+    called by), tables.csv (table, module, kind: master/transaction/history/config/staging/
+    temp/lookup, columns, nullable %, PK, clustered key, FK out/in declared and inferred,
+    indexes, triggers, tenant key, who/when columns, soft delete, highest normal form,
+    personal-data columns, rows and size if live), columns.csv (table, column, type, length,
+    nullable, default, identity, collation, personal-data class, read by / written by),
+    keys-and-constraints.csv, inferred-relationships.csv (child, parent, columns, evidence,
+    confidence), indexes.csv, index-findings.csv, normalization-findings.csv,
+    datatype-findings.csv, sql-findings.csv (rule, object, file, line), proc-call-graph.csv,
+    proc-usage.csv (procedure, called by application modules, procedures, jobs, reports,
+    integrations), unused-objects.csv (with how sure), triggers.csv, views.csv, jobs.csv,
+    data-access.csv (application file, line, technology, statement kind, parameterized yes/no),
+    pii-columns.csv, tenancy-coverage.csv, schema-change-scripts.csv, portability-blockers.csv,
+    live/*.csv (catalog and statistics extracts, counts and shapes only).
+Write <PRODUCT_NAME>-Database-Assessment.md with: 1 Executive summary (the five numbers that
+matter and a database health score per area A–N: Good / Needs work / Poor, with the evidence
+behind each); 2 Inventory and size; 3 Table design and normalization; 4 Keys and integrity with
+the ER diagrams; 5 Indexing; 6 Data types; 7 Procedures, functions, triggers and views (with the
+30 most complex procedures and the call graph of the core flows); 8 Application data access;
+9 Concurrency; 10 Lifecycle and volume; 11 Security and privacy; 12 Multi-tenancy; 13 Schema
+change management and drift; 14 Operations; 15 Portability and upgrade blockers; 16 Top 20
+database improvements ranked by risk and value, each sized S/M/L/XL; 17 What could not be
+checked (static only, no realistic data, missing scripts) and who can close each gap;
+18 Data files and the queries used.
+Also build <PRODUCT_NAME>-Database-Assessment.html (branded, self-contained, sortable and
+filterable tables, the ER diagrams, objects-per-module and index-findings charts, a normalization
+heat map by module) and <PRODUCT_NAME>-Database-Assessment.xlsx (summary sheet plus one sheet per
+CSV). Summarize it in 04-Database.md and link it there.
+
 ## Step 6. Visual guide (analysis/<PRODUCT_NAME>-Visual-Guide.html)
 One self-contained, branded, interactive page that shows how the whole system works, for
 someone who has never seen the code. A left-hand navigation, a global search box ("find the code
@@ -335,11 +523,14 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
   8 Reporting: how a report is produced and delivered.
   9 Database: databases and what each holds, heritage/naming oddities explained, anatomy of a
     procedure/migration name, anatomy of a change script, configuration held in the database,
-    code running inside the database, objects per module (bar chart).
+    code running inside the database, objects per module (bar chart), the ER diagrams per
+    module, a normalization and index-health heat map by module, and the procedure call graph
+    of the core flows (from Step 5b).
   T Table catalog: every table defined in the repo, profiled by a script (domain/module,
     kind: master, transaction, history, config, staging, temp; flags: holds personal or
-    payment data, has triggers, used by integrations; database), searchable and filterable,
-    with counts.
+    payment data, has triggers, used by integrations; database; primary key, declared and
+    inferred foreign keys, indexes, highest normal form, tenant key, rows and size if live),
+    searchable and filterable, with counts.
   10 Integrations: full searchable inventory (partner, direction, protocol, auth, config).
   11 Background services and jobs: one card per service/job (trigger, what it does, tables).
   12 CI/CD: toolchain and lineage, pipelines, today's runs.
@@ -422,7 +613,7 @@ Requirements:
   network calls. Opens by double-click, works offline.
 - Views with a toggle: "Slides" (the deck), "Document" (the full stitched document), and embedded
   views of the companion documents (README, each part, code-analysis report and tables, visual
-  guide with all its flowcharts, the Step 6b catalogs and persona hub, and the security
+  guide with all its flowcharts, the Step 5b database assessment, the Step 6b catalogs and persona hub, and the security
   documents once Prompt 2 adds them).
 - A deck of about 30–35 slides, each titled with its point, not its topic (for example
   "Seven flows carry the business", "Mostly simple methods, with a dangerous tail").
@@ -435,6 +626,10 @@ Requirements:
     6  How every screen/request flows through the layers, and what decides what loads
     7  Modules, in families (counts and sizes)
     8  The database: how much logic it holds as well as data
+    8a Database design: normalization, keys and integrity, indexing (with the health score
+       per area)
+    8b Code inside the database: procedures, triggers and views, call graph, practices that
+       hurt (dynamic SQL, cursors, NOLOCK, no error handling), portability blockers
     9  The ways the product talks to the outside world
     10 How it is built and shipped
     10a How to install, run and test it today (prerequisites, set-up steps, the tests that
@@ -462,7 +657,10 @@ Requirements:
 - Every number on a slide links to its source section in the Document view.
 
 ## Step 9. Check before you finish
-- Re-run every count you quote and confirm it matches.
+- Re-run every count you quote and confirm it matches; database object counts must agree
+  across 04-Database.md, the database assessment, the table catalog and db-objects.csv.
+- Confirm no database output holds data values (only names, counts, sizes and shapes) and no
+  connection string or password.
 - Open every HTML file in a browser and look at every slide and view: no overflow, overlapping
   text, empty slides, broken internal links or console errors.
 - Search all outputs for secret values, personal data (emails, phone numbers), internal hostnames

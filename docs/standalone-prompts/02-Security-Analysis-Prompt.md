@@ -50,6 +50,10 @@ no secret values anywhere.
 - If you read a file from a team checkout, confirm it is byte-identical to the clean copy.
 
 ## Step 2. Methods (record each one's commands, coverage, limits and date)
+Start from Prompt 1's database assessment (analysis/database/out/): dynamic SQL and SQL built
+by string concatenation (sql-findings.csv, data-access.csv), database permissions and logins,
+pii-columns.csv, secrets stored in tables, xp_cmdshell and file access from SQL. Confirm each
+one and add it to the findings with its own evidence.
   M1  Pattern-based static scan (lightweight SAST). Write analysis/security/tools/sec-scan.*
       with named rules for every language found: hard-coded secrets, keys, IVs/salts; weak or
       home-made crypto (DES/3DES/RC2/RC4, MD5/SHA1 for passwords, ECB, fixed IV/salt, low

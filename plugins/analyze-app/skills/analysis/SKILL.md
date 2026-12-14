@@ -1,6 +1,6 @@
 ---
 name: analysis
-description: Stage A of the ECI application assessment - analyse any repository end to end (inventory, README, architecture including how to install, run and test, functional modules, database, integrations, build and release, code metrics with cyclomatic and cognitive complexity, visual guide with flowcharts of every major function, current-state catalogs, master HTML deck). Use when the user types /analyze-app:analysis or asks for an end-to-end analysis of an application repo.
+description: Stage A of the ECI application assessment - analyse any repository end to end (inventory, README, architecture including how to install, run and test, functional modules, a database deep dive (normalization, keys, indexing, stored procedures, triggers, data access, portability), integrations, build and release, code metrics with cyclomatic and cognitive complexity, visual guide with flowcharts of every major function, current-state catalogs, master HTML deck). Use when the user types /analyze-app:analysis or asks for an end-to-end analysis of an application repo.
 ---
 
 # Stage: End-to-end analysis

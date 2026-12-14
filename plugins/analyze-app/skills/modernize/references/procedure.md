@@ -94,7 +94,9 @@ Write each as its own document and add it to the blueprint:
       logically covers every table (normalised roles, permissions, data scopes), enforced in the
       database (row-level security) and the services, with a CI check that no table is left
       uncovered; audit trail for every change.
-  4.4 Data: target data model (normalised; schemas by bounded context; conventions every table
+  4.4 Data: start from Prompt 1's database assessment (normalization and key findings,
+      inferred relationships, portability-blockers.csv, logic held in procedures and triggers
+      and where it moves); target data model (normalised; schemas by bounded context; conventions every table
       follows: keys, audit columns, tenant id, soft delete, money as exact decimal, time zones);
       key table definitions (DDL); diagrams; four kinds of store (transactional, platform shared
       across customers, documents/files, analytics/search); volumes, partitioning and indexes;

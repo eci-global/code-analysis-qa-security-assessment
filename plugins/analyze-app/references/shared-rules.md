@@ -18,6 +18,7 @@ These apply to every stage, on top of each procedure's own rules.
    | JIRA_PROJECTS | common.jira_projects |
    | PRODUCT_LINE | common.product_line |
    | ECI_LOGO | common.eci_logo |
+   | DB_READONLY_COPY | common.db_readonly_copy |
    | COMMIT | detected.commit |
    | COMPLIANCE | security.compliance |
    | HOST_SCANS | security.host_scans |

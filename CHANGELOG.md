@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+- Stage A gets a database deep dive (Step 5b) for any engine: inventory and counts of every object type (tables, views, procedures, functions, triggers, jobs, linked servers...), normalization table by table (1NF/2NF/3NF evidence, deliberate vs accidental denormalization), primary and foreign keys declared vs inferred, constraints, ER diagrams per module, indexing (missing, duplicate, queried-but-unindexed), data types, procedure call graph and unused objects, SQL practices (dynamic SQL, cursors, NOLOCK, error handling, transactions), how the app reaches the data, concurrency, history and retention, security and personal data in the database, multi-tenancy, schema change management and drift, operations, and portability blockers for cloud or engine moves.
+- Static by default; read-only live catalog checks against the Stage T test database or a non-production copy named in the new optional input `db_readonly_copy`. Never production, never data values, never passwords.
+- New Database Assessment report (md, html, xlsx) and CSVs; deck slides 8a and 8b; visual guide and table catalog extended; Stages S, M and C now use the database findings.
+- README: visual overview with infographics.
+
 ## 0.2.0
 - New final stage C, `/analyze-app:score`: scores, KPIs and metrics across 13 domains, assessed against current US enterprise software development guidance (NIST SSDF and 800-218A, CISA Secure by Design, NIST CSF 2.0, SP 800-53, SLSA, SBOM, OWASP ASVS/SAMM, CISQ, DORA, Section 508/WCAG), data governance and privacy (NIST Privacy Framework, GLBA, HIPAA, SOX ITGC, state privacy and breach laws) and AI governance (NIST AI RMF and GenAI profile, federal policy, FTC, state AI laws, ISO 42001).
 - Regulatory register verified at run time, evidence map, KPI register (xlsx), score caps for open Critical/High findings and unmet "must" requirements, confidence levels, projections per modernization path, compliance matrices, governance RACI, dashboard and `scorecard.json` for trends.

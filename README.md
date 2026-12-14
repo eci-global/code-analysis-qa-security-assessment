@@ -33,7 +33,7 @@
 
 | Stage | What you get |
 |---|---|
-| 🔍 **A. End-to-end analysis** | README and architecture (including how to install, run and test), functional modules, database, integrations, build and release, code metrics (cyclomatic and cognitive complexity, maintainability, coupling, hotspots, bus factor), a visual guide with a flowchart for every major function, current-state catalogs, and one master HTML deck |
+| 🔍 **A. End-to-end analysis** | README and architecture (including how to install, run and test), functional modules, a database deep dive (normalization, keys, indexing, stored procedures, triggers, data access, portability), integrations, build and release, code metrics (cyclomatic and cognitive complexity, maintainability, coupling, hotspots, bus factor), a visual guide with a flowchart for every major function, current-state catalogs, and one master HTML deck |
 | 🛡️ **S. Cyber security** | Every security finding with evidence, traceability to security and engineering principles, risk register, single points of failure, static-keys inventory (no secret values), network view, fixes with T-shirt sizes |
 | 🧪 **T. End-to-end testing** | The app built and run locally with a seeded database and test logins, tested with Playwright; a report with screenshots of every screen, a video per test and a video of the whole test cycle |
 | 🏗️ **M. Modernization** | Target enterprise architecture, capacity and sizing, infrastructure, platform, software stack, AI integration, cost model, effort to redesign vs effort to convert, and a recommendation |
