@@ -110,7 +110,9 @@ date, controls and KPIs it supports, strength: direct / indirect / none). Includ
 assessment (analysis/database/): its health score per area feeds D1, D2 and D7, pii-columns.csv
 and database permissions feed D3 and D8, portability blockers feed D13. The UI assessment feeds D10 (accessibility) and D2; the
 cross-cutting assessment feeds D4 (licences), D7 (logging, observability, resilience), D11
-(documentation) and D12 (cost signals). List the evidence an
+(documentation) and D12 (cost signals). The integrations assessment feeds D3 and D4 (partner
+and supply-chain risk), D7 (reliability and monitoring) and D8 (personal data shared with
+partners, data-processing agreements, data residency). List the evidence an
 auditor would need that the repository cannot provide (policies, training records, access
 reviews, incident records, vendor contracts, production monitoring), with who holds it.
 

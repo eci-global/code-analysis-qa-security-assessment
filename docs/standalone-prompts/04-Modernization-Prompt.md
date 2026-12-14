@@ -130,8 +130,11 @@ Write each as its own document and add it to the blueprint:
   4.9 Reporting and documents: operational reports, printable documents, analytics/BI, report
       variants consolidated into templates; customers who read the database directly (give
       them a supported data access path).
-  4.10 Integrations: an integration hub; every existing integration mapped to its target
-      (API, events, webhooks, file); partner migration plan.
+  4.10 Integrations: an integration hub; every existing integration (Prompt 1's INT ids and
+      health) mapped to its target (API, events, webhooks, file), API gateway and event
+      platform, reliability patterns (outbox, idempotency, retries, dead-letter), partner
+      migration plan with the order of cut-over and how both old and new run side by side;
+      effort per integration by pattern and health.
   4.11 AI integration (a full design, not a list):
       - AI feature catalog by persona, each with the user value, data needed, model task
         (extract, classify, summarise, generate, plan, act), autonomy level (suggest / draft /

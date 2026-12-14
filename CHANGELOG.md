@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+- Stage A gets an integrations deep dive (Step 5e): finds every external system and internal service, including hidden ones (direct database access, file drops, mailboxes, desktop automation, other ECI products, customer-built integrations); for each: category, pattern, protocol and version, contracts and field mappings, deprecated API versions, authentication and transport (secret locations only), reliability (timeouts, retries, idempotency, reconciliation), monitoring and support, data ownership and personal data shared with partners, tenancy and sandbox/production switching, blast radius, inbound surfaces, lifecycle and obligations, testability and incident history.
+- Context, data-flow and sequence diagrams, a modules x integrations matrix, health per integration and the ten riskiest; new Integrations Assessment (md, html, xlsx) and deck slide 9a.
+- Stage T tests every integration (with failure paths) against sandboxes or contract-based mocks; Stages S, M and C use the results.
+
 ## 0.4.0
 - Stage A gets a UI screens deep dive (Step 5c) for any UI technology: inventory of every screen, dialog, report and template; menu tree and navigation map; per-screen anatomy and complexity class; business logic and SQL inside screens; duplicate and orphan screens; UI technology and third-party controls; consistency; accessibility (WCAG 2.1 AA / Section 508); localization; display and responsiveness; performance signals; usage and defects per screen with a keep/fix/merge/retire view; reports and outputs. New UI Assessment (md, html with screen gallery, xlsx) and a screen catalog in the visual guide.
 - Stage A gets cross-cutting checks (Step 5d): configuration and feature flags, customer customizations, error handling and resilience, logging and observability, performance signals, API catalog, file interfaces, date/time/money handling, open-source licence compliance, documentation, developer experience, defect density, sustainability and cost signals; plus a "what else we looked for" coverage table.

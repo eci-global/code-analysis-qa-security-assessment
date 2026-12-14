@@ -105,7 +105,9 @@ Build testing/TEST-PLAN.md and a traceability matrix from Prompt 1 and Prompt 2:
   branch; every test scenario from Prompt 1 → a test; every screen in Prompt 1's UI assessment
   (analysis/ui/out/ui-screens.csv, same screen ids; Very complex screens get deeper tests) and
   every route/menu function from the screen ↔ table traceability → a "opens, loads, saves, validates, closes" smoke test, checking
-  the expected tables changed; every report → runs and produces output; every integration →
+  the expected tables changed; every report → runs and produces output; every integration in Prompt 1's
+  integrations assessment (same INT ids; sandbox where SANDBOXES allows, else a mock built from
+  its contract and mappings, including its failure paths: timeout, error, duplicate) →
   against its mock; every background job → triggered and asserted; every role → can do what it
   should and cannot do what it shouldn't (authorisation tests).
 - Cross-cutting: login, logout, SSO (mocked identity provider if needed), lockout, password

@@ -216,7 +216,9 @@ Each part starts with "In short" (3–5 lines), then detail with tables, then "W
      indexing, procedures and triggers, data access, portability) and link to it.
   05-Integrations-and-Services.md
      Every external system and internal service: direction, protocol, authentication, where it
-     is configured, what breaks if it is down; a full inventory table.
+     is configured, what breaks if it is down; a full inventory table. Summarize the Step 5e
+     integrations assessment here (context diagram, ten riskiest integrations, health table)
+     and link to it.
   06-Build-CICD-Release-Deployment.md
      Solutions and build outputs; pipelines (full vs incremental), tests and gates; branching and
      forward-porting between release branches; version and patch numbering; how a release
@@ -612,6 +614,98 @@ privacy, testing, build and release, operations, observability, configuration, l
 documentation, people risk, cost), with where it is covered, the evidence strength, and what is
 still not covered and why.
 
+## Step 5e. Integrations deep dive (analysis/integrations/)
+Integrations are where the product depends on systems it does not control, and where outages,
+data errors and security gaps most often start. Cover every external system and internal
+service, whatever the technology. Build on Step 2's inventory and Step 5d's api-catalog.csv and
+file-interfaces.csv; write re-runnable scripts tools/integrations-analyze.* that write the CSVs
+to analysis/integrations/out/. Give every integration one stable id (INT-01…) and reuse it in
+Stages S, T, M and C.
+
+Find them all, including the hidden ones: SDKs and client libraries, HTTP/SOAP clients and
+generated proxies, base URLs and hostnames in code and config, message queues and topics,
+file drops and watched folders, FTP/SFTP/AS2 jobs, email sending and mailbox reading, database
+links and linked servers, ODBC/JDBC access to the product's database by customers, BI tools or
+partners, scheduled exports, embedded or hosted third-party pages (payment pages, maps, e-sign),
+browser redirects, webhooks and listeners, COM/ActiveX and desktop automation of other
+programs, telephony and hardware (printers, scanners, GPS/telematics, card readers), other ECI
+products and shared services (from ECI Lore product_reachability and dependency_cone), and
+integrations customers built themselves (from Confluence, Jira and support notes).
+
+Answer each of these with evidence (file and line, config key, table, ticket) and counts:
+A. Inventory: partner or service, category (payments, tax, email/SMS, telephony, maps and
+   geocoding, accounting/ERP, banking, EDI, CRM, identity, e-signature, shipping, telematics,
+   supplier catalogs, payroll, document storage, analytics, other ECI products, customer-built),
+   direction (inbound, outbound, both), pattern (synchronous API call, webhook/callback, message
+   queue/event, file transfer, database-to-database, email, embedded SDK, hosted page/iframe,
+   screen or desktop automation), protocol, format and version (REST, SOAP, gRPC, GraphQL, EDI
+   X12/EDIFACT, CSV/XML/fixed width, SMTP/IMAP), client library and version, trigger (user
+   action, schedule, event), and volume and frequency where known.
+B. Contracts and mappings: is there a formal contract (OpenAPI, WSDL, XSD, EDI guide, sample
+   files)? Which API version is called, and is it deprecated or near sunset (check the vendor's
+   current notices at run time)? Field mappings between our tables/columns and the partner's
+   fields (integration-mappings.csv), transformations, code lists and units, and where mapping
+   logic lives (code, configuration, database, middleware).
+C. Authentication, transport and secrets (hand to Stage S): method (API key, OAuth client
+   credentials, basic, certificate, IP allow-list, shared folder rights, none), credentials per
+   customer or one for all, where they are stored (location only, never values), rotation,
+   TLS versions and certificate validation (disabled validation is a finding), signing or
+   encryption of payloads and files, inbound authentication of webhooks and listeners.
+D. Reliability: timeouts, retries and backoff, idempotency keys and duplicate detection,
+   ordering, what happens when the call succeeds but our own save fails (or the reverse),
+   outbox/inbox patterns, compensation, dead-letter or error tables, reconciliation jobs,
+   manual reprocessing tools, rate-limit handling, circuit breakers, offline queuing.
+E. Monitoring and support: what is logged (requests and responses, with personal data or card
+   data redacted?), integration status tables and screens, alerts, how support finds and fixes
+   a failed message, audit trail of what was sent and received.
+F. Data ownership and sync: system of record per entity, sync direction and frequency, conflict
+   rules, latency users notice, duplicated master data, personal data shared with each partner
+   (data categories only; feeds Stage C privacy, data-processing agreements and "sharing" under
+   state privacy laws), data residency of the partner.
+G. Configuration and tenancy: per-customer enablement and settings, per-customer endpoints and
+   credentials, how sandbox vs production is switched (risk of test settings in production or
+   the reverse), feature flags.
+H. Coupling and blast radius: which modules, screens, jobs and reports depend on each
+   integration (integration-dependencies.csv); synchronous calls inside user transactions;
+   what users see and what stops when the partner is slow or down; single points of failure;
+   lock-in (how hard it is to switch partner).
+I. Inbound surfaces: every way data enters from outside (APIs, webhooks, listeners and ports,
+   file watchers, mailboxes, direct database access), who can reach it, and validation of
+   what arrives (hand to Stage S).
+J. Lifecycle, cost and obligations: client library and SDK age and end of life, vendor API
+   sunset dates, contract or licence names and per-transaction costs if documented
+   (Confluence, SharePoint; names only), compliance scope each integration brings (PCI DSS for
+   payments, HIPAA business associate terms, banking rules), owner on our side.
+K. Testability (feeds Stage T): sandbox available, mock or simulator in the repo, contract or
+   integration tests present, test data needs.
+L. History: incidents, defects and support tickets per integration (Jira, BuildBetter, Lore
+   telemetry), recent changes and hotspots in integration code (Step 5).
+Diagrams: a system context diagram (the product in the middle, every integration around it,
+coloured by category, arrows by direction); a data-flow diagram with trust boundaries (shared
+with Stage S); a sequence diagram for each of the ten most important integrations, including
+the failure path; a dependency matrix of modules × integrations.
+Health per integration: rate each one Good / Needs work / Poor on contract, security,
+reliability, monitoring, lifecycle and testability, with the evidence, and give an overall
+risk (likelihood × impact) so the ten riskiest stand out.
+Data files in integrations/out/: integrations.csv, integration-endpoints.csv (hostnames and
+routes, no secrets), integration-mappings.csv, integration-auth.csv (method and secret
+location only), integration-reliability.csv, integration-dependencies.csv,
+inbound-surfaces.csv, integration-data-sharing.csv, integration-lifecycle.csv,
+integration-incidents.csv, integration-health.csv.
+Write <PRODUCT_NAME>-Integrations-Assessment.md with: 1 Executive summary (the five numbers
+that matter and the ten riskiest integrations); 2 Inventory by category and pattern; 3 Context
+and data-flow diagrams; 4 Contracts, versions and mappings; 5 Authentication, transport and
+secrets; 6 Reliability; 7 Monitoring and support; 8 Data ownership, sync and data shared with
+partners; 9 Configuration and tenancy; 10 Coupling and blast radius (dependency matrix);
+11 Inbound surfaces; 12 Lifecycle, cost and obligations; 13 Testability; 14 Incidents and
+history; 15 One card per integration (all of the above on one page, with its sequence diagram
+for the top ten); 16 Top improvements, each sized S/M/L/XL; 17 What could not be checked and
+who can close each gap; 18 Data files.
+Also build <PRODUCT_NAME>-Integrations-Assessment.html (branded, self-contained: interactive
+context diagram, filterable inventory, one card per integration, health heat map) and
+<PRODUCT_NAME>-Integrations-Assessment.xlsx. Summarize it in 05-Integrations-and-Services.md and
+link it there.
+
 ## Step 6. Visual guide (analysis/<PRODUCT_NAME>-Visual-Guide.html)
 One self-contained, branded, interactive page that shows how the whole system works, for
 someone who has never seen the code. A left-hand navigation, a global search box ("find the code
@@ -661,7 +755,9 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
     payment data, has triggers, used by integrations; database; primary key, declared and
     inferred foreign keys, indexes, highest normal form, tenant key, rows and size if live),
     searchable and filterable, with counts.
-  10 Integrations: full searchable inventory (partner, direction, protocol, auth, config).
+  10 Integrations: full searchable inventory (partner, direction, protocol, auth, config),
+    the context diagram, one card per integration with its health and sequence diagram, and
+    the modules × integrations dependency matrix (from Step 5e).
   11 Background services and jobs: one card per service/job (trigger, what it does, tables).
   12 CI/CD: toolchain and lineage, pipelines, today's runs.
   13 Release model: version numbers explained, branching and forward-porting, from engineer to
@@ -744,7 +840,7 @@ Requirements:
 - Views with a toggle: "Slides" (the deck), "Document" (the full stitched document), and embedded
   views of the companion documents (README, each part, code-analysis report and tables, visual
   guide with all its flowcharts, the Step 5b database assessment, the Step 5c UI assessment, the Step 5d cross-cutting
-  assessment, the Step 6b catalogs and persona hub, and the security
+  assessment, the Step 5e integrations assessment, the Step 6b catalogs and persona hub, and the security
   documents once Prompt 2 adds them).
 - A deck of about 30–35 slides, each titled with its point, not its topic (for example
   "Seven flows carry the business", "Mostly simple methods, with a dangerous tail").
@@ -767,6 +863,8 @@ Requirements:
     8e Cross-cutting: configuration, logging and observability, error handling, APIs, licences,
        defect density (Step 5d ratings table)
     9  The ways the product talks to the outside world
+    9a Which integrations could hurt us most: health per integration, blast radius, the ten
+       riskiest, and data shared with partners (Step 5e)
     10 How it is built and shipped
     10a How to install, run and test it today (prerequisites, set-up steps, the tests that
         exist and the gaps)
@@ -795,6 +893,8 @@ Requirements:
 ## Step 9. Check before you finish
 - Re-run every count you quote and confirm it matches; database object counts must agree
   across 04-Database.md, the database assessment, the table catalog and db-objects.csv.
+- Integration counts must agree across 05-Integrations-and-Services, the integrations
+  assessment, the visual guide and integrations.csv (same INT ids).
 - Screen counts must agree across 03-Functional-Modules, the UI assessment, the screen catalog
   and the Step 6b screen ↔ table traceability (same screen ids).
 - Confirm no database output holds data values (only names, counts, sizes and shapes) and no
