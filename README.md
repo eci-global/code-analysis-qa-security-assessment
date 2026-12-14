@@ -1,25 +1,130 @@
 <p align="left">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="plugins/analyze-app/assets/eci-logo-dark.png">
-    <img src="plugins/analyze-app/assets/eci-logo.png" alt="ECI" width="140">
+    <img src="plugins/analyze-app/assets/eci-logo.png" alt="ECI" width="120">
   </picture>
 </p>
 
 # analyze-app: ECI application assessment for Claude Code
 
-One command takes any application repository through a complete, repeatable assessment:
+<p align="center"><img src="docs/images/hero.svg" alt="Understand any application in one run: five stages, A Analysis, S Security, T Testing, M Modernization, C Scorecard" width="100%"></p>
+
+<p align="center">
+  <a href="#install-once"><b>Install</b></a> ·
+  <a href="#use-it"><b>Use it</b></a> ·
+  <a href="#commands"><b>Commands</b></a> ·
+  <a href="#where-it-works"><b>Where it works</b></a> ·
+  <a href="CHANGELOG.md"><b>What's new</b></a>
+</p>
+
+## Why it's needed
+
+<img src="docs/images/why.svg" alt="Why this is needed: today versus with analyze-app" width="100%">
+
+> [!NOTE]
+> Works for **any language and stack**. Uses ECI tools when you have them connected: **Lore, Jira and Confluence, GitHub Enterprise, Azure DevOps, BuildBetter, Microsoft 365**.
+
+## What it does
+
+<img src="docs/images/stages.svg" alt="What it does: five stages from analysis to scorecard" width="100%">
+
+<details>
+<summary><b>See everything each stage produces</b></summary>
 
 | Stage | What you get |
 |---|---|
-| **A. End-to-end analysis** | README and architecture (including how to install, run and test), functional modules, database, integrations, build and release, code metrics (cyclomatic and cognitive complexity, maintainability, coupling, hotspots, bus factor), a visual guide with a flowchart for every major function, current-state catalogs, and one master HTML deck |
-| **S. Cyber security assessment** | Every security finding with evidence, traceability to security and engineering principles, risk register, single points of failure, static-keys inventory (no secret values), network view, fixes with T-shirt sizes |
-| **T. End-to-end testing** | The app built and run locally with a seeded database and test logins, tested with Playwright; a report with screenshots of every screen, a video per test and a video of the whole test cycle |
-| **M. Modernization** | Target enterprise architecture, capacity and sizing, infrastructure, platform, software stack, AI integration, cost model, effort to redesign vs effort to convert, and a recommendation |
-| **C. Scorecard and governance** | Scores (0-100 with maturity and confidence), KPIs and metrics for 13 domains, assessed against current US standards: secure software development (NIST SSDF, CISA Secure by Design, NIST CSF 2.0, SLSA, SBOM, OWASP, DORA, Section 508), data governance and privacy (NIST Privacy Framework, GLBA, HIPAA, SOX, state privacy and breach laws) and AI governance (NIST AI RMF and GenAI profile, federal policy, FTC, state AI laws); a regulatory register checked at run time, compliance matrices, a KPI register with baselines and targets, and a dashboard. Not legal advice: applicability is marked "proposed" for Legal to confirm |
+| 🔍 **A. End-to-end analysis** | README and architecture (including how to install, run and test), functional modules, database, integrations, build and release, code metrics (cyclomatic and cognitive complexity, maintainability, coupling, hotspots, bus factor), a visual guide with a flowchart for every major function, current-state catalogs, and one master HTML deck |
+| 🛡️ **S. Cyber security** | Every security finding with evidence, traceability to security and engineering principles, risk register, single points of failure, static-keys inventory (no secret values), network view, fixes with T-shirt sizes |
+| 🧪 **T. End-to-end testing** | The app built and run locally with a seeded database and test logins, tested with Playwright; a report with screenshots of every screen, a video per test and a video of the whole test cycle |
+| 🏗️ **M. Modernization** | Target enterprise architecture, capacity and sizing, infrastructure, platform, software stack, AI integration, cost model, effort to redesign vs effort to convert, and a recommendation |
+| 📈 **C. Scorecard and governance** | Scores (0-100 with maturity and confidence), KPIs and metrics for 13 domains, against current US standards: secure software development (NIST SSDF, CISA Secure by Design, NIST CSF 2.0, SLSA, SBOM, OWASP, DORA, Section 508), data governance and privacy (NIST Privacy Framework, GLBA, HIPAA, SOX, state privacy and breach laws) and AI governance (NIST AI RMF and GenAI profile, federal policy, FTC, state AI laws). Regulatory register checked at run time, compliance matrices, KPI register, dashboard. Not legal advice: applicability is marked "proposed" for Legal to confirm |
 
-Claude interviews you for the inputs, works out everything it can by itself (repo, branch, Lore, Jira, stack), and runs the stages one at a time, stopping after each for your OK. Everything stays on your machine: nothing is committed, pushed or published.
+</details>
 
-Works for any language and stack. Uses ECI tools when you have them connected: Lore, Jira and Confluence, GitHub Enterprise, Azure DevOps, BuildBetter, Microsoft 365.
+## How it helps
+
+<img src="docs/images/benefits.svg" alt="How it helps each team" width="100%">
+
+## How a run goes
+
+```mermaid
+flowchart LR
+    U(["You type<br/>/analyze-app:start"]):::you --> I["Interview<br/>about 2 minutes"]:::step
+    I --> A["A · Analysis"]:::a --> K1{{"Your OK"}}:::ok
+    K1 --> S["S · Security"]:::s --> K2{{"Your OK"}}:::ok
+    K2 --> T["T · Testing"]:::t --> K3{{"Your OK"}}:::ok
+    K3 --> M["M · Modernization"]:::m --> K4{{"Your OK"}}:::ok
+    K4 --> C["C · Scorecard"]:::c --> D(["Master HTML deck<br/>ECI-branded"]):::done
+
+    classDef you fill:#14161A,stroke:#14161A,color:#ffffff
+    classDef step fill:#F3F4F6,stroke:#9CA3AF,color:#14161A
+    classDef ok fill:#ffffff,stroke:#6B7280,color:#14161A
+    classDef a fill:#1D4ED8,stroke:#1D4ED8,color:#ffffff
+    classDef s fill:#7C3AED,stroke:#7C3AED,color:#ffffff
+    classDef t fill:#0F766E,stroke:#0F766E,color:#ffffff
+    classDef m fill:#B45309,stroke:#B45309,color:#ffffff
+    classDef c fill:#15803D,stroke:#15803D,color:#ffffff
+    classDef done fill:#F22A2A,stroke:#F22A2A,color:#ffffff
+```
+
+Claude works out everything it can by itself (repo, branch, Lore, Jira, stack) and asks only what's missing. At each checkpoint you choose **Continue**, **Stop here** or **Re-run**. Close the app any time and type `/analyze-app:start` in the same folder to carry on where you stopped.
+
+<img src="docs/images/guardrails.svg" alt="Built-in guardrails: stays local, no secret values, asks first, read-only, evidence only" width="100%">
+
+## Install (once)
+
+> [!IMPORTANT]
+> You need **Claude Code** (desktop Code tab, the `claude` CLI, or Claude Code inside Cursor or Antigravity; see [Where it works](#where-it-works)) and **read access to this repository**. Sign in to GitHub on your machine first (e.g. `gh auth login`): Claude Code can't prompt for a password when it fetches plugins.
+
+Type these in the Code tab's message box (or the CLI). **All three steps are needed**: the first only adds the catalog, the second installs the plugin.
+
+**1️⃣ Add the marketplace**
+
+```
+/plugin marketplace add eci-global/code-analysis-qa-security-assessment
+```
+
+**2️⃣ Install the plugin**
+
+```
+/plugin install analyze-app@eci-code-assessment
+```
+
+**3️⃣ Load it**
+
+```
+/reload-plugins
+```
+
+> [!TIP]
+> ✅ You should see **`1 plugin · 8 skills · 1 hook`** (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **analyze-app**.
+>
+> 🔄 **Update later:** `/plugin marketplace update eci-code-assessment`, then `/reload-plugins`.
+
+The official ECI logo ships with the plugin (`plugins/analyze-app/assets/`), so every report is branded without you supplying anything.
+
+## Use it
+
+| | Step |
+|:-:|---|
+| 📁 | Open a folder in Claude Code: an empty folder for the assessment, or your checkout of the repository |
+| ⌨️ | Type **`/analyze-app:start`** (optionally followed by the repo URL) |
+| 💬 | Answer the questions: clickable options, about 2 minutes |
+| ✅ | After each stage, read the summary and click **Continue**, **Stop here** or **Re-run** |
+| 📊 | Open the master HTML it gives you at the end |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/analyze-app:start` | ▶️ Start or resume the full assessment |
+| `/analyze-app:status` | 📍 Show progress, reports and open gaps |
+| `/analyze-app:inputs` | ✏️ Review or change your answers |
+| `/analyze-app:analysis` | 🔍 Run only Stage A |
+| `/analyze-app:security` | 🛡️ Run only Stage S |
+| `/analyze-app:test` | 🧪 Run only Stage T |
+| `/analyze-app:modernize` | 🏗️ Run only Stage M |
+| `/analyze-app:score` | 📈 Run only Stage C (scorecard, KPIs, governance) |
 
 ## Where it works
 
@@ -42,78 +147,36 @@ This is a **Claude Code** plugin. What matters is that Claude Code is running it
 
 To confirm a new setup, run `/reload-plugins` after installing: it should report `1 plugin · 8 skills · 1 hook` (plus anything else you have installed).
 
-## Install (once)
-
-You need Claude Code (see [Where it works](#where-it-works)): the **Code** tab in the Claude desktop app, the `claude` CLI, or Claude Code inside Cursor or Antigravity. You also need read access to this repository (sign in to GitHub on your machine first, e.g. `gh auth login`, because Claude Code can't prompt for a password when it fetches plugins).
-
-Type these in the Code tab's message box (or the CLI). **Both steps are needed**: the first only adds the catalog, the second installs the plugin.
-
-**Step 1: add the marketplace**
-
-```
-/plugin marketplace add eci-global/code-analysis-qa-security-assessment
-```
-
-**Step 2: install the plugin**
-
-```
-/plugin install analyze-app@eci-code-assessment
-```
-
-**Step 3: load it**
-
-```
-/reload-plugins
-```
-
-You should see `1 plugin · 8 skills · 1 hook` (counts of other plugins you have are added to these). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open the marketplace **eci-code-assessment**, and install **analyze-app**.
-
-**Update later:** `/plugin marketplace update eci-code-assessment`, then `/reload-plugins`.
-
-The official ECI logo ships with the plugin (`plugins/analyze-app/assets/`), so every report is branded without you supplying anything.
-
-## Use
-
-1. Open a folder in Claude Code: an empty folder for the assessment, or your checkout of the repository.
-2. Type **`/analyze-app:start`** (optionally followed by the repo URL).
-3. Answer the questions (clickable options; about 2 minutes).
-4. After each stage, read the summary and click **Continue**, **Stop here** or **Re-run**.
-5. Open the master HTML it gives you at the end.
-
-Close the app any time; type `/analyze-app:start` in the same folder to carry on where you stopped.
-
-| Command | What it does |
-|---|---|
-| `/analyze-app:start` | Start or resume the full assessment |
-| `/analyze-app:status` | Show progress, reports and open gaps |
-| `/analyze-app:inputs` | Review or change your answers |
-| `/analyze-app:analysis` | Run only Stage A |
-| `/analyze-app:security` | Run only Stage S |
-| `/analyze-app:test` | Run only Stage T |
-| `/analyze-app:modernize` | Run only Stage M |
-| `/analyze-app:score` | Run only Stage C (scorecard, KPIs, governance) |
-
 ## What it will and won't do
 
-- **Stays local.** Reports go to the work folder you choose. While an assessment runs there, a safety hook blocks `git commit`/`push`, pull requests, publishing, and writes to Jira, Confluence, Teams, Outlook and similar tools.
-- **No secrets in reports.** Passwords, keys and tokens are recorded by location only, never by value. It never asks for your passwords.
-- **Asks before** installing anything (Stage T shows one install list for approval), signing in, or contacting anything outside your machine. Stage T runs the app on localhost with mocks for payments, email and partners.
-- **Read-only with ECI tools.** It reads Lore, Jira, Confluence, GitHub and the others; it never writes to them.
-- **Honest numbers.** Every claim has a file and line or a reproducible count; modernization numbers are labelled measured, derived, assumed or judged, with ranges.
+| | |
+|:-:|---|
+| 🏠 | **Stays local.** Reports go to the work folder you choose. While an assessment runs there, a safety hook blocks `git commit`/`push`, pull requests, publishing, and writes to Jira, Confluence, Teams, Outlook and similar tools. |
+| 🔒 | **No secrets in reports.** Passwords, keys and tokens are recorded by location only, never by value. It never asks for your passwords. |
+| ✋ | **Asks before** installing anything (Stage T shows one install list for approval), signing in, or contacting anything outside your machine. Stage T runs the app on localhost with mocks for payments, email and partners. |
+| 👀 | **Read-only with ECI tools.** It reads Lore, Jira, Confluence, GitHub and the others; it never writes to them. |
+| 📏 | **Honest numbers.** Every claim has a file and line or a reproducible count; modernization numbers are labelled measured, derived, assumed or judged, with ranges. |
 
 ## Time and cost
 
-Expect a few hours for a medium repository and longer for large ones; Stage T depends on how hard the app is to build and run. Claude uses sub-agents for big repositories, which uses more tokens: run it on one repo first to get a feel.
+⏱️ Expect a few hours for a medium repository and longer for large ones; Stage T depends on how hard the app is to build and run. Claude uses sub-agents for big repositories, which uses more tokens: run it on one repo first to get a feel.
 
-## For admins: install for everyone
+<details>
+<summary><b>For admins: install for everyone</b></summary>
 
 Claude Enterprise admins can make the marketplace and plugin available to all users through managed settings (claude.ai admin console → Organization settings → Claude Code → Managed settings, or the `managed-settings.json` file), using `extraKnownMarketplaces` for `eci-global/code-analysis-qa-security-assessment` and `enabledPlugins` for `analyze-app@eci-code-assessment`. Users still need read access to this repository.
 
-## Without the plugin
+</details>
+
+<details>
+<summary><b>Without the plugin</b></summary>
 
 The five stage prompts are in [docs/standalone-prompts/](docs/standalone-prompts/): fill in the inputs at the top and paste one into Claude Code.
 
-## Repository layout
+</details>
+
+<details>
+<summary><b>Repository layout</b></summary>
 
 ```
 .claude-plugin/marketplace.json        marketplace "eci-code-assessment"
@@ -125,10 +188,13 @@ plugins/analyze-app/
   references/shared-rules.md           rules every stage follows
   hooks/hooks.json, hooks/guard.sh     the safety hook
   templates/                           inputs and state templates, deck style
-  assets/                              the official ECI logo goes here
+  assets/                              the official ECI logo
 docs/standalone-prompts/               the prompts for use without the plugin
+docs/images/                           the pictures in this README
 ```
+
+</details>
 
 ## Feedback
 
-Open an issue with the **Feedback or problem** template. Maintainer: Badrinarayanan Rangarajan.
+💬 Open an issue with the **Feedback or problem** template. Maintainer: Badrinarayanan Rangarajan.
