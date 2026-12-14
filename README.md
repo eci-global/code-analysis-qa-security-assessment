@@ -52,30 +52,6 @@ Every flowchart is drawn by the same ECI flowchart viewer ([plugins/analyze-app/
 
 <img src="docs/images/flowchart-viewer.png" alt="Example flowchart in the ECI flowchart viewer: order to invoice, with decisions, a credit-hold exception and database steps" width="100%">
 
-## How a run goes
-
-```mermaid
-flowchart LR
-    U(["You type<br/>/analyze-app:start"]):::you --> I["Interview<br/>about 2 minutes"]:::step
-    I --> A["A · Analysis"]:::a --> K1{{"Your OK"}}:::ok
-    K1 --> S["S · Security"]:::s --> K2{{"Your OK"}}:::ok
-    K2 --> T["T · Testing"]:::t --> K3{{"Your OK"}}:::ok
-    K3 --> M["M · Modernization"]:::m --> K4{{"Your OK"}}:::ok
-    K4 --> C["C · Scorecard"]:::c --> D(["Master HTML deck<br/>ECI-branded"]):::done
-
-    classDef you fill:#14161A,stroke:#14161A,color:#ffffff
-    classDef step fill:#F3F4F6,stroke:#9CA3AF,color:#14161A
-    classDef ok fill:#ffffff,stroke:#6B7280,color:#14161A
-    classDef a fill:#1D4ED8,stroke:#1D4ED8,color:#ffffff
-    classDef s fill:#7C3AED,stroke:#7C3AED,color:#ffffff
-    classDef t fill:#0F766E,stroke:#0F766E,color:#ffffff
-    classDef m fill:#B45309,stroke:#B45309,color:#ffffff
-    classDef c fill:#15803D,stroke:#15803D,color:#ffffff
-    classDef done fill:#F22A2A,stroke:#F22A2A,color:#ffffff
-```
-
-Claude works out everything it can by itself (repo, branch, Lore, Jira, stack) and asks only what's missing. At each checkpoint you choose **Continue**, **Stop here** or **Re-run**. Close the app any time and type `/analyze-app:start` in the same folder to carry on where you stopped.
-
 ## How it works: scripts measure, Claude understands
 
 Claude does **not** read every line of a large codebase; no model can hold millions of lines at once, and it would be slow and costly. Instead it splits the work:
@@ -154,6 +130,8 @@ The official ECI logo ships with the plugin (`plugins/analyze-app/assets/`), so 
 | 💬 | Answer the questions: clickable options, about 2 minutes |
 | ✅ | After each stage, read the summary and click **Continue**, **Stop here** or **Re-run** |
 | 📊 | Open the master HTML it gives you at the end |
+
+Close the app any time and type `/analyze-app:start` in the same folder to carry on where you stopped.
 
 ## Commands
 
