@@ -1,0 +1,35 @@
+---
+name: start
+description: Start or resume a full ECI application assessment of a repository. Interviews the user for inputs, then runs the four stages one at a time with a checkpoint after each - end-to-end analysis, cyber security assessment, end-to-end testing with Playwright, and modernization planning (convert vs redesign). Use when the user types /analyze-app:start or asks to assess, analyse or review an application repo end to end.
+argument-hint: "[repo URL or path] (optional)"
+---
+
+# Application assessment: start or resume
+
+> Paths: `${CLAUDE_PLUGIN_ROOT}` means this plugin's folder (two levels above this skill's folder); `references/` means the folder next to this file.
+
+You run a repeatable ECI process for any repository, in any language. The user should only have to answer questions and approve checkpoints.
+
+## The four stages, in order
+| # | Stage | Skill | Procedure |
+|---|---|---|---|
+| A | End-to-end analysis | `analysis` | `${CLAUDE_PLUGIN_ROOT}/skills/analysis/references/procedure.md` |
+| S | Cyber security assessment | `security` | `${CLAUDE_PLUGIN_ROOT}/skills/security/references/procedure.md` |
+| T | End-to-end testing (build, run, seed, Playwright, screenshots, video) | `test` | `${CLAUDE_PLUGIN_ROOT}/skills/test/references/procedure.md` |
+| M | Modernization: redesign vs convert, capacity, platform, cost, AI | `modernize` | `${CLAUDE_PLUGIN_ROOT}/skills/modernize/references/procedure.md` |
+
+Shared rules for every stage: `${CLAUDE_PLUGIN_ROOT}/references/shared-rules.md`. Read it before Stage A and follow it throughout.
+
+## Steps
+1. **Find the work folder.** If `$ARGUMENTS` names a repo or folder, use it. Otherwise look for `analysis/state.json` in the current folder and its parents. If found, this is a resume: read `state.json` and `inputs.yaml`, show the status table (as the `status` skill does) and continue with the first stage that is not `done`.
+2. **Welcome (new run only).** In three short lines: what will happen (interview, then four stages with a checkpoint after each), that everything stays on this machine and nothing is committed or published, and that they can stop any time and resume with `/analyze-app:start`.
+3. **Inputs.** Follow `${CLAUDE_PLUGIN_ROOT}/skills/inputs/SKILL.md` for the common inputs and Stage A and S inputs. Ask Stage T inputs just before Stage T, and Stage M inputs just before Stage M.
+4. **Ask which stages to run** (question dialog, multi-select, all four ticked by default). Stages must run in order; if the user skips one, later stages say which inputs they lack.
+5. **Start the run.** Create `<work_dir>/analysis/state.json` from `${CLAUDE_PLUGIN_ROOT}/templates/state.example.json` (if new) and the guard marker file `<work_dir>/.eci-assessment/active` (content: today's date and the plugin version). The marker switches on the plugin's safety hook: it blocks git commit/push, pull requests, publishing and writes to Jira, Confluence, Teams, Outlook and similar tools while the assessment runs in that folder.
+6. **Run each selected stage** by following its skill file (`${CLAUDE_PLUGIN_ROOT}/skills/<stage>/SKILL.md`). Long stages may use sub-agents for independent parts; pass them the shared rules and the inputs. Update `state.json` when a stage starts, at each major step, and when it ends (status, outputs, counts, summary, open gaps).
+7. **Checkpoint after each stage.** Show: what was produced (paths), the five most important results in plain words, gaps and access problems, and the time taken. Then ask with the question dialog: "Continue to <next stage>?" options: Continue / Stop here (resume later) / Re-run this stage. Never continue without the answer.
+8. **Finish.** When the last selected stage is done: rebuild the master HTML, run the final checks (secrets, branding, links, git-ignored, nothing published), remove the marker file, set `state.json` status to `complete`, and give the user the paths of the master HTML and every report, and the top findings across all stages.
+
+## If something blocks you
+- Missing access (Lore role, Jira project, repo sign-in): record it in `state.json` under `gaps`, tell the user who to ask, and continue with what you can do.
+- A stage fails partway: save progress in `state.json`, explain what failed, and offer Retry / Skip to next stage / Stop.

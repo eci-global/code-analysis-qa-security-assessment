@@ -1,0 +1,46 @@
+# Assessment inputs (filled by the interview; edit by hand or run /analyze-app:inputs again)
+# Never put passwords, keys or tokens in this file.
+plugin_version: 0.1.0
+updated: 2026-01-01
+
+common:
+  product_name: Acme-ERP
+  app_name: Acme ERP
+  repo_url: https://github.com/eci-global/acme-erp.git
+  repo_web_url: https://github.com/eci-global/acme-erp
+  branch: main
+  work_dir: C:/Users/me/assessments/acme-erp
+  local_checkout: none
+  audience: Engineering leadership and product owner
+  lore_repo: find it
+  jira_projects: find them
+  product_line: unknown
+  eci_logo: ${CLAUDE_PLUGIN_ROOT}/assets/eci-logo.svg
+
+security:
+  compliance: [none known]
+  host_scans: none
+  security_audience: Security, SRE and engineering leadership
+
+testing:
+  run_env: Docker
+  licences: none known
+  sandboxes: "none: mock them"
+  time_box_hours: 8
+  test_scope: everything
+
+modernization:
+  programme_name: none
+  customers: unknown
+  users: unknown
+  volumes: unknown
+  current_cost: unknown
+  team: unknown
+  constraints: none
+  target_dates: none
+
+detected:            # filled during the run; do not edit
+  commit:
+  commit_date:
+  stack:
+  eci_tools_connected:

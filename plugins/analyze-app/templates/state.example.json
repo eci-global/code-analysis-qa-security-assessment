@@ -1,0 +1,17 @@
+{
+  "plugin_version": "0.1.0",
+  "status": "running",
+  "started": "",
+  "updated": "",
+  "work_dir": "",
+  "inputs_file": "analysis/inputs.yaml",
+  "commit": "",
+  "stages": {
+    "analysis":  { "status": "pending", "started": "", "finished": "", "steps_done": [], "outputs": [], "summary": "" },
+    "security":  { "status": "pending", "started": "", "finished": "", "steps_done": [], "outputs": [], "summary": "" },
+    "test":      { "status": "pending", "started": "", "finished": "", "steps_done": [], "outputs": [], "summary": "" },
+    "modernize": { "status": "pending", "started": "", "finished": "", "steps_done": [], "outputs": [], "summary": "" }
+  },
+  "gaps": [],
+  "master_html": "analysis/<PRODUCT_NAME>-End-to-End-Analysis.html"
+}

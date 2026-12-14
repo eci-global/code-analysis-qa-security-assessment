@@ -1,0 +1,25 @@
+---
+name: security
+description: Stage S of the ECI application assessment - find every cyber security issue in a repository (13 methods incl. SAST patterns, SCA via Lore/Mend, secret scan, trust-boundary review, STRIDE, host-scan correlation), with traceability to principles, risk register, static-keys inventory, network view, sizing and fixes, added to the master HTML. Use when the user types /analyze-app:security or asks for a security assessment of an application repo.
+---
+
+# Stage: Cyber security assessment
+
+> Paths: `${CLAUDE_PLUGIN_ROOT}` means this plugin's folder (two levels above this skill's folder); `references/` means the folder next to this file.
+
+Run this stage of the ECI application assessment, on its own (`/analyze-app:security`) or as part of `/analyze-app:start`.
+
+## Before you start
+1. Read [the shared rules](${CLAUDE_PLUGIN_ROOT}/references/shared-rules.md) and follow them throughout.
+2. Find `<work_dir>/analysis/inputs.yaml` (current folder or parents). If it is missing or lacks the common and security inputs, follow `${CLAUDE_PLUGIN_ROOT}/skills/inputs/SKILL.md` for just those.
+3. Stage A (analysis) should be done (check state.json). If it isn't, tell the user and offer: run Stage A first (recommended) / continue anyway with only the clean-copy step from Stage A.
+4. Make sure the safety marker `<work_dir>/.eci-assessment/active` exists (create it if not), and mark this stage `running` in `<work_dir>/analysis/state.json` (create it from `${CLAUDE_PLUGIN_ROOT}/templates/state.example.json` if missing).
+
+## Do the work
+Read [references/procedure.md](references/procedure.md) in full and carry out every step in it, in order, with the inputs from `inputs.yaml` in place of the CAPITAL names. Do not skip steps to save time; if a step can't be done, record why in `state.json` gaps and in the report. Never print a secret value, even masked context lines for keys the user names as extra sensitive.
+
+## When you finish
+1. Rebuild the master HTML so this stage's results are in it.
+2. Run the procedure's own "Check before you finish" list.
+3. Mark the stage `done` in `state.json` with outputs, headline numbers and gaps.
+4. Reply in the procedure's "Reply to me with" format. If you were started by `/analyze-app:start`, hand back to it for the checkpoint; if run on its own and no later stage is running, remove the marker file.
