@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+- New ECI flowchart viewer in templates/flowcharts/ (eci-flowcharts.js, eci-flowcharts.css, data format, demo), based on the flowchart style of the first assessments: nine step types with their own shapes, colours and icons, legend, green yes / red no / dashed loop-back arrows, full node text, family and module filters with a cross-module entry, text filter, prev/next, zoom, show all, stable numbering, deep links, and a module-page renderer.
+- Stage A must draw every flowchart with it (data in analysis/flowcharts/flowcharts.json, inlined into the master by the build script). README shows an example.
+
 ## 0.9.0
 - Reading coverage (new shared rule 14 and Stage A Step 5h): scripts log every file they process (scan-log.csv) and Claude logs every file and line range it reads, by whom and for which outputs (reading-log.csv). A per-module report shows lines scanned vs lines read, whether the most complex and most changed files were read, outputs resting only on script output or search hits (marked "inferred"), and a High/Medium/Low confidence.
 - New Reading Coverage report and a Reading coverage view in the master; confidence badges on module pages and flowchart cards; deck slide 17 shows it.

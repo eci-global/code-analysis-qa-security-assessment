@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECI flowchart viewer: demo</title>
+<!-- Template preview only. In an assessment the build script inlines the CSS, the JS and the data
+     into the one master HTML; never link files like this there. -->
+<link rel="stylesheet" href="eci-flowcharts.css">
+<style>
+  body{margin:0;padding:24px;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;background:#f6f7fb}
+  h1{font-size:22px;margin:0 0 4px} p.lead{color:#5d6580;margin:0 0 16px}
+  .page{max-width:1280px;margin:0 auto}
+  .mods{display:flex;gap:8px;margin:18px 0 6px} .mods a{padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #dde1ec;text-decoration:none;color:#1b2033;font-size:13px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Flowcharts: every major function, step by step</h1>
+  <p class="lead">Demo with made-up data from <code>flowcharts.example.json</code>.</p>
+  <div id="charts"></div>
+  <div class="mods">Module pages: <a href="#module-AUTH">AUTH</a><a href="#module-ORD">ORD</a><a href="#module-INV">INV</a></div>
+  <div class="eci-fc" id="modpage"></div>
+</div>
+<script src="eci-flowcharts.js"></script>
+<script>
+  fetch('flowcharts.example.json').then(function (r) { return r.json(); }).catch(function () { return window.DEMO_DATA; }).then(function (data) {
+    ECIFlowcharts.mount(document.getElementById('charts'), data);
+    function showModule() { var m = location.hash.match(/^#module-(.+)$/); if (m) document.getElementById('modpage').innerHTML = ECIFlowcharts.moduleCharts(m[1]); }
+    window.addEventListener('hashchange', showModule); showModule();
+  });
+</script>
+</body>
+</html>

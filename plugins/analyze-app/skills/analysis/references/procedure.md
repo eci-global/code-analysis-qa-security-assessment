@@ -943,8 +943,12 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
     payment flow; every inbound and outbound integration; email/SMS alerts; mobile sync;
     customer self-service portal; lead to customer; users and security set-up; data import;
     document capture; build and CI/CD; patch/release delivery to customers; support request
-    to fix (Jira); any AI features. Draw them from data (a JSON list of flowcharts with
-    nodes and edges) with code, in inline SVG, so they can be regenerated; never hand-place.
+    to fix (Jira); any AI features. Draw them with the ECI flowchart viewer shipped with the plugin
+    (${CLAUDE_PLUGIN_ROOT}/templates/flowcharts/: eci-flowcharts.js, eci-flowcharts.css, and the
+    data format in flowcharts.example.json and its README): write analysis/flowcharts/
+    flowcharts.json, and let the master's build script inline the viewer, its styles and the
+    data, so every team's flowcharts look and work the same; never hand-place nodes and never
+    draw flowcharts another way.
   3 The core lifecycle: the heart of the product (e.g. the main business object's statuses
     and who moves it), as a state diagram with the tables behind each state.
   4 Architecture: layers and naming pattern, with a worked example of one module.

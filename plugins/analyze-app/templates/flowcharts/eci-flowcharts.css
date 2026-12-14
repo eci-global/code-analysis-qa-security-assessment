@@ -1,0 +1,53 @@
+/* ECI flowchart viewer styles. Scoped to .eci-fc so they don't clash with the deck style.
+   Colours: --c1..--c9 with soft tints --c1s..--c9s; light and dark mode included. */
+.eci-fc{
+  --panel:#ffffff; --ink:#1b2033; --muted:#5d6580; --line:#dde1ec; --soft:#eef1f8;
+  --c1:#6366f1; --c2:#0ea5e9; --c3:#10b981; --c4:#f59e0b; --c5:#ef4444; --c6:#a855f7; --c7:#ec4899; --c8:#14b8a6; --c9:#64748b;
+  --c1s:#e0e7ff; --c2s:#e0f2fe; --c3s:#d1fae5; --c4s:#fef3c7; --c5s:#fee2e2; --c6s:#f3e8ff; --c7s:#fce7f3; --c8s:#ccfbf1; --c9s:#e2e8f0;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  color:var(--ink);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .eci-fc{
+    --panel:#171b2e; --ink:#e7e9f3; --muted:#9aa2bf; --line:#2a3050; --soft:#1e2340;
+    --c1s:#272a5c; --c2s:#123048; --c3s:#0f3a2e; --c4s:#3d2f0c; --c5s:#431b1f; --c6s:#36214f; --c7s:#43182f; --c8s:#0e3936; --c9s:#262d40;
+  }
+}
+[data-theme="dark"] .eci-fc{
+  --panel:#171b2e; --ink:#e7e9f3; --muted:#9aa2bf; --line:#2a3050; --soft:#1e2340;
+  --c1s:#272a5c; --c2s:#123048; --c3s:#0f3a2e; --c4s:#3d2f0c; --c5s:#431b1f; --c6s:#36214f; --c7s:#43182f; --c8s:#0e3936; --c9s:#262d40;
+}
+.eci-fc .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.eci-fc .pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.eci-fc .mono{font-family:var(--mono)}
+.eci-fc .fclegend{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.eci-fc .fclegend span{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;padding:5px 11px;border:2px solid var(--lc);background:var(--ls);color:var(--ink);font-weight:600}
+.eci-fc .fcbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.eci-fc .fcgroups{display:flex;flex-wrap:wrap;gap:6px}
+.eci-fc .fcbar input,.eci-fc .fcbar select{flex:1 1 200px;max-width:320px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit}
+.eci-fc .fcbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:999px;cursor:pointer;font:inherit;font-size:13px}
+.eci-fc .fcbtn.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.eci-fc .fcwrap{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:start}
+.eci-fc .fcwrap[hidden],.eci-fc .fcall[hidden]{display:none}
+.eci-fc .fclist{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;max-height:760px;overflow:auto;position:sticky;top:16px}
+.eci-fc .fclist .gh{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:10px 8px 4px;color:var(--gc)}
+.eci-fc .fcitem{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:none;background:none;color:var(--ink);font:inherit;font-size:13.5px;padding:7px 8px;border-radius:8px;cursor:pointer;border-left:4px solid transparent}
+.eci-fc .fcitem:hover{background:var(--soft)}
+.eci-fc .fcitem.on{background:var(--soft);border-left-color:var(--gc);font-weight:700}
+.eci-fc .fcitem .no{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:30px;padding-top:2px}
+.eci-fc .fchead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.eci-fc .fchead h4{margin:0;font-size:19px}
+.eci-fc .fcpills{display:flex;flex-wrap:wrap;gap:4px}
+.eci-fc .modchip{text-decoration:none;font-family:var(--mono)}
+.eci-fc .fcmeta{font-size:13.5px;color:var(--muted);margin:0 0 10px}
+.eci-fc .fcref{font-size:12px;color:var(--muted);margin:10px 0 0;font-family:var(--mono)}
+.eci-fc .fccanvas{overflow:auto;border-radius:12px;background:var(--soft);padding:10px;border:1px solid var(--line)}
+.eci-fc .fccanvas svg{display:block;margin:0 auto;height:auto}
+.eci-fc .fccanvas.fit svg{width:100%}
+.eci-fc .fcall .card{margin-bottom:16px}
+.eci-fc .modfc-h{margin:18px 0 8px;font-size:16px}
+.eci-fc .modfc{margin:10px 0}
+.eci-fc .modfc .fccanvas.fit svg{width:auto;max-width:100%}
+.eci-fc .modfc-none{color:var(--c5);font-weight:600}
+@media (max-width:980px){.eci-fc .fcwrap{grid-template-columns:minmax(0,1fr)}.eci-fc .fclist{position:static;max-height:240px}}
+@media print{.eci-fc .fcbar,.eci-fc .fclist{display:none}.eci-fc .fcwrap{display:block}}

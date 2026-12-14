@@ -46,6 +46,12 @@
 
 <img src="docs/images/benefits.svg" alt="How it helps each team" width="100%">
 
+## What the flowcharts look like
+
+Every flowchart is drawn by the same ECI flowchart viewer ([plugins/analyze-app/templates/flowcharts/](plugins/analyze-app/templates/flowcharts/)), from data the analysis writes, so every team's reports look and work the same: nine step types with their own shapes and colours, green yes and red no arrows, full text in every box, filters by family and module, and a page per module showing all of its charts. Example with made-up data:
+
+<img src="docs/images/flowchart-viewer.png" alt="Example flowchart in the ECI flowchart viewer: order to invoice, with decisions, a credit-hold exception and database steps" width="100%">
+
 ## How a run goes
 
 ```mermaid
@@ -224,6 +230,7 @@ plugins/analyze-app/
   references/shared-rules.md           rules every stage follows
   hooks/hooks.json, hooks/guard.sh     the safety hook
   templates/                           inputs and state templates, deck style
+  templates/flowcharts/                the ECI flowchart viewer (JS, CSS, data format, demo)
   assets/                              the official ECI logo
 docs/standalone-prompts/               the prompts for use without the plugin
 docs/images/                           the pictures in this README
