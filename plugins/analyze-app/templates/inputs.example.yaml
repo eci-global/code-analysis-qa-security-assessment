@@ -1,6 +1,6 @@
 # Assessment inputs (filled by the interview; edit by hand or run /analyze-app:inputs again)
 # Never put passwords, keys or tokens in this file.
-plugin_version: 0.1.0
+plugin_version: 0.1.1
 updated: 2026-01-01
 
 common:
@@ -15,7 +15,7 @@ common:
   lore_repo: find it
   jira_projects: find them
   product_line: unknown
-  eci_logo: ${CLAUDE_PLUGIN_ROOT}/assets/eci-logo.svg
+  eci_logo: ${CLAUDE_PLUGIN_ROOT}/assets   # eci-logo.png (light), eci-logo-dark.png (dark); shipped with the plugin
 
 security:
   compliance: [none known]

@@ -14,8 +14,8 @@ that works as a slide deck plus a full readable document, with every companion d
 - LORE_REPO:    <the repo's name in ECI Lore, if it is indexed; or "find it">
 - JIRA_PROJECTS: <Jira project keys for this product, e.g. "ABC, ABCSUP"; or "find them">
 - PRODUCT_LINE: <ECI division/product line, used to search Confluence, SharePoint, BuildBetter>
-- ECI_LOGO:     <path to the official ECI logo file (SVG preferred, else PNG), from ECI's brand
-                 assets on SharePoint; if empty, ask me for it before building any report>
+- ECI_LOGO:     <folder with the official ECI logo files: eci-logo.png (light) and
+                 eci-logo-dark.png (dark), shipped with the analyze-app plugin in its assets folder>
 - APP_NAME:     <the application's display name as it should appear on every report>
 
 ## Branding: ECI logo and application name on every report

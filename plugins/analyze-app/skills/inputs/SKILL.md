@@ -23,7 +23,7 @@ Goal: a complete, confirmed `<work_dir>/analysis/inputs.yaml` with the least eff
    - git: remote URL, default branch, whether the current folder is a checkout.
    - ECI Lore: find the repo (`list_repos`, `product_catalog`, `product_context`), its Jira link (`repo_jira`).
    - Which ECI connectors respond (Lore, Atlassian, GitHub Enterprise via `gh`, Azure DevOps via `az`, BuildBetter, Microsoft 365). Record them in `detected.eci_tools_connected`; for each missing one, note how to connect it (desktop app: Settings → Connectors; CLI: `/mcp`).
-   - Logo: whether `${CLAUDE_PLUGIN_ROOT}/assets/eci-logo.svg` or `.png` exists.
+   - Logo: confirm `${CLAUDE_PLUGIN_ROOT}/assets/eci-logo.png` and `eci-logo-dark.png` exist; set `eci_logo` to the plugin assets folder. Never ask the user for a logo.
 3. **Ask** the remaining questions in rounds (common first, then the stage-specific ones).
 4. **Confirm.** Show a compact table of all values for the stages to run, marking each "detected", "you said" or "default", and ask: "Save these inputs?" (Save / Change something).
 5. **Save** `<work_dir>/analysis/inputs.yaml` (create folders), set `updated` to today and `plugin_version` from the plugin manifest. Make sure `work_dir` is not inside a git checkout of the analysed repo, or, if it is, that `analysis/` is listed in that checkout's `.git/info/exclude` (add it if missing; never edit `.gitignore`).

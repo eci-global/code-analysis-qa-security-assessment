@@ -17,16 +17,31 @@ Works for any language and stack. Uses ECI tools when you have them connected: L
 
 You need Claude Code: the **Code** tab in the Claude desktop app, or the `claude` CLI. You also need read access to this repository (sign in to GitHub on your machine first, e.g. `gh auth login`, because Claude Code can't prompt for a password when it fetches plugins).
 
-**Desktop app (Code tab):** click **+** next to the message box → **Plugins**, add the marketplace `eci-global/code-analysis-qa-security-assessment`, then install **analyze-app**. Or type the two commands below in the message box.
+Type these in the Code tab's message box (or the CLI). **Both steps are needed**: the first only adds the catalog, the second installs the plugin.
 
-**CLI or the Code tab's message box:**
+**Step 1: add the marketplace**
 
 ```
 /plugin marketplace add eci-global/code-analysis-qa-security-assessment
+```
+
+**Step 2: install the plugin**
+
+```
 /plugin install analyze-app@eci-code-assessment
 ```
 
-**Update later:** `/plugin marketplace update eci-code-assessment`, then `/reload-plugins` (or restart the session).
+**Step 3: load it**
+
+```
+/reload-plugins
+```
+
+You should see `1 plugin · 7 skills · 1 hook` (counts of other plugins you have are added to these). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open the marketplace **eci-code-assessment**, and install **analyze-app**.
+
+**Update later:** `/plugin marketplace update eci-code-assessment`, then `/reload-plugins`.
+
+The official ECI logo ships with the plugin (`plugins/analyze-app/assets/`), so every report is branded without you supplying anything.
 
 ## Use
 

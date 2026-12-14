@@ -1,8 +1,14 @@
 # ECI logo
 
-Put the official ECI logo files here, unchanged, from ECI's brand assets:
+The plugin ships the official ECI logo, and every report embeds it from here next to the application name. Nobody needs to supply a logo.
 
-- `eci-logo.svg` (preferred) or `eci-logo.png` - for light backgrounds
-- `eci-logo-dark.svg` or `eci-logo-dark.png` - for dark backgrounds, if a variant exists
+| File | Use | Source (ECI Marketing SharePoint, unchanged) | SHA-256 |
+|---|---|---|---|
+| `eci-logo.png` | Light backgrounds (default) | Brand Guide - Templates - Logos / Logos / ECI Logo 2026 / New ECI Logo Color.png | 983bd84b…ad058 |
+| `eci-logo-dark.png` | Dark backgrounds | Brand Guide - Templates - Logos / Logos / ECI Logo 2026 / New ECI Logo KO.png | 623dc066…94eafd |
 
-Every report embeds this file next to the application name. Claude never draws, recolours or downloads a logo; if no file is here, the interview asks each user for the path.
+Both are 949 × 488 pixels with a transparent background.
+
+The SVG versions in the same SharePoint folder (`New ECI Logo Color.svg`, `New ECI Logo KO.svg`) can be added here as `eci-logo.svg` and `eci-logo-dark.svg` by downloading them from SharePoint; the reports will then prefer the SVGs.
+
+Claude must not redraw, recolour, crop or stretch these files. When ECI Marketing publishes a new logo, replace the files (same names) and bump the plugin version.

@@ -19,7 +19,7 @@ Never ask for passwords, keys or tokens. Never store one in `inputs.yaml`.
 | `lore_repo` | A S T M | Lore `list_repos` / `product_catalog` matching the repo name or URL | "Is this repo indexed in Lore under a different name?" | `find it` |
 | `jira_projects` | A S T M | Lore `repo_jira`, or Jira project search by product name | "Which Jira project keys belong to this product? (comma separated)" | `find them` |
 | `product_line` | A M | Lore `product_context`, Confluence space | "Which ECI division or product line is this?" | `unknown` |
-| `eci_logo` | A S T M | `${CLAUDE_PLUGIN_ROOT}/assets/eci-logo.svg` (or `.png`) if it exists | "Where is the official ECI logo file (SVG or PNG from ECI brand assets)? I won't draw or download one." | plugin asset if present; otherwise required before the first report is built |
+| `eci_logo` | A S T M | Always `${CLAUDE_PLUGIN_ROOT}/assets/eci-logo.png` (light) and `eci-logo-dark.png` (dark), shipped with the plugin | Never ask, unless the files are missing from the plugin (then tell the user to update the plugin) | plugin assets |
 
 ## Security (stage S)
 
