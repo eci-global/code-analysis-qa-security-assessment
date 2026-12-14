@@ -865,6 +865,38 @@ chart, coverage vs risk heat map by module, traceability matrix, flaky-test and 
 charts. Also build <PRODUCT_NAME>-Test-Assessment.xlsx. Summarize it in the 2.3 "Test" subsection of
 01-Architecture and in section 10 of the code-analysis report, and link it there.
 
+## Step 5h. Reading coverage (analysis/coverage/)
+Show, per module, how much of the code was measured by scripts and how much Claude actually
+read, so reviewers know how far each explanation, flowchart, rule and finding can be trusted.
+Keep these files from the start of Stage A and update them in every later stage (shared rule 14):
+  coverage/scan-log.csv: written by the analysis scripts themselves. One row per file each
+    script processed (file, module, language, lines, script, what it extracted, date).
+    Files the scripts skipped (binary, generated, vendored, too large, unknown language) are
+    listed with the reason.
+  coverage/reading-log.csv: one row each time Claude opens source, SQL, config or schema
+    content (with the file tools, cat/sed/head, git show, or a Lore repo_cat/repo_grep result):
+    stage, step, file, line ranges read, read by (main session or sub-agent name), purpose,
+    and the outputs that rest on it (flowchart ids, rule ids, finding ids, module sections).
+    Sub-agents must return the files and line ranges they read with their summary; add them.
+    Search hits seen only as one-line matches count as "searched", not "read".
+Then write coverage/reading-coverage.csv, one row per module and one total row: files and lines
+in the module; files and lines processed by scripts (%); files and lines Claude read (%); files
+only searched; the most complex and most changed files in the module and whether each was read;
+outputs for the module (flowcharts, rules, findings, explanations) and how many rest only on
+script output or search hits rather than on code that was read (mark those "inferred"); and a
+confidence label: High (all core files and every file behind a flowchart, rule or finding were
+read), Medium (most were), Low (mainly script output and sampling).
+Rules: every security finding, flowchart and business rule must cite files that appear in the
+reading log; if one does not, read the code or mark the item "inferred". Never count a file as
+read because a script parsed it. Never log secret values or data values; paths and line
+numbers only.
+Write <PRODUCT_NAME>-Reading-Coverage.md (method, per-module table, modules with Low confidence
+and what to read next, files too large or generated to read, and the share of the repo read
+overall), and add a "Reading coverage" view to the one master HTML (Step 8; never a separate HTML
+file): a per-module bar of scanned vs read lines, confidence badges, and a filter to list the
+outputs marked "inferred". Show the module's confidence badge on each module page and on each
+flowchart card.
+
 ## Step 6. Visual guide (a view inside the one master HTML, not a separate file)
 An interactive view of the master HTML that shows how the whole system works, for
 someone who has never seen the code. A left-hand navigation, a global search box ("find the code
@@ -1030,7 +1062,7 @@ Requirements:
   filterable by module and group), with "Functional modules" and "All flowcharts" also as their own
   entries in the contents menu, and views of the companion documents (README, each part,
   code-analysis report and tables, the visual guide sections, the Step 5b database assessment, the Step 5c UI assessment, the Step 5d cross-cutting
-  assessment, the Step 5e integrations assessment, the Step 5f delivery assessment, the Step 5g test assessment, the Step 6b catalogs and persona hub, and the security
+  assessment, the Step 5e integrations assessment, the Step 5f delivery assessment, the Step 5g test assessment, the Step 5h reading coverage, the Step 6b catalogs and persona hub, and the security
   documents once Prompt 2 adds them).
 - A deck of about 30–35 slides, each titled with its point, not its topic (for example
   "Seven flows carry the business", "Mostly simple methods, with a dangerous tail").
@@ -1072,7 +1104,8 @@ Requirements:
     14 Making sure it doesn't happen again
     15 Some fixes are already done
     16 What we need from leadership
-    17 What the analyses could not see
+    17 What the analyses could not see, with reading coverage per module (scanned vs read,
+       confidence, outputs marked "inferred")
     Appendix: all risks/findings table, source files per item, technical terms and root
     principles (glossary, as many slides as needed), "Read the full analysis" (links to the
     Document view and companion views).
@@ -1086,6 +1119,9 @@ Requirements:
 - Every number on a slide links to its source section in the Document view.
 
 ## Step 9. Check before you finish
+- Reading coverage: every flowchart, business rule and module explanation cites files that
+  appear in coverage/reading-log.csv, or is marked "inferred"; reading-coverage.csv has a row
+  for every module; modules with Low confidence are named in the README and the deck.
 - List every .html file under WORK_DIR/analysis: there must be exactly one, the master. Fold any
   other into it and delete the copy.
 - Every module in 03-Functional-Modules has a module page and at least one complete flowchart

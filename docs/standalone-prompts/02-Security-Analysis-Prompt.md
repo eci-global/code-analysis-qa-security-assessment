@@ -63,6 +63,10 @@ definitions (locations only), who can change pipelines and approve releases. Fro
 test-data-sources.csv (real personal or payment data used in testing), missing security tests,
 and penetration test reports listed (titles and dates only). Confirm each
 one and add it to the findings with its own evidence.
+Log every file you read in analysis/coverage/reading-log.csv (see Prompt 1, Step 5h). Every finding must
+rest on code that was read, not only on a scanner hit: read the lines behind each finding before
+reporting it, or list it separately as "unconfirmed scanner hit". Rebuild the reading coverage
+at the end of the stage.
   M1  Pattern-based static scan (lightweight SAST). Write analysis/security/tools/sec-scan.*
       with named rules for every language found: hard-coded secrets, keys, IVs/salts; weak or
       home-made crypto (DES/3DES/RC2/RC4, MD5/SHA1 for passwords, ECB, fixed IV/salt, low

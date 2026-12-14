@@ -155,7 +155,7 @@ To confirm a new setup, run `/reload-plugins` after installing: it should report
 | 🔒 | **No secrets in reports.** Passwords, keys and tokens are recorded by location only, never by value. It never asks for your passwords. |
 | ✋ | **Asks before** installing anything (Stage T shows one install list for approval), signing in, or contacting anything outside your machine. Stage T runs the app on localhost with mocks for payments, email and partners. |
 | 👀 | **Read-only with ECI tools.** It reads Lore, Jira, Confluence, GitHub and the others; it never writes to them. |
-| 📏 | **Honest numbers.** Every claim has a file and line or a reproducible count; modernization numbers are labelled measured, derived, assumed or judged, with ranges. |
+| 📏 | **Honest numbers.** Every claim has a file and line or a reproducible count; modernization numbers are labelled measured, derived, assumed or judged, with ranges. A reading-coverage report shows, per module, how much code scripts measured and how much Claude actually read, with a confidence level and every output that is only inferred. |
 
 ## Time and cost
 

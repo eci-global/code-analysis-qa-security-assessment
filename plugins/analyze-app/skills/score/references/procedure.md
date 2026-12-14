@@ -104,6 +104,9 @@ C. AI governance
     internal practice
 
 ## Step 2. Evidence inventory
+Use analysis/coverage/reading-coverage.csv: evidence that rests only on script output or search
+hits counts as indirect; a module with Low reading confidence lowers the confidence of the
+domains it feeds.
 Map every measurement from Prompts 1–4 to the controls and KPIs it supports:
 analysis/scorecard/evidence-map.csv (evidence id, source file and section, what it measures,
 date, controls and KPIs it supports, strength: direct / indirect / none). Include the database

@@ -174,6 +174,9 @@ and rebuild the UI assessment.
 Write the results back to Prompt 1's test assessment (suite results, real flaky tests,
 coverage now reached per flow, screen, integration and procedure) and rebuild it.
 
+Log the source files you read while building and fixing the run in
+analysis/coverage/reading-log.csv (shared rule 14), and rebuild the reading coverage.
+
 ## Step 7. Add to the master HTML
 Extend analysis/tools/build-end-to-end.* and rebuild the one master HTML: slides for "the
 application builds and runs (or doesn't)", test coverage, results by module, the most important

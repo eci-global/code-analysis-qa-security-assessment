@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0
+- Reading coverage (new shared rule 14 and Stage A Step 5h): scripts log every file they process (scan-log.csv) and Claude logs every file and line range it reads, by whom and for which outputs (reading-log.csv). A per-module report shows lines scanned vs lines read, whether the most complex and most changed files were read, outputs resting only on script output or search hits (marked "inferred"), and a High/Medium/Low confidence.
+- New Reading Coverage report and a Reading coverage view in the master; confidence badges on module pages and flowchart cards; deck slide 17 shows it.
+- Stage S reports only findings whose code was read (others listed as unconfirmed scanner hits); Stage M widens ranges for low-confidence modules; Stage C lowers domain confidence accordingly; every stage logs its reads and rebuilds the coverage.
+
 ## 0.8.1
 - Flowchart rendering rules: node text is never cut off (labels wrap in full, nodes and rows grow to fit); each flowchart names its module(s) as links to their module pages, with a cross-module filter entry; stable numbering as charts are added; deep links to module pages and flowcharts; every count shown is computed from the data. "Functional modules" and "All flowcharts" get their own entries in the master's contents menu.
 
