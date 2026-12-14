@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.1
+- Flowchart rendering rules: node text is never cut off (labels wrap in full, nodes and rows grow to fit); each flowchart names its module(s) as links to their module pages, with a cross-module filter entry; stable numbering as charts are added; deep links to module pages and flowcharts; every count shown is computed from the data. "Functional modules" and "All flowcharts" get their own entries in the master's contents menu.
+
 ## 0.8.0
 - One HTML file only: the master End-to-End-Analysis.html. The visual guide, code analysis, database, UI, cross-cutting, integrations, delivery and test assessments, security documents and briefing, test report, modernization documents and briefing, and the scorecard dashboard and briefing are now views or deck sections inside it, never separate HTML files. Markdown, xlsx, csv and json stay as data; test videos stay as .mp4 next to the master. Each stage checks there is exactly one .html under analysis/.
 - Every functional module gets its own page in the master (screens, tables, integrations, reports, metrics, tests, defects, risks, screenshots) with all of its flowcharts drawn in place; a new Modules view and a Flowcharts view filterable by module.

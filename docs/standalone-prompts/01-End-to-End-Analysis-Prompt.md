@@ -903,7 +903,15 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
     these node types in a legend: start/end, user action, process step, decision (with
     yes/no branches), database read/write (table or procedure named), external system,
     report/document output, error/exception path. Controls: filter by group, filter by module, text
-    filter, previous/next, zoom to fit, show all. Include at minimum, where they exist: startup and
+    filter, previous/next, zoom to fit, show all.
+    Rendering rules: never cut node text (no "…"): wrap every label in full and size each
+    node, and each row of the chart, to fit its text. Every flowchart card names the module(s)
+    it belongs to as links to their module pages (a chart may belong to several modules;
+    charts that span the whole platform are listed as "cross-module" and have their own filter
+    entry). Numbers (F1, F2…) stay stable when charts are added; the list is grouped by family.
+    Module pages and flowcharts are deep-linkable (e.g. #module-<id>, #flowchart-<no>) from
+    anywhere in the master, and every count shown in the text (modules, flowcharts, tables) is
+    computed from the data, never typed in. Include at minimum, where they exist: startup and
     login; SSO sign-in; menu/navigation click → screen opens; lookup/browse; run a report;
     scheduled report delivery; every core business transaction from creation to posting
     (e.g. order → invoice, procure to pay, inventory transaction, cash receipts, vouchers to
@@ -1027,7 +1035,8 @@ Requirements:
   each view rendered only when it is opened, flowcharts drawn on demand.
 - A left-hand navigation of views: "Slides" (the deck), "Document" (the full stitched
   document), "Modules" (every functional module's page with its flowcharts), "Flowcharts" (all,
-  filterable by module and group), and views of the companion documents (README, each part,
+  filterable by module and group), with "Functional modules" and "All flowcharts" also as their own
+  entries in the contents menu, and views of the companion documents (README, each part,
   code-analysis report and tables, the visual guide sections, the Step 5b database assessment, the Step 5c UI assessment, the Step 5d cross-cutting
   assessment, the Step 5e integrations assessment, the Step 5f delivery assessment, the Step 5g test assessment, the Step 6b catalogs and persona hub, and the security
   documents once Prompt 2 adds them).
