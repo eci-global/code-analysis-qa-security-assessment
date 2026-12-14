@@ -485,6 +485,133 @@ filterable tables, the ER diagrams, objects-per-module and index-findings charts
 heat map by module) and <PRODUCT_NAME>-Database-Assessment.xlsx (summary sheet plus one sheet per
 CSV). Summarize it in 04-Database.md and link it there.
 
+## Step 5c. UI screens deep dive (analysis/ui/)
+Every screen is where users meet the product, and usually where most of the code and most of the
+redesign effort sit. Work for any UI technology: desktop (WinForms, WPF, VB6, Delphi, Java Swing/
+JavaFX, Qt, Electron), web (server-rendered pages such as ASP.NET Web Forms/MVC/Razor, JSP, PHP,
+Rails views; single-page apps such as Angular, React, Vue, Blazor), mobile (native, React Native,
+Flutter, Xamarin/MAUI), terminal/green-screen, and screens defined as data in the database.
+Write re-runnable scripts tools/ui-analyze.* that write the CSVs to analysis/ui/out/. Give every
+screen one stable id and reuse it in the Step 6b screen ↔ table traceability, in Stage T's test
+coverage and in Stage M's estimates.
+
+Answer each of these with evidence and counts:
+A. Inventory: how many screens and of what kind (main windows, forms, pages, routes, dialogs,
+   wizards, user controls/components, master pages/layouts, reports and print layouts, email and
+   document templates, mobile views), by module; which are reachable from the menu, which only
+   from other screens, and which from nowhere (orphans, checked against reflection, menus held
+   in the database and dynamic loading before calling them dead).
+B. Navigation: the menu and navigation tree (from code, resource files or menu tables), the
+   screen-to-screen flow graph, deep links/routes, how a screen is opened (shell, reflection,
+   router, plugin loader), and the clicks needed to reach the busiest functions.
+C. Anatomy of each screen (ui-screens.csv): file(s), lines of UI markup/designer code and of
+   code-behind/view-model/controller, number of controls by type (inputs, grids, tabs, buttons,
+   menus, third-party controls), fields, grids and their columns, event handlers, validations,
+   calls to data (procedures, queries, services, tables touched), permissions checked, reports
+   launched, and a complexity class (Simple / Medium / Complex / Very complex) with the rule used
+   (e.g. controls, handlers, data calls and cognitive complexity of the code behind).
+D. Where the logic sits: business rules, calculations, SQL and data access written directly in
+   screen code (counts and locations); shared base forms/components vs copy-paste; screens that
+   are near-duplicates of each other (similar controls and handlers) and could become one.
+E. UI technology and dependencies: frameworks and versions, third-party control suites and
+   their licences (names, versions, licence-key location only), end-of-life UI technologies,
+   ActiveX/COM/OCX, browser plug-ins, embedded browsers, custom drawing.
+F. Consistency and design system: shared styles, themes and control libraries in use; screens
+   that break the pattern (fonts, colours, layouts, button order, date and number formats); how
+   error, warning and confirmation messages are shown (count of message strings, hard-coded vs
+   resources, tone and clarity of a sample).
+G. Accessibility (static, against WCAG 2.1 AA / Section 508; Stage T adds automated checks on
+   the running screens): inputs without labels or accessible names, images without text
+   alternatives, missing tab order or keyboard access, mouse-only actions, colour used as the
+   only signal, fixed font sizes, contrast of the theme colours, focus handling in dialogs,
+   tables without headers. Counts per screen.
+H. Localization and regional settings: hard-coded user-facing strings vs resource files, languages
+   supported, date/number/currency formats, time zones shown to users, right-to-left support,
+   text that will not fit when translated.
+I. Responsiveness and display: fixed pixel layouts, minimum resolution, high-DPI scaling,
+   resizable windows, mobile/tablet support for web screens.
+J. Performance signals in screens: grids that load whole tables, queries on every keystroke or
+   focus change, synchronous calls on the UI thread, missing paging, large images or bundles
+   (web bundle sizes if built), screens that open many connections.
+K. Usage and pain (when available): screen or feature usage from ECI Lore usage_metrics /
+   repo_telemetry or analytics in the code; Jira defects and support tickets per screen or
+   module (defect density); screens named in customer complaints. Combine into a "keep, fix,
+   merge or retire" view per screen.
+L. Reports and outputs: every report and print layout (engine, file, data source procedure or
+   query, parameters, which screen launches it, export formats), scheduled reports, documents
+   and emails generated, and their volumes if known.
+Data files in ui/out/: ui-screens.csv, ui-controls.csv (screen, control type, count),
+ui-navigation.csv (from, to, how), ui-menu-tree.csv, ui-logic-in-screens.csv, ui-duplicates.csv,
+ui-orphans.csv, ui-accessibility.csv, ui-localization.csv, ui-performance.csv, ui-usage.csv,
+reports.csv, ui-third-party.csv.
+Write <PRODUCT_NAME>-UI-Assessment.md with: 1 Executive summary (the five numbers that matter);
+2 Inventory by module and kind; 3 Navigation map (diagram) and the clicks to the top functions;
+4 Screen complexity distribution and the 30 most complex screens; 5 Logic in screens;
+6 Duplicates and orphans; 7 UI technology, third-party controls and end-of-life risks;
+8 Consistency; 9 Accessibility; 10 Localization; 11 Display and responsiveness; 12 Performance
+signals; 13 Usage and defects per screen, with the keep/fix/merge/retire view; 14 Reports and
+outputs; 15 What this means for testing (Stage T) and redesign (Stage M: screens by complexity
+class, the basis for UI effort); 16 What could not be checked; 17 Data files.
+Also build <PRODUCT_NAME>-UI-Assessment.html (branded, self-contained: screen gallery that shows
+Stage T screenshots once they exist, filterable screen table, navigation map, complexity and
+accessibility heat maps by module) and <PRODUCT_NAME>-UI-Assessment.xlsx.
+
+## Step 5d. Cross-cutting concerns (analysis/cross-cutting/)
+Cover what sits across modules and is easy to miss. For each topic give an inventory with
+evidence, counts, a rating (Good / Needs work / Poor) and "what this means":
+  1 Configuration: every setting and where it lives (files, registry, environment, database
+    tables, command line), per-environment and per-customer settings, feature flags and
+    toggles, defaults, settings nobody reads, and how a change reaches production (names and
+    locations only; never values of secrets).
+  2 Customer customizations: customer-specific code paths, branches, forks, scripts, reports and
+    database objects (count and where; names of customers only if already in the repo and
+    needed, never personal data).
+  3 Error handling and resilience: global handlers, retries, timeouts, circuit breakers,
+    idempotency of jobs and integrations, what users see when something fails, swallowed
+    errors (from Step 5 findings), transaction rollback on failure.
+  4 Logging, monitoring and observability: logging frameworks and levels, where logs go,
+    structured vs free text, correlation ids, personal data or secrets written to logs (hand
+    to Stage S), health checks, metrics, tracing, alerting hooks, crash reporting, audit logs
+    of user actions, and what an on-call engineer could see during an incident.
+  5 Performance and scalability signals (static): synchronous I/O in hot paths, chatty calls,
+    caching (what, where, invalidation), large in-memory loads, single-instance assumptions
+    (local files, in-process state, machine names), batch windows, known slow areas from Jira.
+  6 APIs and service contracts: every endpoint or service operation (method, route, input,
+    output, authentication, versioning, OpenAPI/WSDL present, consumers known), breaking-change
+    risks, rate limits; an api-catalog.csv shared with Stage S.
+  7 Files, imports and exports: file formats read and written (CSV, Excel, EDI, XML, fixed
+    width, PDF), folders and shares used, scheduled transfers (FTP/SFTP), their validation and
+    error handling.
+  8 Date, time, money and numbers: time zones and daylight saving, local vs UTC storage,
+    rounding rules, currency handling, decimal precision, tax calculations, fiscal calendars.
+  9 Open-source and third-party licence compliance: every package and binary with its licence
+    (from manifests, Lore/Mend or the files themselves), copyleft (GPL/AGPL/LGPL) or unknown
+    licences and how they are linked or shipped, commercial components and their licence
+    terms (names only), binaries checked in with no source or known origin. Not legal advice:
+    mark items for Legal review.
+  10 Documentation and knowledge: what documentation exists in the repo, Confluence and
+    SharePoint, how current it is, code comments quality, onboarding time signals, areas with
+    no documentation and a bus factor of one (from Step 5).
+  11 Developer experience: build time, how many manual steps to build and run (from 2.3), local
+    environment parity, tooling versions, linters and formatters, code review rules visible in
+    the repo, branch policies (from Lore/Azure DevOps/GitHub, read-only).
+  12 Product signals: defect density per module from Jira (bugs per 1,000 lines, reopened bugs,
+    age of open bugs), support ticket themes if available, release frequency and hotfix rate,
+    and modules where customers feel the most pain.
+  13 Sustainability and cost signals: always-on components, polling loops, oversized resources
+    in deployment scripts, licence-heavy dependencies (feeds Stage M cost and Stage C FinOps).
+Write <PRODUCT_NAME>-Cross-Cutting-Assessment.md (one section per topic, a summary table of
+ratings first, then "what could not be checked") with its CSVs in cross-cutting/out/
+(config-settings.csv, customizations.csv, error-handling.csv, logging.csv, perf-signals.csv,
+api-catalog.csv, file-interfaces.csv, licences.csv, docs-inventory.csv, defect-density.csv), and
+build <PRODUCT_NAME>-Cross-Cutting-Assessment.html.
+
+Finally, add a "What else we looked for" coverage table to analysis/README.md: every area a
+modern enterprise review expects (architecture, code, database, UI, integrations, APIs, security,
+privacy, testing, build and release, operations, observability, configuration, licences,
+documentation, people risk, cost), with where it is covered, the evidence strength, and what is
+still not covered and why.
+
 ## Step 6. Visual guide (analysis/<PRODUCT_NAME>-Visual-Guide.html)
 One self-contained, branded, interactive page that shows how the whole system works, for
 someone who has never seen the code. A left-hand navigation, a global search box ("find the code
@@ -526,6 +653,9 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
     code running inside the database, objects per module (bar chart), the ER diagrams per
     module, a normalization and index-health heat map by module, and the procedure call graph
     of the core flows (from Step 5b).
+  U Screen catalog: every screen from Step 5c (module, kind, complexity class, controls,
+    data calls, permissions, accessibility issues, usage and defects, keep/fix/merge/retire),
+    searchable and filterable, with the navigation map and Stage T screenshots once they exist.
   T Table catalog: every table defined in the repo, profiled by a script (domain/module,
     kind: master, transaction, history, config, staging, temp; flags: holds personal or
     payment data, has triggers, used by integrations; database; primary key, declared and
@@ -613,7 +743,8 @@ Requirements:
   network calls. Opens by double-click, works offline.
 - Views with a toggle: "Slides" (the deck), "Document" (the full stitched document), and embedded
   views of the companion documents (README, each part, code-analysis report and tables, visual
-  guide with all its flowcharts, the Step 5b database assessment, the Step 6b catalogs and persona hub, and the security
+  guide with all its flowcharts, the Step 5b database assessment, the Step 5c UI assessment, the Step 5d cross-cutting
+  assessment, the Step 6b catalogs and persona hub, and the security
   documents once Prompt 2 adds them).
 - A deck of about 30–35 slides, each titled with its point, not its topic (for example
   "Seven flows carry the business", "Mostly simple methods, with a dangerous tail").
@@ -630,6 +761,11 @@ Requirements:
        per area)
     8b Code inside the database: procedures, triggers and views, call graph, practices that
        hurt (dynamic SQL, cursors, NOLOCK, no error handling), portability blockers
+    8c The screens: how many, how complex, where the logic sits, navigation, accessibility,
+       end-of-life UI technology, and which screens users actually use (Step 5c)
+    8d Reports and outputs: how many, which engines, which matter most
+    8e Cross-cutting: configuration, logging and observability, error handling, APIs, licences,
+       defect density (Step 5d ratings table)
     9  The ways the product talks to the outside world
     10 How it is built and shipped
     10a How to install, run and test it today (prerequisites, set-up steps, the tests that
@@ -659,6 +795,8 @@ Requirements:
 ## Step 9. Check before you finish
 - Re-run every count you quote and confirm it matches; database object counts must agree
   across 04-Database.md, the database assessment, the table catalog and db-objects.csv.
+- Screen counts must agree across 03-Functional-Modules, the UI assessment, the screen catalog
+  and the Step 6b screen ↔ table traceability (same screen ids).
 - Confirm no database output holds data values (only names, counts, sizes and shapes) and no
   connection string or password.
 - Open every HTML file in a browser and look at every slide and view: no overflow, overlapping

@@ -44,7 +44,10 @@ no secret values anywhere.
 ## Step 2. Methods (record each one's commands, coverage, limits and date)
 Start from Prompt 1's database assessment (analysis/database/out/): dynamic SQL and SQL built
 by string concatenation (sql-findings.csv, data-access.csv), database permissions and logins,
-pii-columns.csv, secrets stored in tables, xp_cmdshell and file access from SQL. Confirm each
+pii-columns.csv, secrets stored in tables, xp_cmdshell and file access from SQL. Also use the
+Step 5c/5d outputs: api-catalog.csv (authentication per endpoint), logging.csv (personal data or
+secrets in logs), file-interfaces.csv, config-settings.csv, ui-logic-in-screens.csv (SQL built
+in screens) and licences.csv. Confirm each
 one and add it to the findings with its own evidence.
   M1  Pattern-based static scan (lightweight SAST). Write analysis/security/tools/sec-scan.*
       with named rules for every language found: hard-coded secrets, keys, IVs/salts; weak or

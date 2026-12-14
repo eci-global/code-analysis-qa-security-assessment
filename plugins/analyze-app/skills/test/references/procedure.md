@@ -95,8 +95,9 @@ what works, what fails and what you could not test, with screenshots and video.
 ## Step 4. Test plan
 Build testing/TEST-PLAN.md and a traceability matrix from Prompt 1 and Prompt 2:
 - Every flowchart → at least one end-to-end test covering the happy path and each decision
-  branch; every test scenario from Prompt 1 → a test; every screen/route/menu function from the
-  screen ↔ table traceability → a "opens, loads, saves, validates, closes" smoke test, checking
+  branch; every test scenario from Prompt 1 → a test; every screen in Prompt 1's UI assessment
+  (analysis/ui/out/ui-screens.csv, same screen ids; Very complex screens get deeper tests) and
+  every route/menu function from the screen ↔ table traceability → a "opens, loads, saves, validates, closes" smoke test, checking
   the expected tables changed; every report → runs and produces output; every integration →
   against its mock; every background job → triggered and asserted; every role → can do what it
   should and cannot do what it shouldn't (authorisation tests).
@@ -154,6 +155,10 @@ Build testing/TEST-PLAN.md and a traceability matrix from Prompt 1 and Prompt 2:
   result, duration, screenshot, video), out/defects.csv, and the RUNBOOK.
   Large videos stay as files next to the HTML (relative links); the HTML embeds thumbnails,
   the highlights video (compressed), and the gallery images, so it opens offline.
+
+Feed the results back to Prompt 1's UI assessment: a screenshot per screen id for its screen
+gallery, run-time accessibility results next to the static ones, screens that failed to open,
+and rebuild the UI assessment.
 
 ## Step 7. Add to the master HTML
 Extend analysis/tools/build-end-to-end.* and rebuild the one master HTML: slides for "the

@@ -113,7 +113,9 @@ Write each as its own document and add it to the blueprint:
   4.7 UI and experience: who we design for (personas from the persona hub), design principles,
       surfaces (web, desktop shell, mobile, customer portal, messages), information architecture,
       core journeys, screen archetypes and patterns, ECI design system and component library,
-      front-end architecture, backend gaps the UI needs, research and validation plan.
+      front-end architecture, backend gaps the UI needs, research and validation plan. Start
+      from Prompt 1's UI assessment: screens by complexity class, duplicates to merge, orphans
+      and unused screens to retire, logic to move out of screens, reports to rebuild or drop.
   4.8 Mobile: technician app offline-first (sync, conflict rules, camera, barcode, signature,
       GPS, push), manager/dispatcher mobile, customer experience; relationship to existing
       mobile assets.
@@ -187,7 +189,8 @@ Write each as its own document and add it to the blueprint:
       with every input editable and formulas visible, plus a summary in the blueprint.
 
 ## Step 6. Effort: REDESIGN path
-- Size units from the baseline per bounded context: screens/journeys, tables, procedures and
+- Size units from the baseline per bounded context: screens/journeys (counted by Step 5c
+  complexity class, after removing screens marked merge or retire), tables, procedures and
   rules (weighted by cognitive complexity), integrations, reports/documents, jobs, mobile
   features, AI features, data migration objects, parity tests.
 - Productivity assumptions per unit type, with a range and source, and an explicit

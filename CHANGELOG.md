@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+- Stage A gets a UI screens deep dive (Step 5c) for any UI technology: inventory of every screen, dialog, report and template; menu tree and navigation map; per-screen anatomy and complexity class; business logic and SQL inside screens; duplicate and orphan screens; UI technology and third-party controls; consistency; accessibility (WCAG 2.1 AA / Section 508); localization; display and responsiveness; performance signals; usage and defects per screen with a keep/fix/merge/retire view; reports and outputs. New UI Assessment (md, html with screen gallery, xlsx) and a screen catalog in the visual guide.
+- Stage A gets cross-cutting checks (Step 5d): configuration and feature flags, customer customizations, error handling and resilience, logging and observability, performance signals, API catalog, file interfaces, date/time/money handling, open-source licence compliance, documentation, developer experience, defect density, sustainability and cost signals; plus a "what else we looked for" coverage table.
+- Stage T tests every screen id and feeds screenshots and run-time accessibility back; Stage S, M and C use the new outputs. Deck slides 8c–8e.
+
 ## 0.3.0
 - Stage A gets a database deep dive (Step 5b) for any engine: inventory and counts of every object type (tables, views, procedures, functions, triggers, jobs, linked servers...), normalization table by table (1NF/2NF/3NF evidence, deliberate vs accidental denormalization), primary and foreign keys declared vs inferred, constraints, ER diagrams per module, indexing (missing, duplicate, queried-but-unindexed), data types, procedure call graph and unused objects, SQL practices (dynamic SQL, cursors, NOLOCK, error handling, transactions), how the app reaches the data, concurrency, history and retention, security and personal data in the database, multi-tenancy, schema change management and drift, operations, and portability blockers for cloud or engine moves.
 - Static by default; read-only live catalog checks against the Stage T test database or a non-production copy named in the new optional input `db_readonly_copy`. Never production, never data values, never passwords.
