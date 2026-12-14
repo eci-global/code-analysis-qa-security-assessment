@@ -1,3 +1,10 @@
+<p align="left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="plugins/analyze-app/assets/eci-logo-dark.png">
+    <img src="plugins/analyze-app/assets/eci-logo.png" alt="ECI" width="140">
+  </picture>
+</p>
+
 # analyze-app: ECI application assessment for Claude Code
 
 One command takes any application repository through a complete, repeatable assessment:
@@ -13,9 +20,30 @@ Claude interviews you for the inputs, works out everything it can by itself (rep
 
 Works for any language and stack. Uses ECI tools when you have them connected: Lore, Jira and Confluence, GitHub Enterprise, Azure DevOps, BuildBetter, Microsoft 365.
 
+## Where it works
+
+This is a **Claude Code** plugin. What matters is that Claude Code is running it, not which editor you're in or which model is selected.
+
+| Where | Works? | How |
+|---|---|---|
+| **Claude Code desktop** (Code tab of the Claude desktop app) | Yes | Recommended. Interview questions show as clickable dialogs. |
+| **Claude Code CLI** (`claude` in any terminal) | Yes | Same install commands, same plugins and settings. Questions show as a selection prompt. |
+| **Cursor**, using the Claude Code extension or `claude` in Cursor's terminal | Yes | Cursor is a fork of VS Code; the Claude Code extension, or the CLI in its built-in terminal, is still Claude Code. |
+| **Antigravity**, using the Claude Code extension or `claude` in its terminal | Should work, not yet tested | Also a fork of VS Code. The CLI in its terminal works the same as anywhere else; whether the extension installs depends on its extension marketplace offering it. If not, use the terminal. |
+| **Cursor's own agent or chat**, even with a Claude model selected | No | That is Cursor's agent, not Claude Code: it doesn't load Claude Code plugins, skills, hooks or `/analyze-app:` commands. |
+| **Antigravity's own agent**, even with a Claude model selected | No | Same reason. |
+
+**Using an editor's own agent anyway?** Use the [standalone prompts](docs/standalone-prompts/): fill in the inputs at the top and paste one in. You lose the interview, resuming where you stopped, the safety hook that blocks commits and publishing, and the built-in logo (point the prompt to the logo files in `plugins/analyze-app/assets/` yourself).
+
+**Two things vary by setup, even inside Claude Code:**
+- **ECI connectors** (Lore, Atlassian, Microsoft 365, BuildBetter): in the desktop app they come from your claude.ai organisation; in the CLI or an editor, check with `/mcp` that they're connected. If one is missing, the plugin records it as a gap and carries on.
+- **How the interview looks:** dialogs in the desktop app and editor extensions, a selection prompt in the CLI. Same questions either way.
+
+To confirm a new setup, run `/reload-plugins` after installing: it should report `1 plugin · 7 skills · 1 hook` (plus anything else you have installed).
+
 ## Install (once)
 
-You need Claude Code: the **Code** tab in the Claude desktop app, or the `claude` CLI. You also need read access to this repository (sign in to GitHub on your machine first, e.g. `gh auth login`, because Claude Code can't prompt for a password when it fetches plugins).
+You need Claude Code (see [Where it works](#where-it-works)): the **Code** tab in the Claude desktop app, the `claude` CLI, or Claude Code inside Cursor or Antigravity. You also need read access to this repository (sign in to GitHub on your machine first, e.g. `gh auth login`, because Claude Code can't prompt for a password when it fetches plugins).
 
 Type these in the Code tab's message box (or the CLI). **Both steps are needed**: the first only adds the catalog, the second installs the plugin.
 
