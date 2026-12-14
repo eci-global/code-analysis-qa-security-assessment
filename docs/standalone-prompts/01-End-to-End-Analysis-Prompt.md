@@ -301,11 +301,10 @@ Then write <PRODUCT_NAME>-Code-Analysis-Report.md with:
      above thresholds, stated as S/M/L/XL with the method used)
   13 What this means (top refactoring targets, ranked by cognitive complexity × churn)
   14 Data files (each CSV and its columns, and the metric definitions)
-Also build:
-  <PRODUCT_NAME>-Code-Analysis.html (self-contained, branded, sortable/filterable tables and
-  charts from the CSVs: complexity histograms, a hotspot scatter of churn vs cognitive
-  complexity, a module heat map, the package-metrics main-sequence chart) and
-  <PRODUCT_NAME>-Code-Analysis.xlsx (branded summary sheet plus one sheet per CSV).
+Also add a "Code analysis" view to the one master HTML (Step 8; never a separate HTML file):
+  sortable/filterable tables and charts from the CSVs: complexity histograms, a hotspot scatter
+  of churn vs cognitive complexity, a module heat map, the package-metrics main-sequence chart.
+  Also build <PRODUCT_NAME>-Code-Analysis.xlsx (branded summary sheet plus one sheet per CSV).
 
 ## Step 5b. Database deep dive (analysis/database/)
 The database often holds as much of the product as the application code: treat it as a system of
@@ -486,9 +485,9 @@ change management and drift; 14 Operations; 15 Portability and upgrade blockers;
 database improvements ranked by risk and value, each sized S/M/L/XL; 17 What could not be
 checked (static only, no realistic data, missing scripts) and who can close each gap;
 18 Data files and the queries used.
-Also build <PRODUCT_NAME>-Database-Assessment.html (branded, self-contained, sortable and
+Also add a "Database" view to the one master HTML (Step 8; never a separate HTML file): sortable and
 filterable tables, the ER diagrams, objects-per-module and index-findings charts, a normalization
-heat map by module) and <PRODUCT_NAME>-Database-Assessment.xlsx (summary sheet plus one sheet per
+heat map by module. Also build <PRODUCT_NAME>-Database-Assessment.xlsx (summary sheet plus one sheet per
 CSV). Summarize it in 04-Database.md and link it there.
 
 ## Step 5c. UI screens deep dive (analysis/ui/)
@@ -558,9 +557,9 @@ Write <PRODUCT_NAME>-UI-Assessment.md with: 1 Executive summary (the five number
 signals; 13 Usage and defects per screen, with the keep/fix/merge/retire view; 14 Reports and
 outputs; 15 What this means for testing (Stage T) and redesign (Stage M: screens by complexity
 class, the basis for UI effort); 16 What could not be checked; 17 Data files.
-Also build <PRODUCT_NAME>-UI-Assessment.html (branded, self-contained: screen gallery that shows
-Stage T screenshots once they exist, filterable screen table, navigation map, complexity and
-accessibility heat maps by module) and <PRODUCT_NAME>-UI-Assessment.xlsx.
+Also add a "UI screens" view to the one master HTML (Step 8; never a separate HTML file): screen gallery
+that shows Stage T screenshots once they exist, filterable screen table, navigation map,
+complexity and accessibility heat maps by module. Also build <PRODUCT_NAME>-UI-Assessment.xlsx.
 
 ## Step 5d. Cross-cutting concerns (analysis/cross-cutting/)
 Cover what sits across modules and is easy to miss. For each topic give an inventory with
@@ -610,7 +609,7 @@ Write <PRODUCT_NAME>-Cross-Cutting-Assessment.md (one section per topic, a summa
 ratings first, then "what could not be checked") with its CSVs in cross-cutting/out/
 (config-settings.csv, customizations.csv, error-handling.csv, logging.csv, perf-signals.csv,
 api-catalog.csv, file-interfaces.csv, licences.csv, docs-inventory.csv, defect-density.csv), and
-build <PRODUCT_NAME>-Cross-Cutting-Assessment.html.
+add a "Cross-cutting" view to the one master HTML (Step 8; never a separate HTML file).
 
 Finally, add a "What else we looked for" coverage table to analysis/README.md: every area a
 modern enterprise review expects (architecture, code, database, UI, integrations, APIs, security,
@@ -705,8 +704,8 @@ partners; 9 Configuration and tenancy; 10 Coupling and blast radius (dependency 
 history; 15 One card per integration (all of the above on one page, with its sequence diagram
 for the top ten); 16 Top improvements, each sized S/M/L/XL; 17 What could not be checked and
 who can close each gap; 18 Data files.
-Also build <PRODUCT_NAME>-Integrations-Assessment.html (branded, self-contained: interactive
-context diagram, filterable inventory, one card per integration, health heat map) and
+Also add a "Integrations" view to the one master HTML (Step 8; never a separate HTML file): interactive
+context diagram, filterable inventory, one card per integration, health heat map. Also build
 <PRODUCT_NAME>-Integrations-Assessment.xlsx. Summarize it in 05-Integrations-and-Services.md and
 link it there.
 
@@ -793,9 +792,9 @@ numbers that matter, and a maturity rating per area A–M: Good / Needs work / P
 10 Deployment and environments; 11 Rollback and recovery; 12 Supply-chain integrity;
 13 Delivery performance; 14 People and process; 15 Top improvements, each sized S/M/L/XL;
 16 What could not be checked and who can close each gap; 17 Data files.
-Also build <PRODUCT_NAME>-Delivery-Assessment.html (branded, self-contained: engineer-to-customer
-diagram, pipeline map, gate matrix, DORA tiles with trend charts) and
-<PRODUCT_NAME>-Delivery-Assessment.xlsx. Summarize it in 06-Build-CICD-Release-Deployment.md and
+Also add a "Build and release" view to the one master HTML (Step 8; never a separate HTML file):
+engineer-to-customer diagram, pipeline map, gate matrix, DORA tiles with trend charts. Also
+build <PRODUCT_NAME>-Delivery-Assessment.xlsx. Summarize it in 06-Build-CICD-Release-Deployment.md and
 link it there.
 
 ## Step 5g. Testing and quality assurance deep dive (analysis/quality/)
@@ -869,30 +868,42 @@ traceability matrix; 5 Test quality; 6 Reliability and speed; 7 Test data and en
 8 Automation in the pipeline; 9 Non-functional testing; 10 Defect analytics; 11 QA process and
 people; 12 Testability by module; 13 Top 30 test gaps and the safety net to build first;
 14 What could not be checked and who can close each gap; 15 Data files.
-Also build <PRODUCT_NAME>-Test-Assessment.html (branded, self-contained: pyramid chart, coverage
-vs risk heat map by module, traceability matrix, flaky-test and defect trend charts) and
-<PRODUCT_NAME>-Test-Assessment.xlsx. Summarize it in the 2.3 "Test" subsection of
+Also add a "Testing today" view to the one master HTML (Step 8; never a separate HTML file): pyramid
+chart, coverage vs risk heat map by module, traceability matrix, flaky-test and defect trend
+charts. Also build <PRODUCT_NAME>-Test-Assessment.xlsx. Summarize it in the 2.3 "Test" subsection of
 01-Architecture and in section 10 of the code-analysis report, and link it there.
 
-## Step 6. Visual guide (analysis/<PRODUCT_NAME>-Visual-Guide.html)
-One self-contained, branded, interactive page that shows how the whole system works, for
+## Step 6. Visual guide (a view inside the one master HTML, not a separate file)
+An interactive view of the master HTML that shows how the whole system works, for
 someone who has never seen the code. A left-hand navigation, a global search box ("find the code
 behind anything": search modules, screens, tables, procedures, integrations, flowcharts) and a
 light/dark toggle. Every fact carries its source (path, table, tool and date). Sections, in this
 order (map each to the stack's equivalent; drop and say so when one doesn't apply):
   Overview: what the product is, for whom, the numbers that matter.
-  1 Business map: every module as a clickable card (what it does, key screens/endpoints, main
-    tables, size); click opens the module detail.
+  1 Business map and module pages: EVERY functional module from 03-Functional-Modules (all of
+    them, none left out, same names and ids) as a clickable card (what it does, key
+    screens/endpoints, main tables, size), grouped by family. A click opens that module's own
+    page: purpose, users, screens, main tables and procedures, integrations, reports, jobs,
+    business rules, metrics (size, complexity, hotspots), test coverage, defects, risks and
+    security findings, Stage T screenshots once they exist, and ALL of the module's
+    flowcharts drawn in place (not just links).
   2 Business flows: the 5–8 end-to-end flows as tabbed diagrams through the modules.
-  F FLOWCHARTS: ONE FLOWCHART FOR EVERY MAJOR FUNCTION, STEP BY STEP. Aim for 30–50; cover
-    every module and every family. Group them by family (e.g. Platform & core, the main
+  F FLOWCHARTS: ONE FLOWCHART FOR EVERY MAJOR FUNCTION OF EVERY FUNCTIONAL MODULE, STEP BY
+    STEP. No fixed target: every module gets at least one flowchart for its main function end
+    to end, plus one for each of its core transactions, status lifecycles, batch runs and
+    integrations, so a large product usually needs well over 50. Keep
+    analysis/flowcharts/flowchart-coverage.csv (module id, module, function, flowchart id,
+    node count, code references, status) and fix every module or major function without a
+    flowchart before finishing. Every flowchart is complete: from its trigger to every end
+    state, with every decision branch and error path found in the code, no "...", "etc." or
+    placeholder nodes, and no node without a code reference. Group them by family (e.g. Platform & core, the main
     business domains, Financials, Integrations, Admin & operations), each group with its own
     colour. Each flowchart has: title, one-line description, the code references it was built
     from (files, classes, procedures, tables), and nodes drawn from the real code path with
     these node types in a legend: start/end, user action, process step, decision (with
     yes/no branches), database read/write (table or procedure named), external system,
-    report/document output, error/exception path. Controls: filter by group, text filter,
-    previous/next, zoom to fit, show all. Include at minimum, where they exist: startup and
+    report/document output, error/exception path. Controls: filter by group, filter by module, text
+    filter, previous/next, zoom to fit, show all. Include at minimum, where they exist: startup and
     login; SSO sign-in; menu/navigation click → screen opens; lookup/browse; run a report;
     scheduled report delivery; every core business transaction from creation to posting
     (e.g. order → invoice, procure to pay, inventory transaction, cash receipts, vouchers to
@@ -954,8 +965,8 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
     suggested reading path.
 Add an "AI-generated from code and metadata" notice at the top, saying what was measured vs
 judged, and that errors in this baseline get expensive once decisions are built on it.
-The master HTML embeds this page as a companion view and links each flowchart from the
-matching module and flow slides.
+The visual guide lives inside the master HTML as its own views (never a separate file); each
+flowchart is drawn on its module page and linked from the matching module and flow slides.
 
 ## Step 6b. Current-state catalogs (analysis/catalogs/), each branded, with re-runnable scripts
 in catalogs/tools/ and a markdown + self-contained HTML (sortable, filterable) + CSV version
@@ -1006,11 +1017,18 @@ its build script. Write analysis/tools/build-end-to-end.* and a shared deck-styl
 the markdown and data files and write the HTML, so it can be rebuilt after any change; the build
 keeps the embedded inputs inside the HTML so the file stands alone.
 Requirements:
+- This is the ONLY HTML file the whole assessment produces, across all five stages. Every
+  report, guide, catalog, assessment, dashboard and briefing is a view or a deck section inside
+  it; never write any other .html file. Markdown, xlsx, csv and json files stay as data and
+  companions. Media: screenshots embedded (compressed); test videos stay as .mp4 files next to
+  it, played through relative links (the highlights video embedded if under about 25 MB).
 - One self-contained file: CSS, JS, images and data embedded; no external links, fonts, CDNs or
-  network calls. Opens by double-click, works offline.
-- Views with a toggle: "Slides" (the deck), "Document" (the full stitched document), and embedded
-  views of the companion documents (README, each part, code-analysis report and tables, visual
-  guide with all its flowcharts, the Step 5b database assessment, the Step 5c UI assessment, the Step 5d cross-cutting
+  network calls. Opens by double-click, works offline. Keep it fast: data as compressed JSON,
+  each view rendered only when it is opened, flowcharts drawn on demand.
+- A left-hand navigation of views: "Slides" (the deck), "Document" (the full stitched
+  document), "Modules" (every functional module's page with its flowcharts), "Flowcharts" (all,
+  filterable by module and group), and views of the companion documents (README, each part,
+  code-analysis report and tables, the visual guide sections, the Step 5b database assessment, the Step 5c UI assessment, the Step 5d cross-cutting
   assessment, the Step 5e integrations assessment, the Step 5f delivery assessment, the Step 5g test assessment, the Step 6b catalogs and persona hub, and the security
   documents once Prompt 2 adds them).
 - A deck of about 30–35 slides, each titled with its point, not its topic (for example
@@ -1067,6 +1085,11 @@ Requirements:
 - Every number on a slide links to its source section in the Document view.
 
 ## Step 9. Check before you finish
+- List every .html file under WORK_DIR/analysis: there must be exactly one, the master. Fold any
+  other into it and delete the copy.
+- Every module in 03-Functional-Modules has a module page and at least one complete flowchart
+  in the master; flowchart-coverage.csv shows no gaps; open several module pages and confirm
+  their flowcharts draw.
 - Re-run every count you quote and confirm it matches; database object counts must agree
   across 04-Database.md, the database assessment, the table catalog and db-objects.csv.
 - Test counts must agree across 2.3, the code-analysis tests.csv and the test assessment.

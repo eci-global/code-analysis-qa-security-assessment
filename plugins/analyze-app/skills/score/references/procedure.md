@@ -215,7 +215,7 @@ relevant, and WCAG 2.1 AA.
      matrices summary 7 Governance operating model 8 Projected scores after quick wins, 90 days
      and each modernization path 9 What must be confirmed by Legal/Compliance 10 Evidence the
      repository cannot provide, and who holds it 11 How to re-run and track trends
-  <PRODUCT_NAME>-Scorecard.html: a self-contained dashboard (domain score bars with confidence,
+  A "Scorecard" dashboard view in the one master HTML (not a separate file) (domain score bars with confidence,
      maturity radar or bar chart, KPI table with RAG and sparkline-ready trend columns,
      compliance coverage per framework, filters by domain and framework). Follow good
      data-visualisation practice: one axis per chart, colour-blind-safe palette, status colours
@@ -224,7 +224,7 @@ relevant, and WCAG 2.1 AA.
      compliance/*.csv, scorecard.json (machine-readable scores, KPIs and statuses, with COMMIT
      and date, so the next run can show trends; if a previous scorecard.json exists, show the
      change per KPI and domain)
-  <PRODUCT_NAME>-Scorecard-Briefing.html: 8–10 slides for leadership.
+  Scorecard briefing: 8–10 leadership slides in the master deck (not a separate file).
 
 ## Step 8. Add to the master HTML
 Extend the build script and rebuild the one master HTML: slides for the overall and domain

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+- One HTML file only: the master End-to-End-Analysis.html. The visual guide, code analysis, database, UI, cross-cutting, integrations, delivery and test assessments, security documents and briefing, test report, modernization documents and briefing, and the scorecard dashboard and briefing are now views or deck sections inside it, never separate HTML files. Markdown, xlsx, csv and json stay as data; test videos stay as .mp4 next to the master. Each stage checks there is exactly one .html under analysis/.
+- Every functional module gets its own page in the master (screens, tables, integrations, reports, metrics, tests, defects, risks, screenshots) with all of its flowcharts drawn in place; a new Modules view and a Flowcharts view filterable by module.
+- Flowcharts: no fixed 30-50 target; every module gets at least one, plus one per core transaction, lifecycle, batch run and integration. Each must be complete (trigger to every end state, every branch and error path, no placeholder nodes, code references on every node), tracked in flowchart-coverage.csv with no gaps allowed.
+
 ## 0.7.0
 - Stage A gets a testing and quality assurance deep dive (Step 5g) for any test stack: test inventory by type and module, manual test cases, the test pyramid as it is, coverage per module and a traceability matrix from flows, rules, screens, integrations, procedures, jobs, reports and roles to tests; test smells (no assertions, skipped, sleeps, order dependence, real external calls); pass rate, duration and flaky tests over 90 days; test data (flags real personal data used in testing) and environments; tests in the pipeline; non-functional testing (performance, security, accessibility, upgrade and migration, DR); defect analytics (escape rate, reopen rate, clusters); QA process and people; testability per module; top 30 risk-ranked test gaps and the safety net to build first.
 - New Test Assessment (md, html, xlsx), test coverage map in the visual guide, deck slide 10c.

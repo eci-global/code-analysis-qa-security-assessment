@@ -166,11 +166,11 @@ A) <PRODUCT_NAME>-Security-Assessment.md, sections:
       not seen, data actually stored unknown, compiled parts without source, history limits,
       scan dates vs commit)
    12 Comparison with the first pass
-B) <PRODUCT_NAME>-Security-Assessment.html: the same, with every path:line linked to the file
+B) A "Security" view in the one master HTML (not a separate file): the same, with every path:line linked to the file
    and line at COMMIT on REPO_WEB_URL (Azure DevOps: ?path=/<path>&version=GC<commit>&line=<n>
    &lineEnd=<n>&lineStartColumn=1; GitHub Enterprise: /blob/<commit>/<path>#L<n>), sortable
    tables, and anchors for every V, SP, EP, R and S id.
-C) <PRODUCT_NAME>-Static-Keys.md and .html: 1 Fixed encryption keys, salts and IVs: 1a where
+C) <PRODUCT_NAME>-Static-Keys.md, also shown as a "Static keys" view in the master HTML: 1 Fixed encryption keys, salts and IVs: 1a where
    defined, 1b code that passes a fixed key straight into encrypt/decrypt (every call site, in
    every language, including database code that passes key literals), 1c keys in browser or
    mobile code; 2 Service API keys, signing keys and secrets; 3 Checked and left out. Columns:
@@ -191,8 +191,8 @@ G) tools/: read-only check scripts for SRE/IT for questions the code can't answe
    database forces encryption, which patches are installed). They print settings and counts,
    never key values; PowerShell saved as UTF-8 with BOM, parser-checked, ASCII only; bash with
    `set -euo pipefail`. Tell me they were not run.
-H) <PRODUCT_NAME>-Security-Briefing.html: a 10–15 slide leadership deck (self-contained,
-   branded): what we found, the ten biggest risks, risk register, single points of failure,
+H) Security briefing: a 10–15 slide leadership section of the master deck (not a separate
+   file): what we found, the ten biggest risks, risk register, single points of failure,
    quick wins, 90-day plan with sizes, what we need from leadership, what we could not see.
 I) <PRODUCT_NAME>-Remediation-Sizing.md: T-shirt sizes for every finding:
    S ≤ 2 weeks, M 2–6 weeks, L 6 weeks–3 months, XL > 3 months, with why; totals per size;

@@ -136,7 +136,8 @@ Build testing/TEST-PLAN.md and a traceability matrix from Prompt 1 and Prompt 2:
   highlights video (key flows and every failure, about 5 minutes). Compress for sharing.
 
 ## Step 6. Report (testing/report/), branded with the ECI logo and APP_NAME
-  <PRODUCT_NAME>-E2E-Test-Report.md and a self-contained HTML version:
+  <PRODUCT_NAME>-E2E-Test-Report.md, also shown as a "Test report" view in the one master HTML
+  (never a separate HTML file):
   1 Summary: what was run, environment, commit, date, totals (passed, failed, flaky, blocked,
     not testable) by module and by priority; the 10 most important findings in plain words.
   2 How it was run: install list with versions, build results per project, local overrides,
@@ -159,9 +160,11 @@ Build testing/TEST-PLAN.md and a traceability matrix from Prompt 1 and Prompt 2:
     its repo is a delivery risk), and a teardown record.
   10 Parity baseline for modernization: the test suite, seed data and recorded results as the
     golden master Prompt 4 will reuse.
-  Also: the Playwright HTML report, out/test-results.csv (test, module, flowchart, role,
+  Also: out/test-results.csv (test, module, flowchart, role,
   result, duration, screenshot, video), out/defects.csv, and the RUNBOOK.
-  Large videos stay as files next to the HTML (relative links); the HTML embeds thumbnails,
+  Keep Playwright's own HTML report out of the deliverables (configure the JSON reporter, or
+  delete its HTML output after reading it), so the master stays the only HTML file.
+  Large videos stay as files next to the master (relative links); the master embeds thumbnails,
   the highlights video (compressed), and the gallery images, so it opens offline.
 
 Feed the results back to Prompt 1's UI assessment: a screenshot per screen id for its screen
@@ -176,7 +179,7 @@ Extend analysis/tools/build-end-to-end.* and rebuild the one master HTML: slides
 application builds and runs (or doesn't)", test coverage, results by module, the most important
 defects, security findings confirmed at run time, performance and accessibility, a screen
 gallery slide per module family, and the highlights video; Document-view Part for the test
-report; companion view embedding the test report HTML. Link each flowchart in the visual guide
+report; the "Test report" view. Link each flowchart in the visual guide
 to its tests and results.
 
 ## Step 8. Check before you finish

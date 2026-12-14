@@ -277,11 +277,11 @@ around it) if Step 3 found it credible.
      security, quality, team and AI-assisted development, risks, decisions, KPIs and stop
      criteria, first 90 days, open questions)
   <PRODUCT_NAME>-Convert-Plan.md and <PRODUCT_NAME>-Convert-vs-Redesign.md
-  <PRODUCT_NAME>-Target-Database-Design.md and .html (with diagrams and DDL)
+  <PRODUCT_NAME>-Target-Database-Design.md (with diagrams and DDL; also a view in the master HTML)
   <PRODUCT_NAME>-UI-Design-Plan.md
   <PRODUCT_NAME>-AI-Integration-Design.md
   <PRODUCT_NAME>-Capacity-and-Infrastructure.md
-  <PRODUCT_NAME>-Feature-Catalog.md and .html, extended: Part B updates and new features by
+  <PRODUCT_NAME>-Feature-Catalog.md (also a view in the master HTML), extended: Part B updates and new features by
      persona; Part C what not to rebuild; Part D first-release shortlist; Part E questions for
      product and design partners; Part F radical and future features
   Screen ↔ table traceability (from Prompt 1) extended with a target bounded-context column
@@ -289,7 +289,8 @@ around it) if Step 3 found it credible.
      formulas, scenarios, low/likely/high)
   <PRODUCT_NAME>-Single-Points-of-Failure.xlsx (updated for the transition)
   <PRODUCT_NAME>-Delivery-Plan.md and <PRODUCT_NAME>-Product-Plan.md (+ .docx if asked)
-  <PRODUCT_NAME>-Modernization-Briefing.html: a 15–20 slide decision deck for leadership
+  Modernization briefing: a 15–20 slide decision section for leadership in the master deck
+  (not a separate file)
   Update the persona hub with the modernization view for each audience.
 
 ## Step 11. Add to the master HTML
