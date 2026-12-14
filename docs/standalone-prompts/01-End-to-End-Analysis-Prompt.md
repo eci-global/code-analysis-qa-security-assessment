@@ -197,7 +197,8 @@ Each part starts with "In short" (3–5 lines), then detail with tables, then "W
          performance), how to run each, test counts, coverage reports if any, test data,
          what the pipeline runs and which gates fail a build, how QA tests today (manual test
          plans, Jira test cases, environments such as QA/staging), and the gaps (areas with
-         no automated tests, mapped to the modules and flowcharts).
+         no automated tests, mapped to the modules and flowcharts). Summarize the Step 5g
+         test assessment here and link to it.
        - Environments: dev, QA, staging, production, demo; how each is provisioned and
          refreshed; who owns them.
      Put the commands in fenced code blocks for each OS the product supports, and keep a
@@ -293,7 +294,8 @@ Then write <PRODUCT_NAME>-Code-Analysis-Report.md with:
   7 Duplication
   8 Structure and dependencies (cycles, layering violations, fan-in/fan-out leaders)
   9 Change risk: hotspots (churn × complexity), code age, bus factor per module
-  10 Tests and coverage signals (test-to-code ratio; coverage only if a report exists)
+  10 Tests and coverage signals (test-to-code ratio; coverage only if a report exists; a
+     summary of the Step 5g test assessment with a link)
   11 Dependency freshness (libyears, outdated and end-of-life frameworks)
   12 Technical debt estimate (remediation effort per module from the rule hits and complexity
      above thresholds, stated as S/M/L/XL with the method used)
@@ -796,6 +798,82 @@ diagram, pipeline map, gate matrix, DORA tiles with trend charts) and
 <PRODUCT_NAME>-Delivery-Assessment.xlsx. Summarize it in 06-Build-CICD-Release-Deployment.md and
 link it there.
 
+## Step 5g. Testing and quality assurance deep dive (analysis/quality/)
+How well the product is tested today decides how safely anyone can change, fix or modernize it.
+Assess the existing tests and the QA process from the repo and, read-only, from pipelines, test
+results, Jira, Azure Test Plans, test-management tools (Xray, Zephyr, TestRail) and SharePoint/
+Confluence test documents. Stage A does not run tests (Stage T does); use results already
+recorded in pipelines, Lore (repo_flaky_tests, repo_pipeline) and SonarQube. Work for any test
+stack (xUnit/NUnit/MSTest, JUnit/TestNG, pytest, Jest/Vitest/Mocha, RSpec, Go test, tSQLt/pgTAP/
+utPLSQL, Selenium, Cypress, Playwright, Appium, Coded UI, Postman/Newman, k6/JMeter/Gatling,
+SpecFlow/Cucumber). Write re-runnable scripts tools/quality-analyze.* that write the CSVs to
+analysis/quality/out/.
+
+Answer each of these with evidence and counts:
+A. Inventory: test projects and files, frameworks and versions, and the number of tests by type
+   (unit, integration, component, API and contract, UI/end-to-end, database, performance and
+   load, security, accessibility, smoke, installer/upgrade) and by module; test-to-code ratio;
+   manual test cases in test-management tools or documents (count, last run, linked to what).
+B. Shape: the test pyramid as it is (counts and runtime per layer) compared with a healthy
+   shape; "ice-cream cone" or "hourglass" patterns; modules with no tests at all.
+C. Coverage and traceability: line and branch coverage per module where a report exists
+   (pipeline artifacts, SonarQube, Lore), stated with its date; database code coverage; and a
+   traceability matrix from what matters to the tests that cover it: business flows and
+   flowcharts, business and posting rules (Step 6b), screens (Step 5c), integrations
+   (Step 5e), stored procedures (Step 5b), jobs, reports and roles. Count what has no test.
+D. Test quality ("test smells"): tests with no assertions or only "does not throw", assertion
+   roulette, ignored/skipped/commented-out tests (with reason and age), sleeps and timing
+   dependence, order dependence and shared state, tests that call real external systems or
+   shared databases, hard-coded paths, machine names or dates, huge setup, duplicated test
+   code, tests that test the mock, weak naming. Mutation testing score only if a report exists.
+E. Reliability and speed: pass rate and duration per suite over the last 90 days, flaky tests
+   (Lore repo_flaky_tests, reruns in pipeline history), quarantined tests, time from commit to
+   test feedback on a pull request and for the full regression suite.
+F. Test data and environments: fixtures, builders, seed scripts and sample databases; whether
+   copies of production data are used for testing and how they are anonymized (flag any real
+   personal or payment data used in testing: location only, never values; hand to Stage S);
+   test environments (QA, staging, UAT), how they are provisioned and refreshed, and how
+   close they are to production; mocks, stubs, fakes and service virtualization for each
+   integration.
+G. Automation in the pipeline: which suites run on pull request, on merge, nightly and before
+   release (from the Step 5f gate matrix); which can be skipped; test reports published or not.
+H. Non-functional testing: performance and load scripts and baselines, security testing (SAST,
+   DAST, dependency scanning, penetration test reports: titles and dates only), accessibility,
+   browser/OS/device compatibility, localization, upgrade and data-migration testing (are
+   database upgrade scripts tested from each supported version?), installer testing, backup
+   and disaster-recovery tests, chaos or resilience tests.
+I. Defect analytics (Jira, last 12–24 months): bugs found before release vs by customers
+   (defect escape rate), by module, severity, age and status, reopen rate, regression bugs,
+   time to fix, root-cause categories if recorded, and modules where defects cluster compared
+   with test coverage and complexity.
+J. QA process and people: who tests (developers, QA team, customers in UAT), test strategy and
+   plans, definition of done, release sign-off, exploratory testing, regression effort per
+   release in person-days, test documentation, bus factor of test knowledge.
+K. Testability of the code: static calls and singletons, logic inside screens and code-behind
+   (Step 5c), logic inside stored procedures and triggers (Step 5b), no interfaces or seams,
+   direct database or file access, time, randomness and environment read directly, hard-coded
+   configuration; a testability rating per module and what would make each module testable.
+L. Risk-based test gaps: rank untested or weakly tested areas by risk = cognitive complexity ×
+   churn × business criticality × defect history; list the top 30 gaps with the kind of test
+   that would close each (unit, characterization/golden-master, contract, end-to-end) and a
+   size S/M/L/XL. Recommend the safety net to build before any large change or modernization.
+Data files in quality/out/: test-inventory.csv, tests.csv (test, file, line, type, module,
+assertions, skipped, flaky, last result if known), test-pyramid.csv, coverage-by-module.csv,
+traceability-matrix.csv (item kind, item id, tests, covered yes/no), test-smells.csv,
+flaky-tests.csv, suite-runs-summary.csv, test-data-sources.csv, test-doubles.csv,
+nfr-tests.csv, defect-analytics.csv, testability.csv, test-gaps.csv.
+Write <PRODUCT_NAME>-Test-Assessment.md with: 1 Executive summary (the five numbers that matter:
+e.g. tests, share of flows with no test, coverage, flaky rate, defect escape rate; and a rating
+per area A–L: Good / Needs work / Poor); 2 Inventory; 3 Test pyramid; 4 Coverage and the
+traceability matrix; 5 Test quality; 6 Reliability and speed; 7 Test data and environments;
+8 Automation in the pipeline; 9 Non-functional testing; 10 Defect analytics; 11 QA process and
+people; 12 Testability by module; 13 Top 30 test gaps and the safety net to build first;
+14 What could not be checked and who can close each gap; 15 Data files.
+Also build <PRODUCT_NAME>-Test-Assessment.html (branded, self-contained: pyramid chart, coverage
+vs risk heat map by module, traceability matrix, flaky-test and defect trend charts) and
+<PRODUCT_NAME>-Test-Assessment.xlsx. Summarize it in the 2.3 "Test" subsection of
+01-Architecture and in section 10 of the code-analysis report, and link it there.
+
 ## Step 6. Visual guide (analysis/<PRODUCT_NAME>-Visual-Guide.html)
 One self-contained, branded, interactive page that shows how the whole system works, for
 someone who has never seen the code. A left-hand navigation, a global search box ("find the code
@@ -837,6 +915,8 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
     code running inside the database, objects per module (bar chart), the ER diagrams per
     module, a normalization and index-health heat map by module, and the procedure call graph
     of the core flows (from Step 5b).
+  Q Test coverage map: the test pyramid, coverage vs risk by module, the traceability matrix
+    (flows, rules, screens, integrations, procedures → tests) and the top test gaps (Step 5g).
   U Screen catalog: every screen from Step 5c (module, kind, complexity class, controls,
     data calls, permissions, accessibility issues, usage and defects, keep/fix/merge/retire),
     searchable and filterable, with the navigation map and Stage T screenshots once they exist.
@@ -931,7 +1011,7 @@ Requirements:
 - Views with a toggle: "Slides" (the deck), "Document" (the full stitched document), and embedded
   views of the companion documents (README, each part, code-analysis report and tables, visual
   guide with all its flowcharts, the Step 5b database assessment, the Step 5c UI assessment, the Step 5d cross-cutting
-  assessment, the Step 5e integrations assessment, the Step 5f delivery assessment, the Step 6b catalogs and persona hub, and the security
+  assessment, the Step 5e integrations assessment, the Step 5f delivery assessment, the Step 5g test assessment, the Step 6b catalogs and persona hub, and the security
   documents once Prompt 2 adds them).
 - A deck of about 30–35 slides, each titled with its point, not its topic (for example
   "Seven flows carry the business", "Mostly simple methods, with a dangerous tail").
@@ -957,10 +1037,13 @@ Requirements:
     9a Which integrations could hurt us most: health per integration, blast radius, the ten
        riskiest, and data shared with partners (Step 5e)
     10 How it is built and shipped
-    10b How fast and how safely it ships: DORA numbers, quality gates that can be skipped,
-       manual steps, rollback, signing and supply-chain integrity (Step 5f)
     10a How to install, run and test it today (prerequisites, set-up steps, the tests that
         exist and the gaps)
+    10b How fast and how safely it ships: DORA numbers, quality gates that can be skipped,
+       manual steps, rollback, signing and supply-chain integrity (Step 5f)
+    10c How well it is tested today: test pyramid, share of flows with no test, coverage vs
+       risk, flaky tests, defects that reach customers, and the safety net to build first
+       (Step 5g)
     11 Code health: cyclomatic and cognitive complexity distributions, and the dangerous tail
     11a Where change is risky: hotspots (churn × cognitive complexity) and bus factor
     11b Design quality: coupling, cohesion, maintainability index by module, dependency age
@@ -986,6 +1069,7 @@ Requirements:
 ## Step 9. Check before you finish
 - Re-run every count you quote and confirm it matches; database object counts must agree
   across 04-Database.md, the database assessment, the table catalog and db-objects.csv.
+- Test counts must agree across 2.3, the code-analysis tests.csv and the test assessment.
 - Pipeline, project and release counts must agree across 06-Build-CICD-Release-Deployment,
   the delivery assessment and the visual guide.
 - Integration counts must agree across 05-Integrations-and-Services, the integrations

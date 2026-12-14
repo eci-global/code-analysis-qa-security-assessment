@@ -121,7 +121,8 @@ cross-cutting assessment feeds D4 (licences), D7 (logging, observability, resili
 and supply-chain risk), D7 (reliability and monitoring) and D8 (personal data shared with
 partners, data-processing agreements, data residency). The delivery assessment feeds D4
 (SLSA level, SBOM, signing, provenance), D5 (quality gates), D6 (DORA metrics) and D11 (bus
-factor of the release process). List the evidence an
+factor of the release process). The test assessment feeds D5 (coverage of flows, test quality,
+flaky rate, defect escape rate) and D2 (testability). List the evidence an
 auditor would need that the repository cannot provide (policies, training records, access
 reviews, incident records, vendor contracts, production monitoring), with who holds it.
 

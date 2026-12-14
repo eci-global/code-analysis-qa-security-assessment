@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+- Stage A gets a testing and quality assurance deep dive (Step 5g) for any test stack: test inventory by type and module, manual test cases, the test pyramid as it is, coverage per module and a traceability matrix from flows, rules, screens, integrations, procedures, jobs, reports and roles to tests; test smells (no assertions, skipped, sleeps, order dependence, real external calls); pass rate, duration and flaky tests over 90 days; test data (flags real personal data used in testing) and environments; tests in the pipeline; non-functional testing (performance, security, accessibility, upgrade and migration, DR); defect analytics (escape rate, reopen rate, clusters); QA process and people; testability per module; top 30 risk-ranked test gaps and the safety net to build first.
+- New Test Assessment (md, html, xlsx), test coverage map in the visual guide, deck slide 10c.
+- Stage T runs the repo's own suites first, extends the same traceability matrix, puts the top gaps first and writes results back; Stages S, M and C use the results.
+
 ## 0.6.0
 - Stage A gets a build, CI/CD, release and deployment deep dive (Step 5f) for any toolchain: build inventory and dependency graph, reproducibility on a clean machine (checked-in binaries, machine-installed components, floating versions), package feeds and artifacts, every pipeline with triggers, agents, duration and 90-day success rate, a quality-gate matrix (enforced vs skippable), branching and forward-porting, versioning and release model, packaging, distribution and code signing, environments and deployment steps (manual vs automated), rollback and recovery, supply-chain integrity (SLSA level, SBOM, provenance, pipeline permissions), DORA metrics, and the bus factor of the release process.
 - New Delivery Assessment (md, html, xlsx) with engineer-to-customer diagram, pipeline map and DORA tiles; deck slide 10b.

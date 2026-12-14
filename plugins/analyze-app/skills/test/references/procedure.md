@@ -96,6 +96,10 @@ what works, what fails and what you could not test, with screenshots and video.
 
 ## Step 4. Test plan
 Build testing/TEST-PLAN.md and a traceability matrix from Prompt 1 and Prompt 2:
+- Start from Prompt 1's test assessment (analysis/quality/out/): run the repo's own automated
+  suites first and record pass, fail, skipped, flaky and duration per suite; extend Prompt 1's
+  traceability-matrix.csv rather than starting a new one; put the top test gaps
+  (test-gaps.csv) first in priority.
 - Every flowchart → at least one end-to-end test covering the happy path and each decision
   branch; every test scenario from Prompt 1 → a test; every screen in Prompt 1's UI assessment
   (analysis/ui/out/ui-screens.csv, same screen ids; Very complex screens get deeper tests) and
@@ -163,6 +167,9 @@ Build testing/TEST-PLAN.md and a traceability matrix from Prompt 1 and Prompt 2:
 Feed the results back to Prompt 1's UI assessment: a screenshot per screen id for its screen
 gallery, run-time accessibility results next to the static ones, screens that failed to open,
 and rebuild the UI assessment.
+
+Write the results back to Prompt 1's test assessment (suite results, real flaky tests,
+coverage now reached per flow, screen, integration and procedure) and rebuild it.
 
 ## Step 7. Add to the master HTML
 Extend analysis/tools/build-end-to-end.* and rebuild the one master HTML: slides for "the

@@ -159,7 +159,9 @@ Write each as its own document and add it to the blueprint:
       EP1–17) to the control in the target; compliance (COMPLIANCE from Prompt 2: e.g. PCI DSS
       scope reduction through tokenisation, SOC 2 controls, GDPR); secrets in a vault; signed
       builds; supply-chain controls; threat model of the target.
-  4.13 Quality strategy: test pyramid, contract tests, parity suites, performance and load tests,
+  4.13 Quality strategy: start from Prompt 1's test assessment (top test gaps, testability by
+      module, defect hot spots) and the safety net it recommends; test pyramid, contract tests,
+      parity suites, performance and load tests,
       accessibility tests, security tests in CI, test data management.
   4.14 Observability and operations: logs, metrics, traces through ECI's observability platform,
       SLOs and error budgets, alerting, runbooks, on-call, incident management.
