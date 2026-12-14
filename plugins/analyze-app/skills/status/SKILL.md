@@ -10,5 +10,5 @@ description: Show the progress of an ECI application assessment - which stages a
 1. Find `analysis/state.json` in the current folder or its parents (or in the folder the user names). If none exists, say no assessment was started here and suggest `/analyze-app:start`.
 2. Show a table: stage, status (pending / running / done / failed / skipped), started, finished, main outputs (clickable paths), headline numbers.
 3. List open gaps (access, data, licences) with who to ask, and whether the safety marker `<work_dir>/.eci-assessment/active` is present.
-4. Offer the next step in one line: resume with `/analyze-app:start`, or run a single stage (`/analyze-app:analysis`, `/analyze-app:security`, `/analyze-app:test`, `/analyze-app:modernize`), or change inputs with `/analyze-app:inputs`.
+4. Offer the next step in one line: resume with `/analyze-app:start`, or run a single stage (`/analyze-app:analysis`, `/analyze-app:security`, `/analyze-app:test`, `/analyze-app:modernize`, `/analyze-app:score`), or change inputs with `/analyze-app:inputs`.
 Read-only: change nothing.

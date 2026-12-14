@@ -27,6 +27,7 @@ These apply to every stage, on top of each procedure's own rules.
    | TIME_BOX | testing.time_box_hours |
    | SCOPE | testing.test_scope |
    | PROGRAMME_NAME, CUSTOMERS, USERS, VOLUMES, CURRENT_COST, TEAM, CONSTRAINTS, TARGET_DATES | modernization.* (same names, lower case) |
+   | SECTORS, DATA_TYPES, GEOGRAPHY, GOV_CUSTOMERS, AI_USE, TARGETS, RISK_APPETITE | scorecard.* (same names, lower case) |
 
 2. **Local only.** Never commit, push, open pull requests, publish, share, upload, or write to Jira, Confluence, GitHub, Azure DevOps, Teams, Outlook or any ECI tool. The plugin's hook enforces this while `<work_dir>/.eci-assessment/active` exists; don't try to work around it. Outputs inside a git checkout must be listed in that checkout's `.git/info/exclude`.
 3. **No secret values, ever.** Mask passwords, keys, tokens, connection strings and personal data as `***`; give only path:line, type, label and length.

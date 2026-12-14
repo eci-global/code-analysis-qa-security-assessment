@@ -1,0 +1,25 @@
+---
+name: score
+description: Stage C (scorecard, final stage) of the ECI application assessment - turn the evidence from the earlier stages into scores, KPIs and metrics assessed against current US enterprise software development (NIST SSDF, CISA Secure by Design, NIST CSF 2.0, SLSA, SBOM, OWASP, CISQ, DORA, Section 508), data governance and privacy (NIST Privacy Framework, GLBA, HIPAA, SOX, state privacy and breach laws) and AI governance (NIST AI RMF and GenAI profile, federal policy, FTC, state AI laws) - with a regulatory register verified at run time, domain scores with confidence, a KPI register with baselines and targets, compliance matrices and a dashboard. Use when the user types /analyze-app:score or asks for a scorecard, KPIs or compliance against US standards.
+---
+
+# Stage: Scores, KPIs and governance
+
+> Paths: `${CLAUDE_PLUGIN_ROOT}` means this plugin's folder (two levels above this skill's folder); `references/` means the folder next to this file.
+
+Run this stage of the ECI application assessment, on its own (`/analyze-app:score`) or as part of `/analyze-app:start`.
+
+## Before you start
+1. Read [the shared rules](${CLAUDE_PLUGIN_ROOT}/references/shared-rules.md) and follow them throughout.
+2. Find `<work_dir>/analysis/inputs.yaml` (current folder or parents). If it is missing or lacks the common and scorecard inputs, follow `${CLAUDE_PLUGIN_ROOT}/skills/inputs/SKILL.md` for just those.
+3. Stages A, S, T and M should be done (check state.json). The scorecard measures from all four; if one is missing, score only what has evidence, mark the rest "not assessed", and tell the user which stage would fill it.
+4. Make sure the safety marker `<work_dir>/.eci-assessment/active` exists (create it if not), and mark this stage `running` in `<work_dir>/analysis/state.json` (create it from `${CLAUDE_PLUGIN_ROOT}/templates/state.example.json` if missing).
+
+## Do the work
+Read [references/procedure.md](references/procedure.md) in full and carry out every step in it, in order, with the inputs from `inputs.yaml` in place of the CAPITAL names. Do not skip steps to save time; if a step can't be done, record why in `state.json` gaps and in the report. Verify the current status of every framework and law at run time and record source and date; mark applicability "proposed" for Legal to confirm; never score without evidence.
+
+## When you finish
+1. Rebuild the master HTML so this stage's results are in it.
+2. Run the procedure's own "Check before you finish" list.
+3. Mark the stage `done` in `state.json` with outputs, headline numbers and gaps.
+4. Reply in the procedure's "Reply to me with" format. If you were started by `/analyze-app:start`, hand back to it for the checkpoint; if run on its own and no later stage is running, remove the marker file.

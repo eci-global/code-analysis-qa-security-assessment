@@ -54,6 +54,20 @@ Write `unknown` rather than guessing; Stage M records every unknown as an assump
 | `constraints` | "Any fixed decisions? e.g. cloud provider, tenancy model, dates, budget, mandatory ECI standards" | `none` |
 | `target_dates` | "Milestones leadership expects?" | `none` |
 
+## Scorecard (stage C)
+
+Detect first from Stages A and M (personal data types found in the schema, AI features, customer types in Lore or Jira); ask only what is still unknown. Write `unknown` rather than guessing; Stage C marks applicability as "proposed" and lists every unknown as an assumption.
+
+| Key | Ask | Default |
+|---|---|---|
+| `sectors` | "Which industries do the customers work in? (sector rules such as GLBA, HIPAA or FERPA depend on it)" | `unknown` |
+| `data_types` | "Which kinds of personal or sensitive data does the app hold? I found: <list from Stage A>. Anything to add?" | detected in Stage A |
+| `geography` | "Which US states (and any other countries) are customers and their end users in?" | `unknown` |
+| `gov_customers` | "Do any federal, state or local government bodies use it, or is FedRAMP or StateRAMP expected?" | `unknown` |
+| `ai_use` | "Does the app use AI today, or will it after modernization? I found: <list>. Any decisions about people (credit, hiring, pricing)?" | detected in Stages A and M |
+| `targets` | "Are there targets leadership already set (e.g. no Critical findings, DORA elite, WCAG 2.1 AA)?" | use industry benchmarks |
+| `risk_appetite` | "How much risk will leadership accept?" options: Low / Moderate / High | moderate |
+
 ## Detected automatically during the run (never ask)
 
 `commit` (pinned at Stage A), `commit_date`, `stack` (languages, frameworks, databases), `eci_tools_connected` (which ECI connectors answered), `plugin_version`.

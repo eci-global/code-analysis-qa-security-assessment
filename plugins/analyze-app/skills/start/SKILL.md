@@ -1,6 +1,6 @@
 ---
 name: start
-description: Start or resume a full ECI application assessment of a repository. Interviews the user for inputs, then runs the four stages one at a time with a checkpoint after each - end-to-end analysis, cyber security assessment, end-to-end testing with Playwright, and modernization planning (convert vs redesign). Use when the user types /analyze-app:start or asks to assess, analyse or review an application repo end to end.
+description: Start or resume a full ECI application assessment of a repository. Interviews the user for inputs, then runs the five stages one at a time with a checkpoint after each - end-to-end analysis, cyber security assessment, end-to-end testing with Playwright, modernization planning (convert vs redesign), and scores, KPIs and governance against US standards. Use when the user types /analyze-app:start or asks to assess, analyse or review an application repo end to end.
 argument-hint: "[repo URL or path] (optional)"
 ---
 
@@ -10,21 +10,22 @@ argument-hint: "[repo URL or path] (optional)"
 
 You run a repeatable ECI process for any repository, in any language. The user should only have to answer questions and approve checkpoints.
 
-## The four stages, in order
+## The five stages, in order
 | # | Stage | Skill | Procedure |
 |---|---|---|---|
 | A | End-to-end analysis | `analysis` | `${CLAUDE_PLUGIN_ROOT}/skills/analysis/references/procedure.md` |
 | S | Cyber security assessment | `security` | `${CLAUDE_PLUGIN_ROOT}/skills/security/references/procedure.md` |
 | T | End-to-end testing (build, run, seed, Playwright, screenshots, video) | `test` | `${CLAUDE_PLUGIN_ROOT}/skills/test/references/procedure.md` |
 | M | Modernization: redesign vs convert, capacity, platform, cost, AI | `modernize` | `${CLAUDE_PLUGIN_ROOT}/skills/modernize/references/procedure.md` |
+| C | Scorecard: scores, KPIs, metrics and compliance against US software, data and AI governance standards | `score` | `${CLAUDE_PLUGIN_ROOT}/skills/score/references/procedure.md` |
 
 Shared rules for every stage: `${CLAUDE_PLUGIN_ROOT}/references/shared-rules.md`. Read it before Stage A and follow it throughout.
 
 ## Steps
 1. **Find the work folder.** If `$ARGUMENTS` names a repo or folder, use it. Otherwise look for `analysis/state.json` in the current folder and its parents. If found, this is a resume: read `state.json` and `inputs.yaml`, show the status table (as the `status` skill does) and continue with the first stage that is not `done`.
-2. **Welcome (new run only).** In three short lines: what will happen (interview, then four stages with a checkpoint after each), that everything stays on this machine and nothing is committed or published, and that they can stop any time and resume with `/analyze-app:start`.
-3. **Inputs.** Follow `${CLAUDE_PLUGIN_ROOT}/skills/inputs/SKILL.md` for the common inputs and Stage A and S inputs. Ask Stage T inputs just before Stage T, and Stage M inputs just before Stage M.
-4. **Ask which stages to run** (question dialog, multi-select, all four ticked by default). Stages must run in order; if the user skips one, later stages say which inputs they lack.
+2. **Welcome (new run only).** In three short lines: what will happen (interview, then five stages with a checkpoint after each), that everything stays on this machine and nothing is committed or published, and that they can stop any time and resume with `/analyze-app:start`.
+3. **Inputs.** Follow `${CLAUDE_PLUGIN_ROOT}/skills/inputs/SKILL.md` for the common inputs and Stage A and S inputs. Ask Stage T inputs just before Stage T, Stage M inputs just before Stage M, and Stage C inputs just before Stage C.
+4. **Ask which stages to run** (question dialog, multi-select, all five ticked by default). Stages must run in order; if the user skips one, later stages say which inputs they lack.
 5. **Start the run.** Create `<work_dir>/analysis/state.json` from `${CLAUDE_PLUGIN_ROOT}/templates/state.example.json` (if new) and the guard marker file `<work_dir>/.eci-assessment/active` (content: today's date and the plugin version). The marker switches on the plugin's safety hook: it blocks git commit/push, pull requests, publishing and writes to Jira, Confluence, Teams, Outlook and similar tools while the assessment runs in that folder.
 6. **Run each selected stage** by following its skill file (`${CLAUDE_PLUGIN_ROOT}/skills/<stage>/SKILL.md`). Long stages may use sub-agents for independent parts; pass them the shared rules and the inputs. Update `state.json` when a stage starts, at each major step, and when it ends (status, outputs, counts, summary, open gaps).
 7. **Checkpoint after each stage.** Show: what was produced (paths), the five most important results in plain words, gaps and access problems, and the time taken. Then ask with the question dialog: "Continue to <next stage>?" options: Continue / Stop here (resume later) / Re-run this stage. Never continue without the answer.

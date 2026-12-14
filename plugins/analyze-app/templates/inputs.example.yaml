@@ -1,6 +1,6 @@
 # Assessment inputs (filled by the interview; edit by hand or run /analyze-app:inputs again)
 # Never put passwords, keys or tokens in this file.
-plugin_version: 0.1.1
+plugin_version: 0.2.0
 updated: 2026-01-01
 
 common:
@@ -38,6 +38,15 @@ modernization:
   team: unknown
   constraints: none
   target_dates: none
+
+scorecard:
+  sectors: unknown
+  data_types: detected in Stage A
+  geography: unknown
+  gov_customers: unknown
+  ai_use: detected in Stages A and M
+  targets: use industry benchmarks
+  risk_appetite: moderate
 
 detected:            # filled during the run; do not edit
   commit:
