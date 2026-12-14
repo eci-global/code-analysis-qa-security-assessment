@@ -10,6 +10,7 @@
 <p align="center"><img src="docs/images/hero.svg" alt="Understand any application in one run: five stages, A Analysis, S Security, T Testing, M Modernization, C Scorecard" width="100%"></p>
 
 <p align="center">
+  <a href="#how-it-works-scripts-measure-claude-understands"><b>How it works</b></a> ·
   <a href="#install-once"><b>Install</b></a> ·
   <a href="#use-it"><b>Use it</b></a> ·
   <a href="#commands"><b>Commands</b></a> ·
@@ -68,6 +69,41 @@ flowchart LR
 ```
 
 Claude works out everything it can by itself (repo, branch, Lore, Jira, stack) and asks only what's missing. At each checkpoint you choose **Continue**, **Stop here** or **Re-run**. Close the app any time and type `/analyze-app:start` in the same folder to carry on where you stopped.
+
+## How it works: scripts measure, Claude understands
+
+Claude does **not** read every line of a large codebase; no model can hold millions of lines at once, and it would be slow and costly. Instead it splits the work:
+
+```mermaid
+flowchart LR
+    R[("Your repository")]:::repo --> D["1 · Detect the stack<br/>languages, frameworks,<br/>database, UI"]:::claude
+    D --> W["2 · Write scripts for that stack<br/>saved in tools/, re-runnable"]:::claude
+    W --> X["3 · Scripts run locally<br/>over every file"]:::script
+    X --> C[("CSV results<br/>inventories, metrics,<br/>schema, scan hits, maps")]:::data
+    C --> U["4 · Claude reads the results<br/>and the code that needs judgement"]:::claude
+    R -. selected files .-> U
+    U --> H(["5 · Reports, inside<br/>one master HTML"]):::out
+
+    classDef repo fill:#F3F4F6,stroke:#6B7280,color:#14161A
+    classDef claude fill:#1D4ED8,stroke:#1D4ED8,color:#ffffff
+    classDef script fill:#0F766E,stroke:#0F766E,color:#ffffff
+    classDef data fill:#ECF8F6,stroke:#0F766E,color:#14161A
+    classDef out fill:#F22A2A,stroke:#F22A2A,color:#ffffff
+```
+
+| Step | Who | What happens |
+|:-:|---|---|
+| 1 | 🧠 Claude | **Detects the tech stack** from file types, project and build files: languages, frameworks, database, UI technology. |
+| 2 | 🧠 Claude | **Writes analysis scripts for that stack** (e.g. C# and T-SQL parsers for a .NET app, Java and TypeScript ones for a Java/React app), wrapping proven open-source tools such as cloc, lizard or jscpd where they fit. Scripts are saved in `tools/` so anyone can re-run them. |
+| 3 | ⚙️ Scripts | **Run on your machine over every file** and write CSVs: counts, cyclomatic and cognitive complexity, coupling, duplication, hotspots, every table, column, key and index, security pattern and secret hits, screen ↔ table and procedure ↔ caller maps. The numbers cover the whole repo and are reproducible. |
+| 4 | 🧠 Claude | **Reads the script results, then reads selected code itself** where judgement is needed: architecture, the code behind every flowchart, business and posting rules, every security finding, the riskiest hotspots and most complex procedures and screens. Large repos are split across sub-agents that read modules in parallel. |
+| 5 | 🧠 Claude | **Writes the reports** from both, and builds them into the one master HTML. |
+
+**How you know what was read.** Scripts log every file they processed and Claude logs every file and line range it read, and why. The **Reading coverage** view shows, per module, lines measured vs lines read, whether the most complex files were read, which outputs are only *inferred*, and a High / Medium / Low confidence. Security findings are reported only when their code was read; unread scanner hits are listed separately.
+
+**Databases.** By default only the schema scripts and SQL code in the repo are analysed. If a local test database (built in Stage T) or a non-production, read-only copy you name is available, scripts run read-only catalog queries. Only names, counts, sizes and shapes are reported, never data values; production is never touched.
+
+**Where your code goes.** The scripts run locally; the files they scan stay on your machine. What Claude reads (the files it opens and the script results) is sent to the Claude model as part of the conversation, under ECI's Claude Enterprise agreement. Secret values are never recorded, only their location.
 
 <img src="docs/images/guardrails.svg" alt="Built-in guardrails: stays local, no secret values, asks first, read-only, evidence only" width="100%">
 
