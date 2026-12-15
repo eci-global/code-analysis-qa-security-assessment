@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0
+- Runbooks for development and maintenance teams (new skill /analyze-app:runbook and standalone Prompt 6):
+  - Development runbook: prerequisites, setting up a machine, build, run, debug, test, code map, recipes for common changes, branching and release, known traps.
+  - Operations and maintenance runbook: deploy, upgrade, rollback, configuration, monitoring with symptom → fix tables, scheduled jobs, database upkeep, integration and incident playbooks, disaster recovery, key and certificate rotation, a maintenance calendar, escalation.
+  - Every step cites its source and carries a status: From code, Verified, Fixed, Failed or Needs site access. Only steps Stage T actually ran can be Verified. A steps register (runbook/steps.csv), a Runbook view and a deck slide.
+- Built across the stages: Stage A drafts (Step 6c), Stage S adds security operations, Stage T verifies by running the steps (Step 6b), Stage M adds what changes after modernization; the start run refreshes them at the end.
+- New input common.runbook_audience (both, developers, operations or none), asked in the interview.
+- No secret values, personal data or real host names in the runbooks: settings and keys by name and location, people as role placeholders.
+
 ## 0.12.0
 - The interview now always asks which report format you want: markdown files, the one master HTML, or both (new input `common.output_format`, default both). Shared rule 10 says what each choice means:
   - both: as before.

@@ -19,6 +19,7 @@ traceable to measured facts or to a stated, labelled assumption.
                    ECI platform standards that are mandatory>
 - TARGET_DATES:   <milestones leadership expects, or none>
 - OUTPUT_FORMAT: <both | html | md: markdown files, the master HTML, or both (shared rule 10)>
+- RUNBOOK_AUDIENCE: <both | developers | operations | none: which runbooks to write>
 
 ## Ground rules (all rules of Prompts 1, 2 and 3 apply; these are added)
 1. LOCAL ONLY, branded with the ECI logo and APP_NAME, outputs in WORK_DIR/analysis/modernization/.
@@ -287,6 +288,8 @@ around it) if Step 3 found it credible.
   Modernization briefing: a 15–20 slide decision section for leadership in the master deck
   (not a separate file)
   Update the persona hub with the modernization view for each audience.
+  If RUNBOOK_AUDIENCE is not none, follow the runbook procedure in mode refresh to add "What changes after
+  modernization" to the end of each runbook (per migration wave: steps that change or retire).
 
 ## Step 11. Add to the master HTML
 If OUTPUT_FORMAT is md, skip this step (shared rule 10): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.

@@ -43,6 +43,7 @@
 | 🧪 **T. End-to-end testing** | The app built and run locally with a seeded database and test logins, tested with Playwright; a report with screenshots of every screen, a video per test and a video of the whole test cycle |
 | 🏗️ **M. Modernization** | Target enterprise architecture, capacity and sizing, infrastructure, platform, software stack, AI integration, cost model, effort to redesign vs effort to convert, and a recommendation |
 | 📈 **C. Scorecard and governance** | Scores (0-100 with maturity and confidence), KPIs and metrics for 13 domains, against current US standards: secure software development (NIST SSDF, CISA Secure by Design, NIST CSF 2.0, SLSA, SBOM, OWASP, DORA, Section 508), data governance and privacy (NIST Privacy Framework, GLBA, HIPAA, SOX, state privacy and breach laws) and AI governance (NIST AI RMF and GenAI profile, federal policy, FTC, state AI laws). Regulatory register checked at run time, compliance matrices, KPI register, dashboard. Not legal advice: applicability is marked "proposed" for Legal to confirm |
+| 📘 **Runbooks** (built across the stages) | A development runbook (set up, build, run, debug, test, code map, recipes for common changes, release, known traps) and an operations and maintenance runbook (deploy, rollback, configuration, monitoring, jobs, database upkeep, integration and incident playbooks, disaster recovery, key rotation, maintenance calendar). Drafted from the code in Stage A, verified by actually running the steps in Stage T; every step shows its source and status. |
 
 </details>
 
@@ -119,7 +120,7 @@ Type these in the Code tab's message box (or the CLI). **All three steps are nee
 ```
 
 > [!TIP]
-> ✅ You should see **`1 plugin · 8 skills · 1 hook`** (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **analyze-app**.
+> ✅ You should see **`1 plugin · 9 skills · 1 hook`** (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **analyze-app**.
 >
 > 🔄 **Update later:** `/plugin marketplace update eci-code-assessment`, then `/reload-plugins`.
 
@@ -149,6 +150,7 @@ Close the app any time and type `/analyze-app:start` in the same folder to carry
 | `/analyze-app:test` | 🧪 Run only Stage T |
 | `/analyze-app:modernize` | 🏗️ Run only Stage M |
 | `/analyze-app:score` | 📈 Run only Stage C (scorecard, KPIs, governance) |
+| `/analyze-app:runbook` | 📘 Write or refresh the development and operations runbooks |
 
 ## Where it works
 
@@ -169,7 +171,7 @@ This is a **Claude Code** plugin. What matters is that Claude Code is running it
 - **ECI connectors** (Lore, Atlassian, Microsoft 365, BuildBetter): in the desktop app they come from your claude.ai organisation; in the CLI or an editor, check with `/mcp` that they're connected. If one is missing, the plugin records it as a gap and carries on.
 - **How the interview looks:** dialogs in the desktop app and editor extensions, a selection prompt in the CLI. Same questions either way.
 
-To confirm a new setup, run `/reload-plugins` after installing: it should report `1 plugin · 8 skills · 1 hook` (plus anything else you have installed).
+To confirm a new setup, run `/reload-plugins` after installing: it should report `1 plugin · 9 skills · 1 hook` (plus anything else you have installed).
 
 ## What it will and won't do
 
@@ -195,7 +197,7 @@ Claude Enterprise admins can make the marketplace and plugin available to all us
 <details>
 <summary><b>Without the plugin</b></summary>
 
-The five stage prompts are in [docs/standalone-prompts/](docs/standalone-prompts/): fill in the inputs at the top and paste one into Claude Code.
+The five stage prompts and the runbook prompt are in [docs/standalone-prompts/](docs/standalone-prompts/): fill in the inputs at the top and paste one into Claude Code.
 
 </details>
 
@@ -206,7 +208,7 @@ The five stage prompts are in [docs/standalone-prompts/](docs/standalone-prompts
 .claude-plugin/marketplace.json        marketplace "eci-code-assessment"
 plugins/analyze-app/
   .claude-plugin/plugin.json           plugin manifest
-  skills/start|status|inputs|analysis|security|test|modernize|score/SKILL.md
+  skills/start|status|inputs|analysis|security|test|modernize|score|runbook/SKILL.md
   skills/<stage>/references/procedure.md   the full procedure for each stage
   skills/inputs/references/inputs-schema.md
   references/shared-rules.md           rules every stage follows

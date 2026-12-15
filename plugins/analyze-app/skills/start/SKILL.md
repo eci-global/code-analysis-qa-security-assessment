@@ -19,6 +19,8 @@ You run a repeatable ECI process for any repository, in any language. The user s
 | M | Modernization: redesign vs convert, capacity, platform, cost, AI | `modernize` | `${CLAUDE_PLUGIN_ROOT}/skills/modernize/references/procedure.md` |
 | C | Scorecard: scores, KPIs, metrics and compliance against US software, data and AI governance standards | `score` | `${CLAUDE_PLUGIN_ROOT}/skills/score/references/procedure.md` |
 
+The runbooks (development, and operations and maintenance) are not a stage: Stage A drafts them, Stage S adds security operations, Stage T verifies them by running the steps, Stage M adds what changes; `/analyze-app:runbook` refreshes them any time (`${CLAUDE_PLUGIN_ROOT}/skills/runbook/SKILL.md`).
+
 Shared rules for every stage: `${CLAUDE_PLUGIN_ROOT}/references/shared-rules.md`. Read it before Stage A and follow it throughout.
 
 ## Steps
@@ -29,7 +31,7 @@ Shared rules for every stage: `${CLAUDE_PLUGIN_ROOT}/references/shared-rules.md`
 5. **Start the run.** Create `<work_dir>/analysis/state.json` from `${CLAUDE_PLUGIN_ROOT}/templates/state.example.json` (if new) and the guard marker file `<work_dir>/.eci-assessment/active` (content: today's date and the plugin version). The marker switches on the plugin's safety hook: it blocks git commit/push, pull requests, publishing and writes to Jira, Confluence, Teams, Outlook and similar tools while the assessment runs in that folder.
 6. **Run each selected stage** by following its skill file (`${CLAUDE_PLUGIN_ROOT}/skills/<stage>/SKILL.md`). Long stages may use sub-agents for independent parts; pass them the shared rules and the inputs. Update `state.json` when a stage starts, at each major step, and when it ends (status, outputs, counts, summary, open gaps).
 7. **Checkpoint after each stage.** Show: what was produced (paths), the five most important results in plain words, gaps and access problems, and the time taken. Then ask with the question dialog: "Continue to <next stage>?" options: Continue / Stop here (resume later) / Re-run this stage. Never continue without the answer.
-8. **Finish.** When the last selected stage is done: rebuild the master HTML (skip when `output_format` is `md`; regenerate the briefing markdown instead), run the final checks (secrets, branding, links, git-ignored, nothing published), remove the marker file, set `state.json` status to `complete`, and give the user the paths of the outputs in the chosen format (the master HTML, the markdown reports, or both), and the top findings across all stages.
+8. **Finish.** When the last selected stage is done: rebuild the master HTML (skip when `output_format` is `md`; regenerate the briefing markdown instead), run the final checks (secrets, branding, links, git-ignored, nothing published), remove the marker file, set `state.json` status to `complete`, refresh the runbooks (mode refresh), and give the user the paths of the outputs in the chosen format (the master HTML, the markdown reports, or both), and the top findings across all stages.
 
 ## If something blocks you
 - Missing access (Lore role, Jira project, repo sign-in): record it in `state.json` under `gaps`, tell the user who to ask, and continue with what you can do.

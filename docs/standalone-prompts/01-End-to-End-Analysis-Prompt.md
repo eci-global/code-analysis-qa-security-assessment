@@ -29,6 +29,7 @@ that works as a slide deck plus a full readable document, with every companion d
                  catalog and statistics (server/database name and sign-in method, never a password);
                  or "none" (static analysis only, plus the Stage T test database when it exists)>
 - OUTPUT_FORMAT: <both | html | md: markdown files, the master HTML, or both (see Prompt 1, "Output format")>
+- RUNBOOK_AUDIENCE: <both | developers | operations | none: which runbooks to write>
 
 ## Branding: ECI logo and application name on every report
 Every report you produce carries the ECI logo and APP_NAME:
@@ -1053,6 +1054,12 @@ in catalogs/tools/ and a markdown + self-contained HTML (sortable, filterable) +
     (measured / judged / confirmed by an expert, who, when) so readers know what to trust.
   8 Knowledge-transfer session notes template: questions per module drawn from the open
     questions, blind spots and unverified items, to fill in with the product's experts.
+
+## Step 6c. Runbook draft (analysis/runbook/)
+If RUNBOOK_AUDIENCE is not none, follow Prompt 6 (Runbooks) in mode draft: a development runbook and an
+operations and maintenance runbook assembled from this stage's outputs, every step with its
+source and the status "From code" or "Needs site access", plus runbook/steps.csv. Stage T
+verifies the steps later; Stage S adds the security tasks.
 
 ## Step 7. Stitched document (analysis/<PRODUCT_NAME>-End-to-End-Analysis.md)
 One document, in order: How to read this document; The analysis end to end (a table of the parts

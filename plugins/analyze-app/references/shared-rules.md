@@ -20,6 +20,7 @@ These apply to every stage, on top of each procedure's own rules.
    | ECI_LOGO | common.eci_logo |
    | DB_READONLY_COPY | common.db_readonly_copy |
    | OUTPUT_FORMAT | common.output_format |
+   | RUNBOOK_AUDIENCE | common.runbook_audience |
    | COMMIT | detected.commit |
    | COMPLIANCE | security.compliance |
    | HOST_SCANS | security.host_scans |

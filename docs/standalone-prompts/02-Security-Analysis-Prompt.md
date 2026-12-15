@@ -20,6 +20,7 @@ no secret values anywhere.
                  Defender, Qualys, Nessus CSVs) and any server list with tickets; or "none">
 - AUDIENCE:     <who reads the findings, e.g. "Security, SRE, engineering leadership">
 - OUTPUT_FORMAT: <both | html | md: markdown files, the master HTML, or both (see Prompt 1, "Output format")>
+- RUNBOOK_AUDIENCE: <both | developers | operations | none: which runbooks to write>
 
 ## Ground rules (all of Prompt 1's rules, language rules, ECI-tools rules and branding apply;
 ## these are added)
@@ -241,6 +242,10 @@ K) <PRODUCT_NAME>-Security-Score.md plus data/score.json, also a "Security score
    - Sections: In short (score, grade, what holds it down); the method; area table (area,
      weight, score, open findings linked); what caps the score; projections per wave; what would
      change the score most for the least effort.
+L) Runbook security operations: if RUNBOOK_AUDIENCE is not none, follow Prompt 6 (Runbooks) in mode
+   refresh to fill the operations runbook's "Security operations" section (rotation of every K
+   label by location, never the value; patching; the tools/ check scripts; suspected-breach
+   steps) and add a "security findings to respect while coding" list to the development runbook.
 
 ## Step 5. Per-finding deep dives (on request, and for every Critical finding now)
 For each Critical finding write a section in <PRODUCT_NAME>-Finding-Deep-Dives.md:

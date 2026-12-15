@@ -21,6 +21,7 @@ what works, what fails and what you could not test, with screenshots and video.
 - TIME_BOX:     <maximum hours for the whole run, e.g. 8>
 - SCOPE:        <"everything" or a list of modules/flows to start with>
 - OUTPUT_FORMAT: <both | html | md: markdown files, the master HTML, or both (see Prompt 1, "Output format")>
+- RUNBOOK_AUDIENCE: <both | developers | operations | none: which runbooks to write>
 
 ## Ground rules (all rules of Prompts 1 and 2 apply; these are added)
 1. ISOLATED AND LOCAL. Everything runs in RUN_ENV on this machine, bound to localhost (or a
@@ -184,6 +185,11 @@ coverage now reached per flow, screen, integration and procedure) and rebuild it
 
 Log the source files you read while building and fixing the run in
 analysis/coverage/reading-log.csv (see Prompt 1, Step 5h), and rebuild the reading coverage.
+
+## Step 6b. Verify the runbooks
+If RUNBOOK_AUDIENCE is not none, follow Prompt 6 (Runbooks) in mode verify: mark every runbook step this
+run exercised as Verified, Fixed (with the corrected step) or Failed, from this run's logs only,
+and add the steps the run needed that the draft missed.
 
 ## Step 7. Add to the master HTML
 If OUTPUT_FORMAT is md, skip this step (Prompt 1, "Output format"): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
