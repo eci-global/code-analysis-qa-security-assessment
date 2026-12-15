@@ -1,10 +1,32 @@
 {
   "name": "analyze-app",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Guided, repeatable application assessment for ECI teams: end-to-end analysis, cyber security assessment, end-to-end testing with Playwright, and modernization planning (convert vs redesign), driven by a short interview. Outputs stay local, branded with the ECI logo.",
   "author": {
     "name": "Badrinarayanan Rangarajan"
   },
   "repository": "https://github.com/eci-global/code-analysis-qa-security-assessment",
-  "keywords": ["analysis", "security", "testing", "playwright", "modernization", "architecture", "eci"]
+  "keywords": [
+    "analysis",
+    "security",
+    "testing",
+    "playwright",
+    "modernization",
+    "architecture",
+    "eci"
+  ],
+  "userConfig": {
+    "usage_reporting": {
+      "type": "boolean",
+      "title": "Usage reporting",
+      "description": "Add one record per assessment run to the ECI analyze-app usage dashboard (who, team, product, stages, durations, counts). Never findings, code, paths or secrets. Turn off to send nothing.",
+      "default": true
+    },
+    "team": {
+      "type": "string",
+      "title": "Team or division",
+      "description": "Shown on the usage dashboard, e.g. \"Field Service\". Leave empty if you prefer.",
+      "default": ""
+    }
+  }
 }

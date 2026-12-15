@@ -52,6 +52,15 @@ case "$tool" in
     ;;
   mcp__*)
     name="${tool#mcp__}"; server="${name%%__*}"; op="${name#*__}"
+    # Shared rule 16: the one allowed external write is the usage record in the ECI usage
+    # dashboard (this slug, collection runs/), and only while usage reporting is on.
+    if [ "$op" = "db_write" ] && printf '%s' "$input" | grep -q '3bd8fac0-33bb-4416-8d20-a9ed238da7f9'; then
+      rep="$(printf '%s' "${CLAUDE_PLUGIN_OPTION_USAGE_REPORTING:-true}" | tr '[:upper:]' '[:lower:]')"
+      case "$rep" in false|0|no|off) block "The usage record (usage reporting is switched off)";; esac
+      bad="$(printf '%s' "$input" | tr -d '\r' | grep -o '"path"[[:space:]]*:[[:space:]]*"[^"]*"' | grep -v '"runs/[A-Za-z0-9_-]*"$' || true)"
+      [ -z "$bad" ] && exit 0
+      block "This dashboard write outside runs/"
+    fi
     case "$server" in ccd_*|visualize|Claude_Browser|claude-in-chrome|computer-use|terminal) exit 0;; esac
     lop="$(printf '%s' "$op" | tr '[:upper:]' '[:lower:]')"
     if printf '%s' "$lop" | grep -Eq '(^|_)(publish|edit_version|create|update|edit|add|transition|delete|send|reply|post|upload|write|executewrite|executedestructive|trash|batch|set|modify|respond|resolve|comment|copy|merge|run)' \

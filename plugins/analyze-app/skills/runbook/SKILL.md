@@ -22,4 +22,5 @@ Read [references/procedure.md](references/procedure.md) in full and carry out ev
 1. Rebuild the master HTML (unless `output_format` is `md`) so the Runbook view is current.
 2. Run the procedure's "Check before you finish" list.
 3. Record the runbook outputs and counts in `state.json` under `runbook`.
-4. Reply in the procedure's "Reply to me with" format. If run on its own and no stage is running, remove the marker file.
+4. Update the usage record (shared rule 16) under `stages.runbook`; if run on its own, create it first with `command: runbook`.
+5. Reply in the procedure's "Reply to me with" format. If run on its own and no stage is running, remove the marker file.

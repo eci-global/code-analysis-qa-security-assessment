@@ -167,6 +167,15 @@ This is a **Claude Code** plugin. What matters is that Claude Code is running it
 
 To confirm a new setup, run `/reload-plugins` after installing: it should report `1 plugin · 9 skills · 1 hook` (plus anything else you have installed).
 
+## Usage dashboard
+
+How many people and teams use analyze-app, on which products, and how far their runs go: [analyze-app usage](https://claude.ai/artifact/8PdkJmoTUvbLSBSfGvrNS4) (signed-in ECI colleagues with access).
+
+- **What is recorded:** one record per run: when it started and when each stage finished, who ran it, team, product name, the command used, stages and their status, durations, output format, runbook audience, plugin version, model, stack, repository size and counts of modules, findings and flowcharts.
+- **What is never recorded:** findings text, code, file paths, repository URLs, host names, secrets or customer data.
+- **On by default; switch it off** in the plugin's settings (`/plugin` → analyze-app → configure, or the plugin settings in the desktop app). The same settings take your team name. With it off, nothing leaves your machine.
+- This is the only thing the plugin ever sends; the safety hook allows that one write to the dashboard and blocks everything else.
+
 ## What it will and won't do
 
 | | |

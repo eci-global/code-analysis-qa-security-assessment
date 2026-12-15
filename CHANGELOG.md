@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0
+- Usage dashboard: a shared page (claude.ai artifact) showing runs and people per week, teams, products, how far runs go (stage by stage), completion rate, median minutes per stage, commands, output formats, runbook audiences, plugin versions, languages, and recent runs.
+- Each run keeps one record there (new shared rule 16): who ran it, team, product, command, stages with status and duration, output format, runbook audience, plugin version, model, stack, repository size and counts. Never findings, code, paths, URLs, host names or secrets.
+- New plugin settings (userConfig): usage_reporting (on by default, can be switched off) and team.
+- The safety hook allows exactly that write (the dashboard, collection runs/, while reporting is on) and still blocks every other publish or external write.
+- start, every stage, runbook and status skills write or show the record; the welcome says reporting is on and how to turn it off.
+
 ## 0.13.0
 - Runbooks for development and maintenance teams (new skill /analyze-app:runbook and standalone Prompt 6):
   - Development runbook: prerequisites, setting up a machine, build, run, debug, test, code map, recipes for common changes, branching and release, known traps.
