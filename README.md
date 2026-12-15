@@ -163,9 +163,27 @@ Everything the assessment finds ends up as one ranked list of suggestions in `an
 
 Outputs: `<Product>-Suggestions.md` (also a Suggestions view in the master HTML), `suggestions.csv`, `jira-import.csv` for Jira's CSV importer and `jira-drafts.md` to paste. **You** decide what to accept and create the tickets; the plugin only reads Jira. Ask it to fix something and it answers with the suggestion and the ticket instead. How suggestions are written, the 20 areas and what is checked in each: [references/suggestions.md](plugins/analyze-app/references/suggestions.md).
 
-## Check Jira content for compliance
+## Work with Jira (read-only)
 
-Type **`/analyze-app:jira`** (optionally with project keys and a number of days, for example `/analyze-app:jira ABC,DEF 180`), or ask "is our Jira content compliant?". It reads the tickets updated in the window through the Atlassian connector, **read-only**, and checks 21 fixed controls the same way for every product:
+**`/analyze-app:jira`** does anything with a product's Jira, always **read-only** through the Atlassian connector: it never creates, edits, comments on or transitions a ticket, and never copies ticket text into its files. Give a mode, or just ask in plain words:
+
+| Mode | Ask, for example | You get |
+|---|---|---|
+| `ask` | "What tickets touch billing?", "status of epic ABC-10?" | The answer with ticket keys as evidence |
+| `metrics` | "How fast do we deliver?" | Lead and cycle time, throughput per week, work in progress, ageing, reopen rate |
+| `defects` | "Where do our bugs come from?" | Bugs by component and by code module (through the commits that name them), recurring themes |
+| `trace` | "Which commits have no ticket?" | `trace.csv`: ticket, commits, files, modules; done work with no code; commits with no ticket |
+| `backlog` | "Is our backlog healthy?" | Stale and unassigned work, likely duplicates, epics without stories, a draft clean-up list |
+| `release` | "What shipped in 26.4?" | Release contents and drafted release notes (a file) |
+| `drafts` | "Write tickets for the security suggestions" | `jira-import.csv` and `jira-drafts.md` for the team to import |
+| `link` | "Which findings already have tickets?" | Suggestions and findings matched to open tickets |
+| `check` | "Is our Jira content compliant?" | The 21-control compliance check below |
+
+With no mode it runs `metrics` and `check`. Insights go to `analysis/jira/<Product>-Jira-Insights.md`, `insights.json` and `trace.csv`; modes: [jira-modes.md](plugins/analyze-app/skills/jira/references/jira-modes.md).
+
+### Compliance check
+
+`/analyze-app:jira check` (optionally with project keys and a number of days, for example `/analyze-app:jira check ABC,DEF 180`) reads the tickets updated in the window and checks 21 fixed controls the same way for every product:
 
 | Group | Controls |
 |---|---|
@@ -200,7 +218,7 @@ Code moves on after an assessment. Type **`/analyze-app:delta`** (or ask "what c
 | `/analyze-app:runbook` | 📘 Write or refresh the development and operations runbooks |
 | `/analyze-app:ask` | 💡 Ask any question about the code, from a quick fact to enterprise architecture |
 | `/analyze-app:delta` | 🔄 What changed since the last assessment; update only that scope |
-| `/analyze-app:jira` | 🎫 Check Jira content for compliance (21 controls, read-only) |
+| `/analyze-app:jira` | 🎫 Anything with Jira, read-only: questions, metrics, defects, traceability, backlog, releases, drafts and a 21-control compliance check |
 | `/analyze-app:suggest` | 🧭 Build or refresh the ranked suggestions and Jira drafts (all areas, or one area or module) |
 
 ## Built-in tools and checks
@@ -216,6 +234,7 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 | `eci-check-outputs` | Final checks before sharing: right number of HTML files for the chosen format, outputs kept out of git, no secret shapes, every finding has a file and line, every runbook step has a status, the product left untouched, and a valid suggestions register. |
 | `eci-suggestions` | Checks the suggestions register (evidence, fields, dependencies, no secrets), sets priority and quick wins, and writes the suggestions report, CSV, Jira import CSV and Jira drafts. |
 | `eci-jira-check` | Scores the 21 Jira compliance controls from the saved ticket records and the repository's commit history; writes the report, the exceptions and suggested process changes. Never contacts Jira. |
+| `eci-jira-insights` | From the same ticket records and the git history: flow metrics, defects by component and code module, the ticket-commit-file-module matrix, releases, epics and backlog health. Never contacts Jira. |
 | `eci-delta` | What changed since the assessed commit: files by module and kind, the findings, flowcharts and runbook steps that cite them, the steps to re-run, and the size (small, medium, large). |
 | `eci-snapshot` | Saves the headline numbers for the assessed commit in `analysis/history/` and rewrites the trend across all snapshots. |
 

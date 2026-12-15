@@ -116,7 +116,7 @@ A suggestion linked to a Critical finding is always `Now`. `depends_on` pulls th
 | Stage C | One suggestion per governance or KPI gap that has no suggestion yet, linked to the KPI. |
 | `/analyze-app:ask` | Suggestions in the answer; added to the register only when the user says yes. |
 | `/analyze-app:delta` | Re-checks suggestions whose evidence cites a changed file: `done-observed` with `done_in` when the code shows it done, evidence updated when it moved, new suggestions for new problems. |
-| `/analyze-app:jira` | PROC, SEC and DATA suggestions for every failed or partial Jira control, with ticket keys as evidence. |
+| `/analyze-app:jira` | PROC, SEC and DATA suggestions for every failed or partial Jira control, plus gaps found by its other modes (slow flow, defect hotspots, untraced commits, stale backlog), with ticket keys as evidence; `link` mode sets `existing_ticket`. |
 | `/analyze-app:suggest` | Builds or refreshes the whole register from the outputs, fills uncovered areas, dedupes, ranks and writes the Jira drafts. |
 
 Agents return suggestions in their reports (same fields, as a table); only the main session writes `suggestions.json`.

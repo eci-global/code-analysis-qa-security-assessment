@@ -245,6 +245,10 @@ The method behind each kind of question is in the [question catalog](../plugins/
 | L3 | What do the open Jira bugs say about the weak spots? |
 | L3 | Is our Jira content compliant with our process and audit needs? |
 | L3 | Are all our commits traced to Jira tickets? |
+| L2 | Which Jira tickets touched the billing module, and which commits and files did they change? |
+| L3 | What is our lead time, cycle time and throughput by ticket type, and is the bug inflow rising? |
+| L3 | Which Jira tickets look stale or duplicated, and which epics have no stories? |
+| L3 | What shipped in release 26.4? Draft the release notes. |
 | L3 | Are security tickets fixed within their deadlines? |
 | L3 | Do any Jira tickets contain passwords, keys or customer data? (keys and types only, never values) |
 

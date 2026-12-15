@@ -73,7 +73,7 @@ Detect first from Stages A and M (personal data types found in the schema, AI fe
 | `targets` | "Are there targets leadership already set (e.g. no Critical findings, DORA elite, WCAG 2.1 AA)?" | use industry benchmarks |
 | `risk_appetite` | "How much risk will leadership accept?" options: Low / Moderate / High | moderate |
 
-## Jira compliance (`/analyze-app:jira`; asked only when that check runs)
+## Jira (`/analyze-app:jira`; asked only when that command runs)
 
 | Key | Detect first | Question if missing | Default |
 |---|---|---|---|

@@ -82,7 +82,12 @@ check "J17 fails on the ticket with a password (key only)" "$(cd "$JC" && node -
 check "J08 finds the commit without a ticket key" "$(cd "$JC" && node -e 'console.log(require("./analysis/jira/jira-compliance.json").controls.find(x=>x.id=="J08").pass_rate)')" "75"
 mkdir -p "$JC/analysis/suggestions" && cp "$JC/analysis/jira/suggestion-candidates.json" "$JC/analysis/suggestions/suggestions.json"
 (cd "$JC" && node "$P/bin/eci-suggestions" --check >/dev/null 2>&1); check "Jira suggestion candidates are valid suggestions" "$?" "0"
+out=$(cd "$JC" && node "$P/bin/eci-jira-insights" 2>&1 | head -1)
+check "eci-jira-insights summarises flow, defects and trace" "$out" "Jira insights: 5 tickets, 4 commits; 1 open (1 stale); 2 bugs; 3 tickets traced to code; 1 releases; 1 epics."
+check "eci-jira-insights finds done work with no code and cycle time" "$(cd "$JC" && node -e 'const r=require("./analysis/jira/insights.json");console.log(r.trace_summary.done_without_code,r.trace_summary.commits_without_key,r.flow.find(x=>x.type=="Story").cycle_median,r.defects.reopen_rate_pct)')" "1 1 0 50"
+check "eci-jira-insights writes the trace matrix" "$(grep -c "^ABC-" "$JC/analysis/jira/trace.csv")" "5"
 (cd "$JC" && node -e 'const f="analysis/jira/tickets.json",d=require("./"+f);d.tickets[0].description="copied ticket text";require("fs").writeFileSync(f,JSON.stringify(d))' && node "$P/bin/eci-jira-check" >/dev/null 2>&1); check "eci-jira-check refuses ticket text in the records" "$?" "1"
+(cd "$JC" && node "$P/bin/eci-jira-insights" >/dev/null 2>&1); check "eci-jira-insights refuses ticket text in the records" "$?" "1"
 
 node "$P/tests/check-agents.js" >/dev/null; check "agents/ files are valid and match the parallel plan" "$?" "0"
 

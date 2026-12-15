@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0
+- /analyze-app:jira now does anything with Jira, still read-only, through modes (skills/jira/references/jira-modes.md): ask (any question about tickets, epics, owners), metrics (lead and cycle time, throughput, WIP, ageing, reopen rate), defects (by component and by code module, themes), trace (tickets, commits, files, modules; commits with no ticket, done work with no code), backlog (stale, unassigned, duplicates, epics without stories), release (contents and drafted release notes), drafts (tickets, epics and comments as files), link (map suggestions and findings to existing tickets) and check (the 21-control compliance check). With no mode it runs metrics and check.
+- New tool eci-jira-insights: writes <PRODUCT>-Jira-Insights.md, insights.json and trace.csv from the ticket records and git history; refuses ticket text and secret shapes like eci-jira-check.
+- Ticket records gain optional epic and transitions (status names and times only) for epic progress and cycle time. Usage records carry jira: {mode}. The question list and catalog gain Jira insight questions (178 questions).
+- Checks: smoke checks for eci-jira-insights; a new eval case (jira-insights).
+
 ## 0.20.0
 - New command /analyze-app:jira: a read-only Jira compliance check with 21 fixed controls (skills/jira/references/jira-controls.md): ticket quality (description, acceptance criteria, reproducible bugs, priority, component, owner, resolution, release), change management (commits name a ticket, done work has linked code, reviewed or approved before done, tested before done), security (classified, fixed within deadlines by severity, nothing open past its deadline, restricted), data protection (no secrets, personal data or data dumps in tickets; zero tolerance, reported by key and type only) and flow (stale backlog, reopened bugs). Each control maps to the standards it gives evidence for (SOC 2, ISO 27001, SOX ITGC, PCI DSS, NIST SSDF, privacy laws; proposed applicability, not an audit opinion).
 - New tool eci-jira-check: scores the controls from analysis/jira/tickets.json (metadata and booleans only; it refuses ticket text and secret shapes) plus the commits in the clean copy that name a ticket key; writes the report, jira-compliance.json, exceptions.csv and suggestion candidates for the register.

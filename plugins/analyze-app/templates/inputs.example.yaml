@@ -1,6 +1,6 @@
 # Assessment inputs (filled by the interview; edit by hand or run /analyze-app:inputs again)
 # Never put passwords, keys or tokens in this file.
-plugin_version: 0.20.0
+plugin_version: 0.21.0
 updated: 2026-01-01
 
 common:
@@ -53,7 +53,7 @@ scorecard:
   targets: use industry benchmarks
   risk_appetite: moderate
 
-jira:                # /analyze-app:jira (read-only Jira compliance check)
+jira:                # /analyze-app:jira (read-only: questions, insights, drafts, compliance)
   days: 90
   max_tickets: 500
   text_sample: 150

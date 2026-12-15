@@ -32,6 +32,8 @@ Read tickets with the Jira connector's read-only search (JQL), with their change
 | `sensitive` | Each secret or personal-data value seen in summary, description or comments: field and type only (`password`, `api-key`, `token`, `connection-string`, `private-key`, `card-number`, `ssn`, `customer-email`, `phone`, `address`, `health`). Never the value. Empty array if none; `null` if not read. |
 | `attachments_flagged` | Attachments whose names suggest logs, dumps, database backups or data exports (`.log`, `.bak`, `.sql`, `.csv`, `.dmp`, `dump`, `export`). |
 | `commits` | Linked commits from the development panel if the connector shows it; otherwise leave it out and the tool counts commits in the repository that mention the key. |
+| `epic` | Optional: the parent epic's key. Used by `eci-jira-insights` for epic progress. |
+| `transitions` | Optional: `[{ "to": "<status>", "at": "<date or time>" }]` from the change history, oldest first. Used for cycle time (first move to an in-progress status until resolved). Status names only, never comments. |
 
 **Sampling:** take every ticket updated in the window up to `jira.max_tickets` (default 500), newest first; read the text of at most `jira.text_sample` of them (default 150: every security-labelled ticket and every Bug first, then a spread of the rest), and leave `ac`, `repro` and `sensitive` as `null` for the others. Record the counts in `meta`. The report always says how many tickets each control saw.
 
