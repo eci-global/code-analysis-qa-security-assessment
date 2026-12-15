@@ -114,7 +114,7 @@ Type these in the Code tab's message box (or the CLI). **All three steps are nee
 ```
 
 > [!TIP]
-> ✅ You should see **`1 plugin · 9 skills · 1 hook`** (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **analyze-app**.
+> ✅ You should see **`1 plugin · 10 skills · 6 agents`** and the plugin's hooks (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **analyze-app**.
 >
 > 🔄 **Update later:** `/plugin marketplace update eci-code-assessment`, then `/reload-plugins`.
 
@@ -132,6 +132,19 @@ The official ECI logo ships with the plugin (`plugins/analyze-app/assets/`), so 
 
 Close the app any time and type `/analyze-app:start` in the same folder to carry on where you stopped.
 
+## Ask a question
+
+Not every question needs a full assessment. Type **`/analyze-app:ask`** followed by your question, or just ask in plain words, in a folder with the code. It answers at the depth the question needs, shows its evidence (file and line, or a count and the command that produced it), says how sure it is, and offers the next level instead of running a whole stage. If an assessment already exists in the folder, it uses those results first.
+
+| Depth | Example questions | Typical time |
+|---|---|---|
+| **L1 Fact** | Which database does it use? How many screens are there? Where is login handled? Who calls this procedure? | seconds to 2 min |
+| **L2 Explain** | What happens when an order is saved? How does the integration with the tax service work? Draw the data model for billing. | 2 to 10 min |
+| **L3 Assess one area** | Is this app open to SQL injection? What is wrong with the database design? Which critical paths have no tests? What breaks if the payment gateway is down? | 10 to 40 min |
+| **L4 Enterprise** | How cloud-ready is it? Could it be multi-tenant? Where are the seams for services? Build, buy or modernize? | 30 min or more; it asks before starting |
+
+It covers 14 areas, from fundamentals to enterprise architecture: orientation, code navigation, code quality, data and database, UI, APIs and integrations, security, testing, build and operations, performance, change impact and estimation, architecture, enterprise architecture, and delivery and people. The full list of question types and how each is answered is in the [question catalog](plugins/analyze-app/skills/ask/references/question-catalog.md). Answers to L3 and L4 questions are kept in `analysis/answers/`; it never changes code, runs the application or sends anything anywhere.
+
 ## Commands
 
 | Command | What it does |
@@ -145,6 +158,7 @@ Close the app any time and type `/analyze-app:start` in the same folder to carry
 | `/analyze-app:modernize` | 🏗️ Run only Stage M |
 | `/analyze-app:score` | 📈 Run only Stage C (scorecard, KPIs, governance) |
 | `/analyze-app:runbook` | 📘 Write or refresh the development and operations runbooks |
+| `/analyze-app:ask` | 💡 Ask any question about the code, from a quick fact to enterprise architecture |
 
 ## Built-in tools and checks
 
@@ -198,7 +212,7 @@ This is a **Claude Code** plugin. What matters is that Claude Code is running it
 - **ECI connectors** (Lore, Atlassian, Microsoft 365, BuildBetter): in the desktop app they come from your claude.ai organisation; in the CLI or an editor, check with `/mcp` that they're connected. If one is missing, the plugin records it as a gap and carries on.
 - **How the interview looks:** dialogs in the desktop app and editor extensions, a selection prompt in the CLI. Same questions either way.
 
-To confirm a new setup, run `/reload-plugins` after installing: it should report analyze-app with 9 skills, 6 agents and its hooks (plus anything else you have installed).
+To confirm a new setup, run `/reload-plugins` after installing: it should report analyze-app with 10 skills, 6 agents and its hooks (plus anything else you have installed).
 
 ## Usage dashboard
 
@@ -233,7 +247,7 @@ Claude Enterprise admins can make the marketplace and plugin available to all us
 <details>
 <summary><b>Without the plugin</b></summary>
 
-The five stage prompts and the runbook prompt are in [docs/standalone-prompts/](docs/standalone-prompts/): fill in the inputs at the top and paste one into Claude Code.
+The five stage prompts, the runbook prompt and the ask prompt are in [docs/standalone-prompts/](docs/standalone-prompts/): fill in the inputs at the top and paste one into Claude Code.
 
 </details>
 

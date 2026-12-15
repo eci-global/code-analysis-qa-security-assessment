@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.0
+- New command /analyze-app:ask (skills/ask): answers any software engineering question about a repository at the depth it needs (L1 fact, L2 explain or trace, L3 assess one area, L4 cross-cutting or enterprise) with evidence, confidence and one go-deeper offer, instead of running a full stage. Also picks up plain-language questions about the code.
+- Question catalog (skills/ask/references/question-catalog.md): 14 categories from fundamentals to enterprise architecture (orientation, navigation, code quality, data, UI, integrations, security, testing, build and operations, performance, change impact and estimation, architecture, enterprise architecture, delivery and people), about 70 question types, each with its method, evidence and the procedure step or tool to reuse.
+- Reuse first: earlier assessment outputs are read before the code, with a check that they match the current commit; the cheapest reliable method is used, up to agents in parallel or a procedure step on the scope asked. L4 questions confirm scope and time first.
+- L3 and L4 answers are kept in analysis/answers/ with an index, and shown as an Answers view in the master when it exists.
+- New shared rule 19 (questions); usage records carry command ask with depth level and category, never the question; the usage dashboard shows questions by category and depth; status lists saved answers.
+- Standalone Prompt 7 (ask) for agents without the plugin; three eval cases (ask-l1-fact, ask-l2-trace, ask-l3-sqli) that also check no stage is started for a question.
+
 ## 0.16.0
 - Six sub-agents in agents/: module-reader, finding-verifier, flowchart-author and doc-reviewer (read-only, they return results) and step-worker and stage-runner (write only their own folders, never ask the user).
 - The whole plugin works in parallel: new shared rule 18 and references/parallel-plan.md split every stage (A, S, T, M, C and the runbooks) into waves of independent units started together, up to max_parallel at a time, with background scripts for long scans.
