@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.1
+- Master HTML: links inside embedded pages now work. Every local link (../part.md, catalogs/x.md, sibling .html, links back to the master, #s<n> and #view= hashes) opens the matching view; a file that is not a view opens in a new tab from its real folder; web links open in a new tab. Before, only bare name.html links worked and the rest opened a broken page inside the frame.
+- Master HTML: embedded pages no longer show a second header and logo (any page header is hidden, not only header.top), and the master can never render inside one of its own frames (it restores the frame and goes to the asked view instead of showing two top bars).
+- eci-build-master warns about links that point to no view and no file; eci-render-check counts any page header when checking for one top bar.
+
 ## 0.21.0
 - /analyze-app:jira now does anything with Jira, still read-only, through modes (skills/jira/references/jira-modes.md): ask (any question about tickets, epics, owners), metrics (lead and cycle time, throughput, WIP, ageing, reopen rate), defects (by component and by code module, themes), trace (tickets, commits, files, modules; commits with no ticket, done work with no code), backlog (stale, unassigned, duplicates, epics without stories), release (contents and drafted release notes), drafts (tickets, epics and comments as files), link (map suggestions and findings to existing tickets) and check (the 21-control compliance check). With no mode it runs metrics and check.
 - New tool eci-jira-insights: writes <PRODUCT>-Jira-Insights.md, insights.json and trace.csv from the ticket records and git history; refuses ticket text and secret shapes like eci-jira-check.

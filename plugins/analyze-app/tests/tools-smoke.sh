@@ -38,6 +38,13 @@ J
 printf '# Sample Orders\n\n| Severity | Finding |\n|---|---|\n| Critical | SQL built from input |\n' > "$T/master/analysis/README.md"
 (cd "$T/master" && node "$P/bin/eci-build-master" analysis/master.json >/dev/null 2>&1); check "eci-build-master builds the master" "$?" "0"
 check "one master HTML written" "$(ls "$T/master/analysis/"*-End-to-End-Analysis.html 2>/dev/null | wc -l | tr -d ' ')" "1"
+mkdir -p "$T/master/analysis/catalogs" && printf "<!DOCTYPE html><html><head></head><body><header>LOGO Hub</header><a href=\"../README.md\">r</a> <a href=\"Gone.md\">g</a></body></html>" > "$T/master/analysis/catalogs/Hub.html"
+(cd "$T/master/analysis" && node -e 'const f="master.json",m=require("./"+f);m.views=[{id:"hub",title:"Hub",file:"catalogs/Hub.html"}];require("fs").writeFileSync(f,JSON.stringify(m))')
+out=$(cd "$T/master" && node "$P/bin/eci-build-master" analysis/master.json 2>&1)
+check "eci-build-master warns about a dead link in an embedded page" "$(echo "$out" | grep -c "1 link(s) in catalogs/Hub.html point to no view and no file: Gone.md")" "1"
+H="$(ls "$T/master/analysis/"*-End-to-End-Analysis.html)"
+check "embedded pages keep their folder and the master guards against nesting" "$(grep -c "data-dir=\"catalogs/\"" "$H") $([ "$(grep -o "eciReset" "$H" | wc -l)" -ge 2 ] && echo yes)" "1 yes"
+check "embedded pages hide their own header" "$(grep -c "html.embedded body>header" "$P/bin/eci-build-master")" "1"
 
 scaffold delta-report
 D="$T/delta-report"; SC="node $P/bin/eci-security-score --findings analysis/security/data/findings.json --out analysis/security/data/score.json"

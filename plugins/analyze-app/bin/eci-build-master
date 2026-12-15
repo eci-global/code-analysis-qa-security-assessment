@@ -39,10 +39,23 @@ const views = (M.views || []).filter(v => { if (!ex(v.file)) { warnings.push('mi
 const target = {};
 for (const d of docs) target[path.basename(d.file).toLowerCase()] = '#doc-' + d.id;
 for (const v of views) { const b = path.basename(v.file).toLowerCase(); target[b] = '#view=' + v.id; target[b.replace(/\.md$/, '.html')] = '#view=' + v.id; }
+// the same keys by path relative to analysis/, so links like ../04-Database.md or catalogs/x.md resolve exactly
+const relOf = p => path.relative(BASE, p).replace(/\\/g, '/').toLowerCase();
+for (const d of docs) target['/' + relOf(R(d.file))] = '#doc-' + d.id;
+for (const v of views) { const k = '/' + relOf(R(v.file)); target[k] = '#view=' + v.id; target[k.replace(/\.md$/, '.html')] = '#view=' + v.id; }
+target['/' + relOf(out)] = '#'; target[path.basename(out).toLowerCase()] = '#';
+const OUTDIR = path.dirname(out);
+const isLocal = h => h && !/^([a-z][\w+.-]*:|#|\/\/)/i.test(h);
+// a local link in a source file -> where it opens: a master view, or the real file relative to the master
+const resolveLink = (file, h) => { const [p, frag] = h.split('#'); const abs = path.resolve(path.dirname(R(file)), decodeURI(p));
+  const t = target['/' + relOf(abs)] || target['/' + relOf(abs).replace(/\.html$/, '.md')] || (fs.existsSync(abs) ? null : target[path.basename(p).toLowerCase()]);
+  return { t, frag, abs, rel: path.relative(OUTDIR, abs).replace(/\\/g, '/') + (frag ? '#' + frag : '') }; };
+const dead = {};
+const noteDead = (file, h, r) => { if (r.t || fs.existsSync(r.abs)) return; (dead[file] = dead[file] || []).push(h); };
 const linkPost = L.lineLinker(M.repo_web_url, M.commit);
 const ctxFor = (file, idPrefix) => ({
   idPrefix,
-  link: h => { if (/^(https?:|mailto:|#)/i.test(h)) return h; const [p, frag] = h.split('#'); const t = target[path.basename(p).toLowerCase()]; return t ? (frag && t.startsWith('#doc-') ? '#' + idPrefix + frag : t) : h; },
+  link: h => { if (!isLocal(h)) return h; const r = resolveLink(file, h); noteDead(file, h, r); const t = r.t; if (t === '#') return r.frag ? '#' + r.frag : '#'; return t ? (r.frag && t.startsWith('#doc-') ? '#' + idPrefix + r.frag : t.startsWith('#view=') && r.frag ? t + '&' + r.frag : t) : r.rel; },
   image: src => { if (/^(https?:|data:)/.test(src)) return src; const p = path.resolve(path.dirname(R(file)), src); if (fs.existsSync(p) && fs.statSync(p).size < 3e6) { const e = path.extname(p).slice(1).toLowerCase(); return `data:image/${e === 'svg' ? 'svg+xml' : e === 'jpg' ? 'jpeg' : e};base64,${b64(p)}`; } warnings.push('image not embedded: ' + src); return src; },
   post: linkPost,
 });
@@ -55,12 +68,13 @@ const docHtml = docParts.map(({ d, r }) => `<section class="docpart" id="doc-${d
 // other views
 const groups = {}; views.forEach(v => { if (v.group) (groups[v.group] = groups[v.group] || []).push(v); });
 const suiteNav = v => v.group && groups[v.group].length > 1 ? `<nav class="suite">${groups[v.group].map(x => `<a href="#view=${x.id}"${x.id === v.id ? ' class="on"' : ''}>${esc(x.title)}</a>`).join('')}</nav>` : '';
-const EMBED = `<style>html.embedded header.top{display:none}html.embedded body{overflow:auto;height:auto}</style><script>(function(){var d=document.documentElement;d.classList.add('embedded');try{var P=parent.document.documentElement;var s=function(){var t=P.dataset.theme==='dark';d.dataset.theme=t?'dark':'light';d.classList.toggle('dark',t)};s();new MutationObserver(s).observe(P,{attributes:true,attributeFilter:['data-theme']})}catch(e){}
-document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');if(/^[^:#?\\/]+\\.(html|md)(#.*)?$/i.test(h)){e.preventDefault();parent.postMessage({eciOpen:h},'*')}})})();<\/script>`;
+const EMBED = `<style>html.embedded header.top,html.embedded .topbar,html.embedded body>header,html.embedded body>.page>header:first-child,html.embedded [data-eci-header]{display:none!important}html.embedded body{overflow:auto;height:auto}</style><script>(function(){var d=document.documentElement;d.classList.add('embedded');try{var P=parent.document.documentElement;var s=function(){var t=P.dataset.theme==='dark';d.dataset.theme=t?'dark':'light';d.classList.toggle('dark',t)};s();new MutationObserver(s).observe(P,{attributes:true,attributeFilter:['data-theme']})}catch(e){}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented)return;var h=a.getAttribute('href');if(!h)return;if(h.charAt(0)==='#'){var id=decodeURIComponent(h.slice(1));if(!id||document.getElementById(id)||document.getElementsByName(id).length)return;e.preventDefault();parent.postMessage({eciOpen:h},'*');return}if(/^([a-z][\\w+.-]*:|\\/\\/)/i.test(h)&&!/^file:/i.test(h)){if(!a.target){a.target='_blank';a.rel='noopener'}return}e.preventDefault();parent.postMessage({eciOpen:h},'*')},true)})();<\/script>`;
 let fcData = null;
 const viewHtml = views.map(v => {
   if (v.type === 'flowcharts') { fcData = rd(v.file); return `<section class="view docview" id="v-${v.id}">${suiteNav(v)}<div class="layout notoc"><main><h1>${esc(v.title)}</h1><div class="eci-fc" id="fc-root"></div></main></div></section>`; }
-  if (/\.html?$/i.test(v.file)) { const src = rd(v.file).replace(/<head([^>]*)>/i, m => m + EMBED); return `<section class="view" id="v-${v.id}"><iframe title="${esc(v.title)}" data-src="${Buffer.from(src, 'utf8').toString('base64')}"></iframe></section>`; }
+  if (/\.html?$/i.test(v.file)) { const src = rd(v.file).replace(/<head([^>]*)>/i, m => m + EMBED); const raw = rd(v.file); for (const m of raw.matchAll(/\shref="([^"]+)"/g)) if (isLocal(m[1]) && !/[${}'+]/.test(m[1])) noteDead(v.file, m[1], resolveLink(v.file, m[1]));
+  return `<section class="view" id="v-${v.id}"><iframe title="${esc(v.title)}" data-dir="${esc(path.dirname(relOf(R(v.file))) === '.' ? '' : path.dirname(relOf(R(v.file))) + '/')}" data-src="${Buffer.from(src, 'utf8').toString('base64')}"></iframe></section>`; }
   const r = L.md2html(rd(v.file), ctxFor(v.file, ''));
   const toc = r.toc.filter(t => t.n === 2 || (t.n === 3 && r.toc.filter(x => x.n === 2).length < 4));
   return `<section class="view docview" id="v-${v.id}">${suiteNav(v)}<div class="layout${toc.length > 2 ? '' : ' notoc'}">${toc.length > 2 ? `<aside class="toc"><b>On this page</b>${toc.map(t => `<a href="#${t.id}" data-in="${v.id}">${esc(t.t.replace(/[*`]/g, ''))}</a>`).join('')}</aside>` : ''}<main>${r.html}</main></div></section>`;
@@ -86,6 +100,7 @@ const CSS = T('deck-style.css') + '\n' + T('doc-style.css') + '\n' + fcCss + '\n
 ` + (M.extra_css && ex(M.extra_css) ? rd(M.extra_css) : '');
 
 const JS = `(function(){
+if(window.self!==window.top){try{if(parent.document.querySelector('.topbar')){parent.postMessage({eciReset:location.hash},'*');document.documentElement.innerHTML='';return}}catch(e){}}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const root=document.documentElement;
 root.dataset.theme=localStorage.getItem('eci-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -108,7 +123,16 @@ function go(h){if(!h)return false;let m;
 $$('.topbar [data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
 const menu=$('#views');if(menu)menu.onchange=e=>{if(e.target.value)view(e.target.value)};
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;const h=a.getAttribute('href');if(/^#(s\\d+|view=|doc-)/.test(h)||a.dataset.in){e.preventDefault();if(a.dataset.in){const t=document.getElementById(h.slice(1));if(t)t.scrollIntoView()}else go(h)}});
-addEventListener('message',e=>{const h=e.data&&e.data.eciOpen;if(typeof h!=='string')return;const [f,frag]=h.split('#');const t=TARGET[f.toLowerCase().split('/').pop()];if(t)go(t.startsWith('#view=')&&frag?t+'&'+frag:t)});
+const srcFrame=w=>[...document.querySelectorAll('iframe[data-src]')].find(f=>f.contentWindow===w);
+const loadFrame=f=>{const b=atob(f.dataset.src);f.srcdoc=new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))};
+const norm=p=>{const o=[];for(const x of p.split('/')){if(x==='..')o.pop();else if(x&&x!=='.')o.push(x)}return o.join('/')};
+addEventListener('message',e=>{const d=e.data||{};const fr=srcFrame(e.source);
+ if(typeof d.eciReset==='string'){if(fr)loadFrame(fr);if(d.eciReset)go(d.eciReset);return}
+ const h=d.eciOpen;if(typeof h!=='string')return;if(h.charAt(0)==='#'){if(!go(h)&&fr)fr.contentWindow.postMessage({eciMiss:h},'*');return}
+ const i=h.indexOf('#'),p=decodeURI(i<0?h:h.slice(0,i)).replace(/^file:\\/+[^#]*?\\/analysis\\//i,''),frag=i<0?'':h.slice(i+1);const rel=norm((fr&&fr.dataset.dir||'')+p);
+ const t=TARGET['/'+rel.toLowerCase()]||TARGET['/'+rel.toLowerCase().replace(/\\.html$/,'.md')]||TARGET[rel.toLowerCase().split('/').pop()];
+ if(t==='#'){if(frag)go('#'+frag);return}if(t){go(t.startsWith('#view=')&&frag?t+'&'+frag:t);return}
+ window.open(new URL(rel+(frag?'#'+frag:''),location.href).href,'_blank','noopener')});
 addEventListener('hashchange',()=>go(location.hash));
 addEventListener('keydown',e=>{if(curView!=='slides'||/input|select|textarea/i.test(e.target.tagName))return;if(['ArrowRight','PageDown',' '].includes(e.key)){show(cur+1);e.preventDefault()}if(['ArrowLeft','PageUp'].includes(e.key)){show(cur-1);e.preventDefault()}if(e.key==='Home')show(0);if(e.key==='End')show(slides.length-1)});
 $$('#prev,#next').forEach(b=>b.onclick=()=>show(cur+(b.id==='next'?1:-1)));
@@ -134,4 +158,5 @@ ${M.extra_js && ex(M.extra_js) ? `<script>${rd(M.extra_js)}</script>` : ''}
 </body></html>`;
 fs.writeFileSync(out, html);
 console.log(`master written: ${path.relative(process.cwd(), out) || out} — ${nSlides} slides, ${docs.length} documents, ${views.length} views, ${(html.length / 1048576).toFixed(1)} MB`);
+for (const [f, hs] of Object.entries(dead)) warnings.push(`${hs.length} link(s) in ${f} point to no view and no file: ${[...new Set(hs)].slice(0, 5).join(', ')}${hs.length > 5 ? ', …' : ''}`);
 for (const w of warnings) console.log('warning: ' + w);
