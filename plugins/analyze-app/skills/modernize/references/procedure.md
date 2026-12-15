@@ -302,6 +302,8 @@ modernization document; embedded companion views for the HTML documents and mode
   inventory. Every legacy table maps to a target table or "drop" with reason.
 - The fixed decisions in CONSTRAINTS were respected; alternatives are marked as such.
 - Open every HTML file: branding present, no overflow, broken links or console errors.
+- Run the render check (shared rule 15) on the views this stage added, light and dark; look at
+  the screenshots.
 - Nothing committed, pushed, posted or published; nothing written to any ECI tool.
 
 ## Reply to me with

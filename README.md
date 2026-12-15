@@ -211,7 +211,7 @@ plugins/analyze-app/
   skills/inputs/references/inputs-schema.md
   references/shared-rules.md           rules every stage follows
   hooks/hooks.json, hooks/guard.sh     the safety hook
-  templates/                           inputs and state templates, deck style
+  templates/                           inputs and state templates, deck style (slides), doc style (reading views)
   templates/flowcharts/                the ECI flowchart viewer (JS, CSS, data format, demo)
   assets/                              the official ECI logo
 docs/standalone-prompts/               the prompts for use without the plugin

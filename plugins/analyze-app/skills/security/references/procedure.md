@@ -210,6 +210,28 @@ J) <PRODUCT_NAME>-Shared-Security-Component.md: group every finding about keys, 
    in, the rollout (wrap first → block new uses in CI → swap internals area by area → retire old
    code), a sized step table, the whole-programme size, and a before/after size table for every
    finding.
+K) <PRODUCT_NAME>-Security-Score.md plus data/score.json, also a "Security score" view: one
+   overall score for the committed code, with a fixed method so products scored by different
+   teams compare. Write it as a re-runnable script (tools/security-score.*) that reads the
+   findings and the sizing.
+   - Areas and default weights (adjust only with a stated reason; weights add to 100): Login and
+     sessions 15; Access control and tenant/customer separation 15; Secrets and key management
+     15; Protection of stored data 12; Traffic encryption and cookies 10; Input handling and
+     business logic 10; Dependencies and runtimes 8; Configuration and cloud hardening 5; Build,
+     release and supply chain 5; Logging and error handling 5. Every finding sits in exactly one
+     area; the script fails if one is missing, doubled or unknown.
+   - Area score = max(0, 100 − sum of penalties); penalty = severity points × confidence.
+     Severity points: Critical 35, High 15, Medium 6, Low 2. Confidence: Confirmed 1.0,
+     Likely 0.7, Needs check 0.4.
+   - Weighted score = sum(area score × weight) / 100. Caps: any open Critical (Confirmed or
+     Likely) caps the overall at 39, any open High at 69, any open Medium at 89; overall =
+     min(weighted, cap), so a good average never hides an open door.
+   - Grade: A 90–100 Strong, B 75–89 Good, C 60–74 Fair, D 40–59 Weak, F 0–39 Poor.
+   - Projections: the same score recomputed with findings removed as each roadmap wave (quick
+     wins, Now, Then, Later) fixes them, so leaders see what each wave buys.
+   - Sections: In short (score, grade, what holds it down); the method; area table (area,
+     weight, score, open findings linked); what caps the score; projections per wave; what would
+     change the score most for the least effort.
 
 ## Step 5. Per-finding deep dives (on request, and for every Critical finding now)
 For each Critical finding write a section in <PRODUCT_NAME>-Finding-Deep-Dives.md:
@@ -233,14 +255,17 @@ fills the security placeholders from Prompt 1, and rebuild. Slides (titles state
   principle; the security findings grow out of the design; findings with a network side; the
   master/fixed key(s) and how many places hold them; methods, cross-checked; "on the committed
   code, the same N findings stand" (pass comparison); host-scan correlation (if any); quick
-  wins first, then the design fixes (with sizes); the shared security component; making sure it
+  wins first, then the design fixes (with sizes); the security score now and after each roadmap
+  wave (one slide: score, grade, area bars, projections); the shared security component; making sure it
   doesn't happen again; some fixes are already done; what we need from leadership; what the
   analyses could not see; appendix: all findings, source files for every finding (embedded,
   sortable, filterable), traceability (embedded), technical terms and root principles.
 Document view: add Parts for the security assessment, network vulnerabilities, static keys,
 source files per finding (summary), server-scan correlation, sizing and the shared component,
-and fill "Where each part meets the security findings". Embed the security HTML pages as
-companion views. The master stays the single source; never create a second master.
+the security score and the per-finding deep dives, and fill "Where each part meets the security
+findings". Every security document is also its own view, styled with doc-style.css and laid
+out as in shared rule 15: a row of pills (nav.suite) linking all security views, an "On this
+page" contents list, and links between them that open the other view inside the master. The master stays the single source; never create a second master.
 
 ## Step 7. Check before you finish
 - Every Critical/High finding read in code and marked Confirmed, or explicitly not, with why.
@@ -250,6 +275,11 @@ companion views. The master stays the single source; never create a second maste
   appears anywhere.
 - Open every HTML file and look at every slide and view: logo and APP_NAME present, no
   overflow, broken links or console errors; line links open the right file and line.
+- Run the render check (shared rule 15) on every security view, light and dark: each scrolls
+  to its end, the first row of every table (for example the Critical row) is visible, one top
+  bar only, the navigation fits, every link between security views opens its view.
+- Re-run tools/security-score.* and confirm the score and grade quoted in the slides, the
+  assessment summary and the score view agree.
 - Confirm all outputs are git-ignored and nothing was committed, pushed, posted or published,
   and nothing was written to Jira, Confluence, GitHub, Azure DevOps or any ECI tool.
 

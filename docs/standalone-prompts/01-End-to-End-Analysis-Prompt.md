@@ -1056,7 +1056,7 @@ and "Where each part meets the security findings". End with Companion files.
 
 ## Step 8. Build the master HTML (analysis/<PRODUCT_NAME>-End-to-End-Analysis.html)
 This is the ONE master. Never create a second master; every later addition goes into it through
-its build script. Write analysis/tools/build-end-to-end.* and a shared deck-style.css that read
+its build script. Write analysis/tools/build-end-to-end.* and a shared deck-style.css (slides only) and doc-style.css (reading views) that read
 the markdown and data files and write the HTML, so it can be rebuilt after any change; the build
 keeps the embedded inputs inside the HTML so the file stands alone.
 Requirements:
@@ -1128,6 +1128,15 @@ Requirements:
 - Keyboard navigation, slide numbers, contents menu, print CSS (one slide per page), light and
   dark mode, readable on a laptop screen. Key tables embedded as data and sortable/filterable.
 - Every number on a slide links to its source section in the Document view.
+- Rendering rules (most layout problems come from these mistakes; the Step 9 render check
+  tests for them):
+    - **Two stylesheets.** `deck-style.css` is for slides only: it fixes `html, body` to the window height, sets `overflow: hidden` and zeroes paragraph margins. Reading views (Document, module pages, reports, assessments, catalogs, security pages, test report, modernization documents, scorecard) go inside an element with class `docview` and use a doc-style.css written next to the build script: a contents list on the left ("On this page"), readable spacing, tables as cards, severity shown with a coloured square and the word. Never load the slide CSS into a page that has to scroll, and never put `overflow: hidden` or `height: 100%` on anything that holds a reading view.
+    - **Tables.** Wrap each in `<div class="tblwrap">`. No `position: sticky` header with a top offset inside a scrolling wrapper: the header is then drawn over the first data row (the Critical row, the first finding). Sort and filter controls sit above the table, not over it.
+    - **Navigation that never wraps.** Views are listed in the left-hand navigation (above). Anything in the top bar stays on one line: if views are also offered there, show Slides and Document as buttons and every other view in one "More views" menu (`<select>`) that shows the open view, so the bar never wraps however many views there are.
+    - **Deep links.** `#s<n>` opens slide n; `#view=<id>` opens a view. Read `location.hash` once, before the slide code rewrites it to `#s1`.
+    - **Links between views.** A link to another report opens that view inside the master (or its part of the Document view), never a separate file. Views of one stage share a row of pills (`nav.suite`) to move between them.
+    - **Embedded pages.** Where an existing HTML page is embedded as a view (iframe `srcdoc`), the page adds class `embedded` to its own `<html>` and then hides its own top bar (the master shows the logo bar), follows the master's theme (`parent.document.documentElement.dataset.theme`, watched for changes), and sends clicks on sibling `*.html` links to the master with `parent.postMessage({eciOpen: href}, '*')`; the master maps the file name to a view or a Document part. Relative links do not work inside `srcdoc`.
+    - **Render check** (script it in the stage's `tools/` folder with a headless browser and run it before finishing): open the master with `#view=<id>` for every view and `#s<n>` for every slide, light and dark, at 1440 and 1000 pixels wide. For each view: it scrolls to its end; the first data row of every table is visible and not under its header (compare the bounding boxes of `thead` and the first `tbody tr`); exactly one top bar is visible (no doubled header); the top bar is one line high and the navigation does not overflow; no console errors; every link to another view resolves. Save one screenshot per view under `analysis/coverage/render/` and look at them.
 
 ## Step 9. Check before you finish
 - Reading coverage: every flowchart, business rule and module explanation cites files that
@@ -1151,6 +1160,9 @@ Requirements:
   connection string or password.
 - Open every HTML file in a browser and look at every slide and view: no overflow, overlapping
   text, empty slides, broken internal links or console errors.
+- Run the render check (Step 8 rendering rules) for every view and slide, light and dark, at 1440
+  and 1000 pixels wide, and look at the screenshots: every view scrolls to its end, the first data
+  row of every table is visible, exactly one top bar, the navigation fits on one line.
 - Search all outputs for secret values, personal data (emails, phone numbers), internal hostnames
   or IP addresses; mask them.
 - Confirm every output is git-ignored (rule 1) and nothing was committed, pushed or published.

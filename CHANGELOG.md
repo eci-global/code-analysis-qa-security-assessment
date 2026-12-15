@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0
+- New templates/doc-style.css for every reading view in the master (Document, module pages, reports, assessments, security pages, test report, modernization documents, scorecard): "On this page" contents list, readable spacing, tables as cards, severity shown with a coloured square and the word, light and dark following the master. deck-style.css is now for slides only.
+- New shared rule 15 (rendering), from a real run where the security pages were hard to read: no slide CSS or overflow: hidden on a page that scrolls; no sticky table header that covers the first row (it hid the Critical row); navigation that never wraps (extra views in one "More views" menu); deep links #s<n> and #view=<id>; links between reports open the other view inside the master; pages embedded as views hide their own top bar, follow the master theme and route sibling links through the master.
+- A render check in every stage's final checks: every view and slide, light and dark, at two widths; each view scrolls to its end, the first data row of every table is visible, one top bar, navigation on one line, links resolve; screenshots saved for review.
+- Stage S adds a security score (document K and a slide): ten weighted areas, penalty = severity points × confidence, caps for open Critical, High and Medium findings, grades A to F, and projections along the remediation waves. Stage C uses it unchanged for D3 Application security. Security documents become views with a shared row of pills.
+- Standalone prompts 01 and 02 carry the same changes.
+
 ## 0.10.0
 - New ECI flowchart viewer in templates/flowcharts/ (eci-flowcharts.js, eci-flowcharts.css, data format, demo), based on the flowchart style of the first assessments: nine step types with their own shapes, colours and icons, legend, green yes / red no / dashed loop-back arrows, full node text, family and module filters with a cross-module entry, text filter, prev/next, zoom, show all, stable numbering, deep links, and a module-page renderer.
 - Stage A must draw every flowchart with it (data in analysis/flowcharts/flowcharts.json, inlined into the master by the build script). README shows an example.

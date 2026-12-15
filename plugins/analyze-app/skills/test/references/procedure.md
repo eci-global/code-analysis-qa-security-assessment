@@ -186,6 +186,8 @@ report; the "Test report" view. Link each flowchart in the visual guide
 to its tests and results.
 
 ## Step 8. Check before you finish
+- Run the render check (shared rule 15) on the views this stage added, light and dark; look at
+  the screenshots.
 - Every test result has a screenshot; every failure has reproduction steps and a video
   timestamp; the full-cycle video plays from start to end and matches the run order.
 - No real credentials, customer data, card numbers or secrets appear in screenshots, videos,

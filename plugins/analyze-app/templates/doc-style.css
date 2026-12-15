@@ -1,0 +1,87 @@
+/* ECI document-view style for the master HTML.
+   deck-style.css is for SLIDES only: it fixes html/body to the window height, hides overflow and
+   zeroes paragraph margins, which is right for a 16:9 slide and wrong for a page you read.
+   Every reading view (Document, module pages, reports, assessments, catalogs, security pages,
+   test report, modernization documents, scorecard) sits inside an element with class "docview"
+   and takes its look from this file. Theme follows the master: data-theme="dark" on <html>.
+
+   Layout inside a view:
+     <section class="view docview" id="v-...">
+       <nav class="suite">  pills linking the sibling views of one stage (optional)  </nav>
+       <div class="layout"> <aside class="toc"><b>On this page</b> links </aside> <main> ... </main> </div>
+     </section>
+   Wrap every table in <div class="tblwrap">. Mark severity cells <td class="sev sev-High">. */
+
+:root{--d-bg:#f6f7f9;--d-surface:#fff;--d-ink:#17191d;--d-ink2:#5b626d;--d-line:#e2e5ea;--d-th:#f1f3f6;
+  --d-accent:#1d4ed8;--d-soft:rgba(29,78,216,.07);--d-red:#F22A2A;--d-hit:#fff3c4;
+  --d-crit:#b3261e;--d-high:#b85000;--d-med:#8a6a00;--d-low:#5b6573}
+[data-theme="dark"]{--d-bg:#0f1115;--d-surface:#171a20;--d-ink:#e9ebef;--d-ink2:#a1a8b3;--d-line:#2a2f38;--d-th:#1d2128;
+  --d-accent:#6c9dff;--d-soft:rgba(108,157,255,.10);--d-hit:#3a3212;
+  --d-crit:#ff6b62;--d-high:#ff9a4d;--d-med:#e0b43a;--d-low:#9aa4b1}
+
+/* a reading view scrolls on its own; never inherit the slide rules */
+.docview{height:auto;overflow-y:auto;overflow-x:hidden;background:var(--d-bg);color:var(--d-ink);
+  font:15.5px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+.docview *{box-sizing:border-box;min-width:0}
+
+/* sibling views of one stage, as pills (one row, wraps on narrow screens) */
+.docview nav.suite{display:flex;flex-wrap:wrap;gap:6px;padding:10px 28px;background:var(--d-surface);border-bottom:1px solid var(--d-line)}
+.docview nav.suite a{font-size:13px;text-decoration:none;color:var(--d-ink2);padding:5px 11px;border-radius:999px;border:1px solid var(--d-line)}
+.docview nav.suite a.on{background:var(--d-ink);color:var(--d-surface);border-color:var(--d-ink)}
+.docview nav.suite a:hover{border-color:var(--d-accent);color:var(--d-accent)}
+
+/* contents on the left, text on the right */
+.docview .layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:36px;max-width:1360px;margin:0 auto;padding:28px 28px 80px}
+.docview .layout.notoc{grid-template-columns:minmax(0,1fr);max-width:1180px}
+.docview aside.toc{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;font-size:13.5px;border-left:2px solid var(--d-line);padding-left:12px}
+.docview aside.toc b{display:block;font-size:12px;color:var(--d-ink2);margin-bottom:6px}
+.docview aside.toc a{display:block;padding:4px 0;color:var(--d-ink2);text-decoration:none;line-height:1.35}
+.docview aside.toc a:hover{color:var(--d-accent)}
+@media(max-width:1000px){.docview .layout{grid-template-columns:minmax(0,1fr)}
+  .docview aside.toc{position:static;max-height:none;border:1px solid var(--d-line);border-radius:10px;padding:10px 14px;background:var(--d-surface);columns:2 220px}}
+
+/* text */
+.docview .meta{font-size:14px;color:var(--d-ink2);margin:0 0 6px}
+.docview h1{font-size:34px;line-height:1.15;margin:4px 0 14px}
+.docview h2{font-size:25px;line-height:1.2;margin:44px 0 12px;padding-top:18px;border-top:1px solid var(--d-line)}
+.docview h3{font-size:19px;margin:28px 0 8px}.docview h4{font-size:16px;margin:22px 0 6px}
+.docview p{margin:0 0 12px;max-width:95ch}
+.docview ul,.docview ol{margin:0 0 14px;padding-left:22px}.docview li{margin:4px 0}
+.docview a{color:var(--d-accent);text-underline-offset:2px}
+.docview code{font:13px/1.4 Consolas,"SF Mono",monospace;background:var(--d-th);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.docview pre{background:var(--d-surface);border:1px solid var(--d-line);border-radius:10px;padding:12px 14px;overflow:auto}
+.docview pre code{background:none;padding:0}
+.docview blockquote{margin:10px 0 18px;padding:10px 14px;background:var(--d-surface);border:1px solid var(--d-line);border-left:4px solid var(--d-red);border-radius:8px;color:var(--d-ink2)}
+.docview hr{border:0;border-top:1px solid var(--d-line);margin:28px 0}
+
+/* tables: a card that scrolls sideways when wide */
+.docview .tblwrap{margin:10px 0 22px;background:var(--d-surface);border:1px solid var(--d-line);border-radius:10px;overflow-x:auto}
+.docview .tfilter{display:block;position:sticky;left:0;margin:8px 10px;padding:5px 9px;width:min(260px,calc(100% - 20px));font:inherit;font-size:13px;color:var(--d-ink);background:var(--d-bg);border:1px solid var(--d-line);border-radius:7px}
+.docview table{border-collapse:collapse;width:100%;font-size:13.5px}
+/* NO sticky header with a top offset: inside an overflow wrapper the header is drawn that far
+   down and covers the first data row (the Critical row, the first finding...). */
+.docview th{position:static;text-align:left;vertical-align:bottom;font-size:12.5px;font-weight:650;color:var(--d-ink2);background:var(--d-th);padding:8px 10px;border-top:1px solid var(--d-line);border-bottom:1px solid var(--d-line);cursor:pointer}
+.docview td{padding:7px 10px;vertical-align:top;border-bottom:1px solid var(--d-line)}
+.docview tbody tr:last-child td{border-bottom:0}
+.docview tbody tr:hover{background:var(--d-soft)}
+.docview tr:target{background:var(--d-hit)}
+
+/* severity: colour plus a square plus the word, never colour alone */
+.docview td.sev{font-weight:650;white-space:nowrap}
+.docview td.sev::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:currentColor}
+.docview .sev-Critical{color:var(--d-crit)}.docview .sev-High{color:var(--d-high)}
+.docview .sev-Medium{color:var(--d-med)}.docview .sev-Low{color:var(--d-low)}
+
+.docview footer.f{margin-top:48px;padding-top:14px;border-top:1px solid var(--d-line);font-size:12.5px;color:var(--d-ink2);display:flex;gap:10px;align-items:center}
+.docview footer.f img{height:18px}
+
+/* an HTML page embedded as a view (iframe srcdoc) adds class "embedded" to its own <html>:
+   the master already shows the logo bar, so the page hides its own */
+html.embedded header.top{display:none}
+
+@media print{
+  .docview{overflow:visible;height:auto;background:#fff}
+  .docview nav.suite,.docview .tfilter,.docview aside.toc{display:none}
+  .docview .layout{display:block;padding:0}
+  .docview .tblwrap{overflow:visible;border:0}
+}

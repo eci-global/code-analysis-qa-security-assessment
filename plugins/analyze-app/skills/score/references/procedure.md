@@ -173,6 +173,8 @@ Method (publish it in the report):
   - Each domain = weighted average of its KPI sub-scores (each normalised 0–100 against its
     benchmark) and its control coverage (Met = 1, Partially met = 0.5, Not met = 0; Not
     applicable and Not assessable excluded and counted separately).
+  - D3 Application security uses the Stage S security score (analysis/security/data/score.json)
+    as its findings sub-score, unchanged, so the two reports never disagree; quote its grade.
   - Caps: any open Critical finding in a domain caps it at 40; any open High caps it at 70; a
     regulatory "must" that applies and is Not met caps the domain at 50.
   - Confidence per domain: High (direct evidence for ≥ 80% of weight), Medium (50–79%), Low
@@ -238,6 +240,8 @@ scorecard; the dashboard as a companion view; and a "scores at a glance" panel o
 slide.
 
 ## Step 9. Check before you finish
+- Run the render check (shared rule 15) on the views this stage added, light and dark; look at
+  the screenshots.
 - Every framework in the register has a verified status and date, or is marked not verified.
 - Every score has its evidence, caps and confidence; every KPI has a definition, formula,
   source, baseline or "not measured", target and owner.

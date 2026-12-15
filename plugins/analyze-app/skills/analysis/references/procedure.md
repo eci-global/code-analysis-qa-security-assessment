@@ -1121,6 +1121,11 @@ Requirements:
 - Keyboard navigation, slide numbers, contents menu, print CSS (one slide per page), light and
   dark mode, readable on a laptop screen. Key tables embedded as data and sortable/filterable.
 - Every number on a slide links to its source section in the Document view.
+- Styling and layout follow shared rule 15: deck-style.css for slides only, doc-style.css for
+  every reading view (class "docview": contents list, readable spacing, tables as cards); no
+  overflow: hidden on a reading view; no sticky table header that covers the first row;
+  navigation that never wraps; deep links #s<n> and #view=<id>; links between reports open
+  the other view inside the master.
 
 ## Step 9. Check before you finish
 - Reading coverage: every flowchart, business rule and module explanation cites files that
@@ -1144,6 +1149,9 @@ Requirements:
   connection string or password.
 - Open every HTML file in a browser and look at every slide and view: no overflow, overlapping
   text, empty slides, broken internal links or console errors.
+- Run the render check (shared rule 15) for every view and slide, light and dark, at 1440 and
+  1000 pixels wide, and look at the screenshots: every view scrolls to its end, the first data
+  row of every table is visible, exactly one top bar, the navigation fits on one line.
 - Search all outputs for secret values, personal data (emails, phone numbers), internal hostnames
   or IP addresses; mask them.
 - Confirm every output is git-ignored (rule 1) and nothing was committed, pushed or published.
