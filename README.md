@@ -10,6 +10,7 @@
 <p align="center"><img src="docs/images/hero.svg" alt="Understand any application in one run: five stages, A Analysis, S Security, T Testing, M Modernization, C Scorecard" width="100%"></p>
 
 <p align="center">
+  <a href="https://claude.ai/artifact/SDAHZVfKhcog6uFqUR4vcx"><b>Overview page</b></a> ·
   <a href="#how-it-works-scripts-measure-claude-understands"><b>How it works</b></a> ·
   <a href="#install-once"><b>Install</b></a> ·
   <a href="#use-it"><b>Use it</b></a> ·
@@ -17,6 +18,9 @@
   <a href="#where-it-works"><b>Where it works</b></a> ·
   <a href="CHANGELOG.md"><b>What's new</b></a>
 </p>
+
+> [!TIP]
+> 🌐 **Prefer a web page?** The [analyze-app overview page](https://claude.ai/artifact/SDAHZVfKhcog6uFqUR4vcx) (a Claude artifact; ECI sign-in) shows all of this on one page, with a working flowchart viewer you can try.
 
 ## Why it's needed
 
