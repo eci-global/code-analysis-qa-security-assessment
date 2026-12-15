@@ -73,6 +73,19 @@ Detect first from Stages A and M (personal data types found in the schema, AI fe
 | `targets` | "Are there targets leadership already set (e.g. no Critical findings, DORA elite, WCAG 2.1 AA)?" | use industry benchmarks |
 | `risk_appetite` | "How much risk will leadership accept?" options: Low / Moderate / High | moderate |
 
+## Jira compliance (`/analyze-app:jira`; asked only when that check runs)
+
+| Key | Detect first | Question if missing | Default |
+|---|---|---|---|
+| `days` | — | "How far back should the Jira check look?" options: 90 days / 180 days / 12 months | 90 |
+| `max_tickets` | — | Not asked | 500 |
+| `text_sample` | — | Not asked: tickets whose text is read for acceptance criteria, repro steps and sensitive data | 150 |
+| `approval_statuses` | Workflow statuses seen in the project | "Which statuses mean a change was reviewed or approved?" (multi-select from the workflow) | Code Review, In Review, Approved |
+| `test_statuses` | Workflow statuses seen in the project | "Which statuses mean it was tested?" (multi-select) | QA, Testing, In Test, UAT |
+| `security_labels` | Labels used on security tickets | Not asked unless none found | security, vulnerability |
+| `sla_days` | Contract or policy pages in Confluence (read-only) | "Fix deadlines in days for Critical, High, Medium and Low security issues?" | 15, 30, 90, 180 |
+| `stale_days` | — | Not asked | 180 |
+
 ## Detected automatically during the run (never ask)
 
 `commit` (pinned at Stage A), `commit_date`, `stack` (languages, frameworks, databases), `eci_tools_connected` (which ECI connectors answered), `plugin_version`.

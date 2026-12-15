@@ -117,7 +117,7 @@ Type these in the Code tab's message box (or the CLI). **All three steps are nee
 ```
 
 > [!TIP]
-> ✅ You should see **`1 plugin · 12 skills · 6 agents`** and the plugin's hooks (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **analyze-app**.
+> ✅ You should see **`1 plugin · 13 skills · 6 agents`** and the plugin's hooks (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **analyze-app**.
 >
 > 🔄 **Update later:** `/plugin marketplace update eci-code-assessment`, then `/reload-plugins`.
 
@@ -146,7 +146,7 @@ Not every question needs a full assessment. Type **`/analyze-app:ask`** followed
 | **L3 Assess one area** | Is this app open to SQL injection? What is wrong with the database design? Which critical paths have no tests? What breaks if the payment gateway is down? | 10 to 40 min |
 | **L4 Enterprise** | How cloud-ready is it? Could it be multi-tenant? Where are the seams for services? Build, buy or modernize? | 30 min or more; it asks before starting |
 
-It covers 15 areas, from fundamentals to enterprise architecture and suggestions: orientation, code navigation, code quality, data and database, UI, APIs and integrations, security, testing, build and operations, performance, change impact and estimation, architecture, enterprise architecture, delivery and people, and suggestions and Jira drafts. **See [Questions you can ask](docs/questions-you-can-ask.md)** for 170 example questions by area and depth. How each kind is answered is in the [question catalog](plugins/analyze-app/skills/ask/references/question-catalog.md). Answers to L3 and L4 questions are kept in `analysis/answers/`; it never changes code, runs the application or sends anything anywhere.
+It covers 15 areas, from fundamentals to enterprise architecture and suggestions: orientation, code navigation, code quality, data and database, UI, APIs and integrations, security, testing, build and operations, performance, change impact and estimation, architecture, enterprise architecture, delivery and people, and suggestions and Jira drafts. **See [Questions you can ask](docs/questions-you-can-ask.md)** for 174 example questions by area and depth. How each kind is answered is in the [question catalog](plugins/analyze-app/skills/ask/references/question-catalog.md). Answers to L3 and L4 questions are kept in `analysis/answers/`; it never changes code, runs the application or sends anything anywhere.
 
 ## Suggestions and Jira drafts
 
@@ -162,6 +162,20 @@ Everything the assessment finds ends up as one ranked list of suggestions in `an
 | **Draft Jira ticket** | Type, summary, description, acceptance criteria, priority, labels and epic; if an open ticket already covers it, that ticket is named instead |
 
 Outputs: `<Product>-Suggestions.md` (also a Suggestions view in the master HTML), `suggestions.csv`, `jira-import.csv` for Jira's CSV importer and `jira-drafts.md` to paste. **You** decide what to accept and create the tickets; the plugin only reads Jira. Ask it to fix something and it answers with the suggestion and the ticket instead. How suggestions are written, the 20 areas and what is checked in each: [references/suggestions.md](plugins/analyze-app/references/suggestions.md).
+
+## Check Jira content for compliance
+
+Type **`/analyze-app:jira`** (optionally with project keys and a number of days, for example `/analyze-app:jira ABC,DEF 180`), or ask "is our Jira content compliant?". It reads the tickets updated in the window through the Atlassian connector, **read-only**, and checks 21 fixed controls the same way for every product:
+
+| Group | Controls |
+|---|---|
+| Ticket quality | Clear description, acceptance criteria on stories and tasks, reproducible bugs, priority actually used, component set, owner while in progress, resolution and release recorded |
+| Change management | Every commit names a ticket, done work has linked code, reviewed or approved before done, tested before done |
+| Security | Security work classified, fixed within its deadline by severity (15, 30, 90 and 180 days by default), nothing open past its deadline, security tickets restricted |
+| Data protection | No secrets, no personal or customer data, no data dumps attached (zero tolerance; reported by ticket key and type, never the value) |
+| Flow | Backlog kept current, bugs stay fixed (reopen rate) |
+
+Each control gets Pass, Partial, Fail or Not assessed with its pass rate, how many tickets it saw and example ticket keys, and points to the standards it gives evidence for (SOC 2, ISO 27001, SOX IT general controls, PCI DSS, NIST SSDF, GLBA, HIPAA, state privacy laws; applicability is proposed for Legal, and it is not an audit opinion). Every gap becomes a suggested process change with a draft Jira ticket. It never edits, comments on or transitions a ticket, and never copies ticket text into its files. Outputs: `analysis/jira/<Product>-Jira-Compliance.md`, `exceptions.csv` and suggestions; the scorecard stage cites the results as evidence. Controls and how tickets are read: [jira-controls.md](plugins/analyze-app/skills/jira/references/jira-controls.md).
 
 ## Keep it current (changes since the last assessment)
 
@@ -186,6 +200,7 @@ Code moves on after an assessment. Type **`/analyze-app:delta`** (or ask "what c
 | `/analyze-app:runbook` | 📘 Write or refresh the development and operations runbooks |
 | `/analyze-app:ask` | 💡 Ask any question about the code, from a quick fact to enterprise architecture |
 | `/analyze-app:delta` | 🔄 What changed since the last assessment; update only that scope |
+| `/analyze-app:jira` | 🎫 Check Jira content for compliance (21 controls, read-only) |
 | `/analyze-app:suggest` | 🧭 Build or refresh the ranked suggestions and Jira drafts (all areas, or one area or module) |
 
 ## Built-in tools and checks
@@ -200,6 +215,7 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 | `eci-security-score` | Computes the security score and grade with the fixed method, so products scored by different teams compare. |
 | `eci-check-outputs` | Final checks before sharing: right number of HTML files for the chosen format, outputs kept out of git, no secret shapes, every finding has a file and line, every runbook step has a status, the product left untouched, and a valid suggestions register. |
 | `eci-suggestions` | Checks the suggestions register (evidence, fields, dependencies, no secrets), sets priority and quick wins, and writes the suggestions report, CSV, Jira import CSV and Jira drafts. |
+| `eci-jira-check` | Scores the 21 Jira compliance controls from the saved ticket records and the repository's commit history; writes the report, the exceptions and suggested process changes. Never contacts Jira. |
 | `eci-delta` | What changed since the assessed commit: files by module and kind, the findings, flowcharts and runbook steps that cite them, the steps to re-run, and the size (small, medium, large). |
 | `eci-snapshot` | Saves the headline numbers for the assessed commit in `analysis/history/` and rewrites the trend across all snapshots. |
 
@@ -243,7 +259,7 @@ This is a **Claude Code** plugin. What matters is that Claude Code is running it
 - **ECI connectors** (Lore, Atlassian, Microsoft 365, BuildBetter): in the desktop app they come from your claude.ai organisation; in the CLI or an editor, check with `/mcp` that they're connected. If one is missing, the plugin records it as a gap and carries on.
 - **How the interview looks:** dialogs in the desktop app and editor extensions, a selection prompt in the CLI. Same questions either way.
 
-To confirm a new setup, run `/reload-plugins` after installing: it should report analyze-app with 12 skills, 6 agents and its hooks (plus anything else you have installed).
+To confirm a new setup, run `/reload-plugins` after installing: it should report analyze-app with 13 skills, 6 agents and its hooks (plus anything else you have installed).
 
 ## Usage dashboard
 

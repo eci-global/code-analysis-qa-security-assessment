@@ -243,6 +243,10 @@ The method behind each kind of question is in the [question catalog](../plugins/
 | L3 | Which modules have the most defects? |
 | L3 | Which parts change most and break most? |
 | L3 | What do the open Jira bugs say about the weak spots? |
+| L3 | Is our Jira content compliant with our process and audit needs? |
+| L3 | Are all our commits traced to Jira tickets? |
+| L3 | Are security tickets fixed within their deadlines? |
+| L3 | Do any Jira tickets contain passwords, keys or customer data? (keys and types only, never values) |
 
 ## 15. Suggestions and Jira drafts
 

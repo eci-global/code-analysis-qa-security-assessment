@@ -1,6 +1,6 @@
 # Assessment inputs (filled by the interview; edit by hand or run /analyze-app:inputs again)
 # Never put passwords, keys or tokens in this file.
-plugin_version: 0.19.1
+plugin_version: 0.20.0
 updated: 2026-01-01
 
 common:
@@ -52,6 +52,16 @@ scorecard:
   ai_use: detected in Stages A and M
   targets: use industry benchmarks
   risk_appetite: moderate
+
+jira:                # /analyze-app:jira (read-only Jira compliance check)
+  days: 90
+  max_tickets: 500
+  text_sample: 150
+  approval_statuses: "Code Review|In Review|Approved"
+  test_statuses: "QA|Testing|In Test|UAT"
+  security_labels: "security|vulnerability"
+  sla_days: "15,30,90,180"   # Critical, High, Medium, Low
+  stale_days: 180
 
 detected:            # filled during the run; do not edit
   commit:

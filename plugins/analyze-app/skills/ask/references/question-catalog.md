@@ -138,6 +138,7 @@ General methods that apply everywhere:
 |---|---|---|---|
 | L1 | Who owns module M? Who has changed it most? | `git shortlog -sn -- <path>`; Lore `repo_author_stats`; CODEOWNERS | — |
 | L2 | What is the bus factor of this codebase? | Files and modules where one person made most changes; recent activity | A Step 5 hotspots |
+| L3 | Is our Jira content compliant? Do tickets have acceptance criteria, are changes traced to commits, are security issues fixed in time, are there secrets in tickets? | The fixed controls J01–J21, read-only; for a quick answer score a sample of tickets on the controls asked about; offer the full check | `/analyze-app:jira` |
 | L3 | Which modules have the most defects? | Jira (read-only) bugs linked to modules or files, fix commits by path; defects per thousand lines | A Step 5d defect density |
 
 ## Out of scope for `ask`

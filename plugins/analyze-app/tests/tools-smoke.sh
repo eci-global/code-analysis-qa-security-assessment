@@ -73,6 +73,17 @@ printf '{"tool_name":"Bash","cwd":"%s","tool_input":{"command":"git -C repo log 
 check "guard allows reading the clean copy" "$?" "0"
 rm -rf "$D2/.eci-assessment"
 
+# Jira compliance (read-only; ticket records only)
+scaffold jira-compliance
+JC="$T/jira-compliance"
+out=$(cd "$JC" && node "$P/bin/eci-jira-check" 2>&1 | head -1)
+check "eci-jira-check scores the 21 controls" "$out" "Jira compliance: 6 pass, 2 partial, 11 fail, 2 not assessed (5 tickets, 4 commits); 13 suggestion candidates."
+check "J17 fails on the ticket with a password (key only)" "$(cd "$JC" && node -e 'const c=require("./analysis/jira/jira-compliance.json").controls.find(x=>x.id=="J17");console.log(c.status+" "+c.sample.join(","))')" "Fail ABC-2"
+check "J08 finds the commit without a ticket key" "$(cd "$JC" && node -e 'console.log(require("./analysis/jira/jira-compliance.json").controls.find(x=>x.id=="J08").pass_rate)')" "75"
+mkdir -p "$JC/analysis/suggestions" && cp "$JC/analysis/jira/suggestion-candidates.json" "$JC/analysis/suggestions/suggestions.json"
+(cd "$JC" && node "$P/bin/eci-suggestions" --check >/dev/null 2>&1); check "Jira suggestion candidates are valid suggestions" "$?" "0"
+(cd "$JC" && node -e 'const f="analysis/jira/tickets.json",d=require("./"+f);d.tickets[0].description="copied ticket text";require("fs").writeFileSync(f,JSON.stringify(d))' && node "$P/bin/eci-jira-check" >/dev/null 2>&1); check "eci-jira-check refuses ticket text in the records" "$?" "1"
+
 node "$P/tests/check-agents.js" >/dev/null; check "agents/ files are valid and match the parallel plan" "$?" "0"
 
 check "question catalog has 15 categories" "$(grep -c '^## [0-9]' "$P/skills/ask/references/question-catalog.md")" "15"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0
+- New command /analyze-app:jira: a read-only Jira compliance check with 21 fixed controls (skills/jira/references/jira-controls.md): ticket quality (description, acceptance criteria, reproducible bugs, priority, component, owner, resolution, release), change management (commits name a ticket, done work has linked code, reviewed or approved before done, tested before done), security (classified, fixed within deadlines by severity, nothing open past its deadline, restricted), data protection (no secrets, personal data or data dumps in tickets; zero tolerance, reported by key and type only) and flow (stale backlog, reopened bugs). Each control maps to the standards it gives evidence for (SOC 2, ISO 27001, SOX ITGC, PCI DSS, NIST SSDF, privacy laws; proposed applicability, not an audit opinion).
+- New tool eci-jira-check: scores the controls from analysis/jira/tickets.json (metadata and booleans only; it refuses ticket text and secret shapes) plus the commits in the clean copy that name a ticket key; writes the report, jira-compliance.json, exceptions.csv and suggestion candidates for the register.
+- New jira inputs (days, max tickets, text sample, approval and test statuses, security labels, fix deadlines, stale days), asked only when the check runs. The scorecard stage cites the Jira controls as evidence; status shows the result; the question list and catalog gain Jira compliance questions (174 questions).
+- Checks: smoke checks for eci-jira-check and its suggestion candidates; a new eval case (jira-compliance).
+
 ## 0.19.1
 - Questions you can ask: a 15th area, "Suggestions and Jira drafts" (15 example questions, 170 in all), and a matching category 15 in the question catalog.
 - Usage records carry `counts.suggestions` as {open, now, next, later, quick_wins}; the usage dashboard adds a command filter, updates by size and what they found (delta), open suggestions by priority and by product, and a suggestions column in recent runs.

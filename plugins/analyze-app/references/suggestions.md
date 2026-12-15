@@ -71,7 +71,7 @@ Cover **every area**. An area with nothing to suggest gets one line in the repor
 | `DATA` | Data, privacy and governance | Personal and payment data map gaps, no retention or deletion, no encryption at rest for sensitive columns, no audit trail of who changed what, reporting on the live database, no data ownership, data quality checks missing, exports that leak data, GLBA, HIPAA and state privacy duties (proposed, for Legal). | Stage A database, Stage S, Stage C |
 | `DEPS` | Dependencies and licences | End-of-life frameworks and runtimes, outdated packages with known CVEs, abandoned libraries, many libraries doing the same job, licence conflicts (GPL in distributed code), vendored code without its source. | Stage A licences, Stage S SCA |
 | `DOCS` | Documentation and knowledge | No README or onboarding path, outdated architecture documents, tribal knowledge (bus factor 1), undocumented business rules, no API documentation, no decision records. Point to the generated documents the team can adopt. | Stage A, runbooks |
-| `PROC` | Delivery process and Jira | Jira hygiene (tickets without acceptance criteria, bugs without reproduction steps, ageing backlog, no link between commits and tickets), defects clustering in modules with no tests, high reopen rate, no definition of done, unclear ownership of modules, long lead time. Read-only analysis of Jira; suggestions go to the team, never into Jira. | Stage A defects, Jira (read-only), Lore |
+| `PROC` | Delivery process and Jira | Jira hygiene (tickets without acceptance criteria, bugs without reproduction steps, ageing backlog, no link between commits and tickets), defects clustering in modules with no tests, high reopen rate, no definition of done, unclear ownership of modules, long lead time. Read-only analysis of Jira; suggestions go to the team, never into Jira. | Stage A defects, `/analyze-app:jira` controls J01–J21, Jira (read-only), Lore |
 | `AI` | AI opportunities and governance | Where AI could help users or the team (search, document capture, summarisation, assistance), with risks, data needs, human oversight and the governance duties of Stage C; and AI already in the product without guardrails. | Stage M AI, Stage C |
 | `COST` | Cost and licensing | Expensive licences with cheaper equivalents, over-provisioned servers, idle environments, database edition above need, cost per tenant, cost of keeping vs changing. | Stage M cost model |
 
@@ -116,6 +116,7 @@ A suggestion linked to a Critical finding is always `Now`. `depends_on` pulls th
 | Stage C | One suggestion per governance or KPI gap that has no suggestion yet, linked to the KPI. |
 | `/analyze-app:ask` | Suggestions in the answer; added to the register only when the user says yes. |
 | `/analyze-app:delta` | Re-checks suggestions whose evidence cites a changed file: `done-observed` with `done_in` when the code shows it done, evidence updated when it moved, new suggestions for new problems. |
+| `/analyze-app:jira` | PROC, SEC and DATA suggestions for every failed or partial Jira control, with ticket keys as evidence. |
 | `/analyze-app:suggest` | Builds or refreshes the whole register from the outputs, fills uncovered areas, dedupes, ranks and writes the Jira drafts. |
 
 Agents return suggestions in their reports (same fields, as a table); only the main session writes `suggestions.json`.

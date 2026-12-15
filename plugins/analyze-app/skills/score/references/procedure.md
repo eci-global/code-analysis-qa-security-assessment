@@ -5,6 +5,7 @@ score must be traceable to evidence and to a named control or practice. Where th
 not exist, say "not assessed", never guess.
 
 ## Inputs (fill these in)
+- Jira compliance results, if `analysis/jira/jira-compliance.json` exists (from `/analyze-app:jira`; offer to run it when Jira is connected): cite controls J08–J11 as change-management evidence, J13–J16 as vulnerability-management evidence and J17–J19 as data-protection evidence, with their pass rates and the date checked.
 - PRODUCT_NAME, APP_NAME, ECI_LOGO, WORK_DIR, LORE_REPO, JIRA_PROJECTS, PRODUCT_LINE, COMMIT:
   as in Prompts 1–4
 - SECTORS:       <industries the product's customers are in, e.g. "construction, field service,
