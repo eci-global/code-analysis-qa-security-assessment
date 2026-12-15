@@ -130,8 +130,8 @@ Columns:
   bold sentence, then detail) | Technical term | Evidence (path:line for key places, counts for
   the rest, and "All files: N files, M confirmed by reading") | Verified (Confirmed / Likely /
   Needs check, by which method: Code, Scan, Config, Lore) | How it could be exploited (who, with
-  what access, what they get) | Fix now | Prevent in a rebuild | Size (S/M/L/XL)
-Also list "Already fixed" items with where the fix is.
+  what access, what they get) | Suggested fix now | Prevent in a rebuild | Size (S/M/L/XL)
+Also list "Already fixed by the team" items with where the fix is (observed in the code, not made by this assessment).
 
 ## Step 4. Documents (analysis/security/), each branded with the ECI logo and APP_NAME
 A) <PRODUCT_NAME>-Security-Assessment.md, sections:
@@ -251,10 +251,10 @@ For each Critical finding write a section in <PRODUCT_NAME>-Finding-Deep-Dives.m
 - How it works today: the chain from entry point to data store with path:line at each hop,
   including the database objects and every caller (counts, plus the full list in a TSV).
 - Why it matters: who can exploit it, with what, and what they get.
-- How to fix: ordered steps Now / Next / Later, each sized; how to migrate existing data and
+- Suggested fix (not applied; the team decides): ordered steps Now / Next / Later, each sized; how to migrate existing data and
   customers without a big-bang reset; what must change in each caller; what stays out of scope
   (e.g. credentials the product must read back are protected with a key vault, not hashed).
-- A short code sketch in the repo's own language for the core of the fix (e.g. password
+- A short code sketch, labelled "Suggested change (not applied)", in the repo's own language for the core of the fix (e.g. password
   hashing and constant-time verification, token-based card storage, column encryption), using
   current vetted primitives and noting framework-version requirements.
 - What cannot be verified from the repository (compiled parts, deployed config, data held).

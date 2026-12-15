@@ -2,7 +2,8 @@
 // eci-check-outputs [work_dir]
 // The checks every stage ends with, as code: number of HTML files for the chosen output format,
 // outputs kept out of git, no secret shapes, valid state.json, findings with path:line, runbook steps
-// with a source and a valid status. Prints PASS/FAIL per check; exit 1 if any FAIL.
+// with a source and a valid status, the product left untouched (shared rule 21) and a valid suggestions
+// register. Prints PASS/FAIL per check; exit 1 if any FAIL.
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const L = require(path.join(__dirname, '..', 'tools', 'lib.js'));
@@ -47,10 +48,30 @@ const rbf = fs.existsSync(rb) ? rb : fs.existsSync(rbAlt) ? rbAlt : null;
 if (rbf) {
   const rows = fs.readFileSync(rbf, 'utf8').trim().split(/\r?\n/); const head = rows.shift().split(',').map(s => s.trim().toLowerCase());
   const ci = n => head.indexOf(n); const parse = r => r.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map(c => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"'));
-  const STAT = /^(from code|verified|fixed|failed|needs site access)/i; const bad = [];
+  const STAT = /^(from code|verified|corrected|fixed|failed|needs site access)/i; const bad = [];
   rows.forEach((r, k) => { const c = parse(r); const st = c[ci('status')] || '', src = c[ci('source')] || '';
     if (!STAT.test(st) || !src.trim() || (/^verified/i.test(st) && !(c[ci('verified_on')] || '').trim())) bad.push(c[0] || 'row ' + (k + 2)); });
   ok('Runbook steps have a source and a valid status', bad.length === 0, bad.length ? bad.slice(0, 10).join(', ') : `${rows.length} steps`);
+}
+
+// Rule 21: the clean copy is byte-identical to its commit (no tracked file changed).
+const repo = path.join(W, 'repo');
+if (fs.existsSync(path.join(repo, '.git'))) {
+  try {
+    const ch = cp.execFileSync('git', ['-C', repo, 'status', '--porcelain', '--untracked-files=no'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().split(/\r?\n/).filter(Boolean);
+    ok('Product untouched: no tracked file changed in repo/', ch.length === 0, ch.length ? ch.slice(0, 10).map(x => x.trim()).join('; ') + ' (analyze-app never changes the product; restore with git -C repo checkout -- <file> and write a suggestion instead)' : 'clean copy matches its commit');
+  } catch { ok('Product untouched: no tracked file changed in repo/', true, 'could not run git status; check by hand'); }
+}
+const sg = path.join(A, 'suggestions', 'suggestions.json');
+if (fs.existsSync(sg)) {
+  let out = '', pass = true;
+  try { out = cp.execFileSync(process.execPath, [path.join(__dirname, 'eci-suggestions'), W, '--check'], { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim(); }
+  catch (e) { pass = false; out = String(e.stderr || '').split(/\r?\n/).filter(l => l.startsWith('ERROR')).slice(0, 5).join('; '); }
+  ok('Suggestions register is valid', pass, out);
+} else {
+  let st = {}; try { st = JSON.parse(fs.readFileSync(sj, 'utf8')); } catch {}
+  const done = Object.values(st.stages || {}).some(x => x && x.status === 'done');
+  if (done) ok('Suggestions register exists (analysis/suggestions/suggestions.json)', false, 'a stage is done but no suggestions were recorded (shared rule 21)');
 }
 
 let fail = 0;

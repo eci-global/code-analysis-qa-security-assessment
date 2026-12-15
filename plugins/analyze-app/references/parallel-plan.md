@@ -82,3 +82,6 @@ A ──► S ─┐
 - Small repository (under about 20,000 lines or 5 modules): run waves in the main session; use agents only for reading modules and verifying hits.
 - Large repository: one `module-reader` per module; split a module over 30,000 lines by folder.
 - Never start more than `common.max_parallel` agents at once; queue the rest and start one as each finishes.
+
+## Suggestions (every stage, and /analyze-app:suggest)
+Agents return suggestions in their reports (fields of `references/suggestions.md`); the main session merges them into `analysis/suggestions/suggestions.json` at the end of each wave, dedupes, and runs `eci-suggestions` before the stage finishes. `/analyze-app:suggest` runs one `step-worker` per area with thin coverage, all in one wave.

@@ -1,5 +1,7 @@
 # Prompt 5: Scores, KPIs and metrics against US enterprise software, data governance and AI governance standards
 
+> **Advisory only.** Never change the product (code, tests, schema, data, configuration, pipelines, infrastructure, documents), never commit and never create tickets. Give every improvement as a suggestion: problem, evidence (path:line), suggested change, options, benefit, impact, effort (S/M/L/XL), risk of change, confidence, acceptance checks and a draft Jira ticket the team creates themselves.
+
 Run this last, in the same WORK_DIR, after Prompts 1–4. It turns everything measured so far into an evidence-based scorecard: scores per domain, a KPI register with baselines and targets, and compliance matrices against current US enterprise software development, data governance and AI governance frameworks and laws. It sets the KPI targets for whichever modernization path Prompt 4 recommends.
 
 ---

@@ -46,6 +46,33 @@ check "eci-delta: 3 files, V01 touched, 1 flowchart, 1 runbook step, small" "$J"
 (cd "$D" && node -e 'const f="analysis/security/data/findings.json",a=require("./"+f);a[0].status="fixed";require("fs").writeFileSync(f,JSON.stringify(a))' && git -C repo rev-parse HEAD > head.txt && node -e 'const f="analysis/state.json",s=require("./"+f);s.commit=require("fs").readFileSync("head.txt","utf8").trim();require("fs").writeFileSync(f,JSON.stringify(s))' && $SC >/dev/null 2>&1 && node "$P/bin/eci-snapshot" --label after >/dev/null 2>&1)
 check "eci-snapshot: trend has two points, score 39 then 100" "$(cd "$D" && node -e 'const t=require("./analysis/history/trend.json");const p=t.points||t;console.log(p.length+" "+p.map(x=>x.security_score).join(","))')" "2 39,100"
 
+# Suggestions register (shared rule 21)
+G="$T/sugg"; mkdir -p "$G/analysis/suggestions" && cp "$P/tests/fixtures/suggestions.json" "$G/analysis/suggestions/"
+out=$(cd "$G" && node "$P/bin/eci-suggestions" --product Sample 2>&1 | head -1)
+check "eci-suggestions ranks the register" "$out" "3 open suggestions (Now 2, Next 1, Later 0; 1 quick wins) in 3 areas; 3 Jira drafts in 2 epics."
+check "the test safety net is pulled into Now (prerequisite)" "$(cd "$G" && node -e 'console.log(require("./analysis/suggestions/suggestions.json").find(s=>s.id=="SG-TEST-001").priority)')" "Now"
+check "jira-import.csv has 2 epics and 3 tickets" "$(grep -c ",Epic,Medium," "$G/analysis/suggestions/jira-import.csv") $(grep -cE ",SG-[A-Z0-9]+-[0-9]+$" "$G/analysis/suggestions/jira-import.csv")" "2 3"
+check "suggestions report written" "$(ls "$G/analysis/suggestions/Sample-Suggestions.md" 2>/dev/null | wc -l | tr -d ' ')" "1"
+node -e 'const f=process.argv[1],a=require(f);delete a[0].evidence;a[1].depends_on=["SG-X-999"];require("fs").writeFileSync(f,JSON.stringify(a))' "$(cd "$G" && (pwd -W 2>/dev/null || pwd))/analysis/suggestions/suggestions.json"
+(cd "$G" && node "$P/bin/eci-suggestions" --check > out.txt 2>&1); check "eci-suggestions rejects missing evidence" "$?" "1"
+check "eci-suggestions names the bad dependency" "$(grep -c 'SG-X-999 does not exist' "$G/out.txt")" "1"
+
+# The product stays untouched (shared rule 21)
+D2="$T/delta-report"
+(cd "$D2/repo" && echo "// changed" >> src/server.js)
+(cd "$D2" && node "$P/bin/eci-check-outputs" analysis > co.txt 2>&1); check "eci-check-outputs fails when a tracked file in repo/ changed" "$(grep -c 'FAIL  Product untouched' "$D2/co.txt")" "1"
+(cd "$D2/repo" && git checkout -q -- src/server.js)
+mkdir -p "$D2/.eci-assessment" && touch "$D2/.eci-assessment/active"; W2="$(cd "$D2" && (pwd -W 2>/dev/null || pwd))"
+printf '{"tool_name":"Edit","cwd":"%s","tool_input":{"file_path":"%s/repo/src/server.js","old_string":"a","new_string":"b"}}' "$W2" "$W2" | node "$P/hooks/secret-guard.js" 2>/dev/null
+check "hook blocks an edit inside the clean copy" "$?" "2"
+printf '{"tool_name":"Write","cwd":"%s","tool_input":{"file_path":"%s/repo/appsettings.Local.json","content":"{}"}}' "$W2" "$W2" | node "$P/hooks/secret-guard.js" 2>/dev/null
+check "hook allows a new local override file" "$?" "0"
+printf '{"tool_name":"Bash","cwd":"%s","tool_input":{"command":"sed -i s/a/b/ repo/src/server.js"}}' "$W2" | bash "$P/hooks/guard.sh" 2>/dev/null
+check "guard blocks sed -i inside repo/" "$?" "2"
+printf '{"tool_name":"Bash","cwd":"%s","tool_input":{"command":"git -C repo log --oneline > analysis/log.txt"}}' "$W2" | bash "$P/hooks/guard.sh" 2>/dev/null
+check "guard allows reading the clean copy" "$?" "0"
+rm -rf "$D2/.eci-assessment"
+
 node "$P/tests/check-agents.js" >/dev/null; check "agents/ files are valid and match the parallel plan" "$?" "0"
 
 check "question catalog has 14 categories" "$(grep -c '^## [0-9]' "$P/skills/ask/references/question-catalog.md")" "14"

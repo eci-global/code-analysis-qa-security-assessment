@@ -25,6 +25,7 @@ Re-assess only what changed since the assessed commit, so an assessment stays cu
    - **Flowcharts:** `flowchart-author` for each touched flowchart: confirm it still matches, or redraw it. Add flowcharts for new major functions.
    - **Runbooks:** touched steps go back to `From code` until Stage T verifies them again; refresh their text (runbook mode refresh).
    - **Reading log:** append what was read, as in every stage (shared rule 14).
+   - **Suggestions**: re-check every suggestion whose evidence cites a changed file: `done-observed` with `done_in` when the code shows it done, evidence updated when it moved, new suggestions for new problems (shared rule 21); run `eci-suggestions`.
 5. **Recompute**: `eci-security-score` (fixed findings no longer count), the scorecard domains the delta touches (Stage C method, only those domains), and counts quoted anywhere.
 6. **Record**: set `state.json` `commit` to the new head and add an entry to `state.json` `history` (base, head, date, size, summary). Save the new snapshot and trend: `eci-snapshot --label "delta <base7>..<head7>"`.
 7. **Report**: write `analysis/delta/<PRODUCT_NAME>-Changes-<head7>.md`:
@@ -34,7 +35,7 @@ Re-assess only what changed since the assessed commit, so an assessment stays cu
    - **Trend** (from `analysis/history/trend.md`): score, open Critical/High/Medium and coverage across every run.
    - **What was not re-checked** and why; when a full re-run is due.
    If HTML is produced, add "Changes" and "Trend" views and update the affected views in `analysis/master.json`, then `eci-build-master`; run `eci-render-check` and `eci-check-outputs`.
-8. **Usage record** (shared rule 16): `command: delta` with `delta: {size, files_changed, findings_fixed, findings_new}`.
+8. **Usage record** (shared rule 16): `command: delta` with `delta: {size, files_changed, findings_fixed, findings_new}` and `counts.suggestions`.
 9. **Reply**: the In short section, the score before → after, the paths, and one offer: verify the touched runbook steps (Stage T), or a full re-run if it is due.
 
 ## Never

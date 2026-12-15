@@ -1,5 +1,7 @@
 # Prompt 2: Cyber security analysis of a repository
 
+> **Advisory only.** Never change the product (code, tests, schema, data, configuration, pipelines, infrastructure, documents), never commit and never create tickets. Give every improvement as a suggestion: problem, evidence (path:line), suggested change, options, benefit, impact, effort (S/M/L/XL), risk of change, confidence, acceptance checks and a draft Jira ticket the team creates themselves.
+
 Run this after Prompt 1, in the same WORK_DIR, so it reuses the clean copy, the inventory, the ECI tools set-up and the master HTML. Copy everything inside the box into Claude Code after filling in the inputs.
 
 

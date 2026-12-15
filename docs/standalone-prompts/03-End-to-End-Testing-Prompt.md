@@ -1,5 +1,7 @@
 # Prompt 3: End-to-end testing of the existing application
 
+> **Advisory only.** Never change the product (code, tests, schema, data, configuration, pipelines, infrastructure, documents), never commit and never create tickets. Give every improvement as a suggestion: problem, evidence (path:line), suggested change, options, benefit, impact, effort (S/M/L/XL), risk of change, confidence, acceptance checks and a draft Jira ticket the team creates themselves.
+
 Run this after Prompts 1 and 2 and before Prompt 4 (modernization), in the same WORK_DIR. It builds and runs the existing application from the clean copy, creates a database with seed data and test logins, tests everything with Playwright (plus a desktop driver where the app is not a web app), and reports the findings with screenshots, per-test videos and one video of the entire test cycle, all added to the master HTML.
 
 ---

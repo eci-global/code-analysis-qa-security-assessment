@@ -1,5 +1,7 @@
 # Prompt 1: End-to-end analysis of a repository
 
+> **Advisory only.** Never change the product (code, tests, schema, data, configuration, pipelines, infrastructure, documents), never commit and never create tickets. Give every improvement as a suggestion: problem, evidence (path:line), suggested change, options, benefit, impact, effort (S/M/L/XL), risk of change, confidence, acceptance checks and a draft Jira ticket the team creates themselves.
+
 Copy everything inside the box below into Claude Code, after filling in the inputs at the top. Run it from an empty working folder, or from your own checkout of the repository if you want the outputs kept next to it (they are kept out of git, see rule 1).
 
 

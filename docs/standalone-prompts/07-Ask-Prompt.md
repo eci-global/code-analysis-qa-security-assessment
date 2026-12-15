@@ -1,5 +1,7 @@
 # Prompt 7: Ask a question about the application
 
+> **Advisory only.** Never change the product (code, tests, schema, data, configuration, pipelines, infrastructure, documents), never commit and never create tickets. Give every improvement as a suggestion: problem, evidence (path:line), suggested change, options, benefit, impact, effort (S/M/L/XL), risk of change, confidence, acceptance checks and a draft Jira ticket the team creates themselves.
+
 Use any time, with or without the other prompts. Paste it, fill in the inputs, and put your question at the end. It answers at the depth the question needs (a fact, an explanation, an assessment of one area, or an enterprise view) with evidence, and offers the next level instead of running a full assessment. The full list of question types is in [`plugins/analyze-app/skills/ask/references/question-catalog.md`](../../plugins/analyze-app/skills/ask/references/question-catalog.md).
 
 ---

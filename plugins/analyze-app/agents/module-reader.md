@@ -25,8 +25,9 @@ The brief gives you: the work folder and the clean copy path, the module name an
 3. **Business rules**: table: rule, where enforced (path:line), notes.
 4. **Data access**: tables read and written, how (ORM, stored procedure, inline SQL), path:line.
 5. **Risks and smells**: table: issue, severity hint (Critical, High, Medium, Low), path:line, why it matters. Mark possible security issues "for Stage S".
-6. **Flowchart candidates**: the 3 to 8 functions that most need a flowchart, each with its entry point.
-7. **Open questions**: what the code cannot answer.
-8. **Reading log** as CSV in a code block with the header
+6. **Suggestions**: table: area code (references/suggestions.md), title, problem, evidence path:line, suggested change, impact, effort (S, M, L, XL), risk of change, confidence. Suggest only; you change nothing.
+7. **Flowchart candidates**: the 3 to 8 functions that most need a flowchart, each with its entry point.
+8. **Open questions**: what the code cannot answer.
+9. **Reading log** as CSV in a code block with the header
    `file,start_line,end_line,purpose` and one row per range you read (the main session merges it into coverage/reading-log.csv).
 9. **Confidence**: High, Medium or Low for this module, and why (share of complex files read).

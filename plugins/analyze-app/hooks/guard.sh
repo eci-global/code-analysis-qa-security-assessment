@@ -43,6 +43,13 @@ case "$tool" in
     if printf '%s' "$lc" | grep -Eq '(^|[;&|(`[:space:]])git([[:space:]]+-[a-z]+([[:space:]]+[^[:space:]]+)?)*[[:space:]]+(commit|push|am|cherry-pick|merge|rebase|tag[[:space:]]+-a)([[:space:]]|$)'; then
       block "This git command (commit/push/merge/rebase)"
     fi
+    # Shared rule 21: never change the product (patches, reverts, in-place edits inside the clean copy repo/).
+    if printf '%s' "$lc" | grep -Eq '(^|[;&|(`[:space:]])git([[:space:]]+-[a-z]+([[:space:]]+[^[:space:]]+)?)*[[:space:]]+(apply|revert)([[:space:]]|$)|(^|[;&|(`[:space:]])patch[[:space:]]+-'; then
+      block "Patching the product (analyze-app is advisory only: write a suggestion instead)"
+    fi
+    if printf '%s' "$lc" | grep -Eq '(sed[[:space:]]+(-[a-z]*[[:space:]]+)*-i|perl[[:space:]]+-[a-z]*i|set-content|add-content|out-file|>>?)[^|;&]*(^|[[:space:]"'"'"'/\\])repo[/\\]'; then
+      block "Changing a file inside the clean copy repo/ (analyze-app is advisory only: write a suggestion instead)"
+    fi
     if printf '%s' "$lc" | grep -Eq '(^|[;&|(`[:space:]])gh[[:space:]]+(pr|release|gist|repo|issue)[[:space:]]+(create|edit|merge|comment|delete|close)'; then
       block "This GitHub CLI write command"
     fi

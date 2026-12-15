@@ -1,5 +1,7 @@
 # Prompt 4: Modernization: redesign effort, convert vs redesign, and the target enterprise platform
 
+> **Advisory only.** Never change the product (code, tests, schema, data, configuration, pipelines, infrastructure, documents), never commit and never create tickets. Give every improvement as a suggestion: problem, evidence (path:line), suggested change, options, benefit, impact, effort (S/M/L/XL), risk of change, confidence, acceptance checks and a draft Jira ticket the team creates themselves.
+
 Run this after Prompts 1, 2 and 3, in the same WORK_DIR. It builds on their outputs (inventory, part documents, code metrics, visual guide and flowcharts, catalogs, persona hub, security findings, sizing and the shared security component, and the end-to-end test results) and produces the modernization blueprint, the target design, capacity and infrastructure sizing, cost, effort for both paths, and a convert-vs-redesign comparison, all added to the one master HTML.
 
 

@@ -19,7 +19,8 @@ Run this stage of the ECI application assessment, on its own (`/analyze-app:test
 Read [references/procedure.md](references/procedure.md) in full and carry out every step in it, in order (independent steps run side by side in waves, as below), with the inputs from `inputs.yaml` in place of the CAPITAL names. Do not skip steps to save time; if a step can't be done, record why in `state.json` gaps and in the report. Work in parallel waves (shared rule 18): the waves for this stage are in `${CLAUDE_PLUGIN_ROOT}/references/parallel-plan.md`; ask the user everything a wave needs before starting it, brief each agent fully, and merge their results into the shared files yourself. If you are running inside the `stage-runner` agent, follow that agent's rules for state and the master.
 
 ## When you finish
-1. Rebuild the master HTML so this stage's results are in it.
+0. Add this stage's suggestions to `analysis/suggestions/suggestions.json` (shared rule 21, `${CLAUDE_PLUGIN_ROOT}/references/suggestions.md` sections 2 and 5: every area this stage covers, each with evidence, effort and a draft Jira ticket; keep existing ids) and run `eci-suggestions`; fix every error. Confirm the clean copy is unchanged (`git -C repo status --porcelain --untracked-files=no` is empty). This stage changed nothing in the product.
+1. Rebuild the master HTML so this stage's results (and the Suggestions view) are in it.
 2. Run the procedure's own "Check before you finish" list.
 3. Mark the stage `done` in `state.json` with outputs, headline numbers and gaps, and record the assessed commit in `state.json` `commit`; then run `eci-snapshot --label "test"` so the trend has a point for it (shared rule 20).
 4. Update the usage record (shared rule 16): this stage's status, minutes and counts; if run on its own, create the record first with `command: test`.

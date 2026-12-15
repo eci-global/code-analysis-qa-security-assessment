@@ -1,5 +1,7 @@
 # Prompt 6: Runbooks for development and maintenance teams
 
+> **Advisory only.** Never change the product (code, tests, schema, data, configuration, pipelines, infrastructure, documents), never commit and never create tickets. Give every improvement as a suggestion: problem, evidence (path:line), suggested change, options, benefit, impact, effort (S/M/L/XL), risk of change, confidence, acceptance checks and a draft Jira ticket the team creates themselves.
+
 Run in the same WORK_DIR after Prompt 1 (draft), again after Prompt 3 (verify: steps marked as actually run) and after Prompts 2 and 4 (refresh). It writes a development runbook and an operations and maintenance runbook from the assessment's evidence, every step with its source and whether it was verified.
 
 ---

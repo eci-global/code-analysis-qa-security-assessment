@@ -34,7 +34,7 @@ General methods that apply everywhere:
 |---|---|---|---|
 | L1 | Which are the most complex methods? Which files change most? | lizard (or the stack's tool) for cyclomatic and cognitive complexity; `git log --name-only` churn; hotspots = complexity × churn | A Step 5 metrics; Lore `repo_hotspots` |
 | L2 | How is error handling done? Is logging consistent? | Grep catch/except patterns, empty catches, swallowed exceptions, logger use; a table of patterns with counts and examples | A Step 5d cross-cutting |
-| L3 | Does this module follow SOLID / clean code? Is this design pattern used well? | Read the module; per principle: evidence of fit or breach (path:line), impact, smallest fix | `module-reader` with a quality brief |
+| L3 | Does this module follow SOLID / clean code? Is this design pattern used well? | Read the module; per principle: evidence of fit or breach (path:line), impact, smallest suggested change | `module-reader` with a quality brief |
 | L3 | How much duplication is there, and where? | jscpd or similar; top clones with paths and lines; what to extract | A Step 5 duplication |
 | L3 | How should I refactor this class / method safely? | Read it, its callers and tests; steps in order (tests first, extract, rename, inject), risks, what tests to add | A Step 5g test gaps |
 | L4 | How much technical debt is there, and what is it worth paying off first? | Hotspots, complexity tail, duplication, outdated dependencies, missing tests, rated by business risk; effort ranges | A Steps 5, 5g; C debt KPIs |
@@ -76,7 +76,7 @@ General methods that apply everywhere:
 | L3 | Is this app (or this endpoint) open to SQL injection / XSS / command injection? | Grep sinks; `finding-verifier` agents on the hits; verdicts with source → sink | S M1 + finding verification |
 | L3 | Threat-model feature X | STRIDE per trust boundary of the feature; mitigations present or missing | S M10 scoped |
 | L3 | What is the security score? | Build or read the finding register; `eci-security-score` | S document K |
-| L4 | How secure is the whole app, and what do we fix first? | Offer Stage S; a quick version = M1 + M4 + M5 + verification of Critical/High only, labelled "quick, not a full assessment" | Stage S |
+| L4 | How secure is the whole app, and what should we fix first? | Offer Stage S; a quick version = M1 + M4 + M5 + verification of Critical/High only, labelled "quick, not a full assessment" | Stage S |
 
 ## 8. Testing
 | Level | Example questions | Method and evidence | Reuse |
@@ -144,3 +144,6 @@ General methods that apply everywhere:
 - Running, building or installing the product, or testing it live: offer Stage T.
 - Changing code: give the plan or a sketch in the answer; the user decides whether to make the change.
 - Anything that leaves the machine (posting to Jira, Confluence, Teams): shared rule 2.
+
+## Requests to change the product
+analyze-app never changes the product (shared rule 21). "Fix this", "refactor that", "upgrade the framework", "create the Jira tickets": answer with suggestions (`references/suggestions.md`: problem, evidence, suggested change with an illustration labelled "Suggested change (not applied)", effort, risk, acceptance checks, draft Jira ticket), and offer `/analyze-app:suggest` for the full register and Jira drafts.

@@ -16,8 +16,8 @@ has actually run it.
   file, a Stage A/S/T/M document section, or a Jira/Confluence item (read-only). Status, one of:
   - `From code` (read in the code or pipeline, not yet run),
   - `Verified <date>` (Stage T ran it on a clean machine and it worked as written),
-  - `Fixed <date>` (Stage T ran it, it failed as written, and the corrected step is shown,
-    with what was wrong),
+  - `Corrected <date>` (Stage T ran it, it failed as written, and the working step is shown,
+    with what was wrong; only the runbook text is corrected, never the product),
   - `Failed <date>` (Stage T could not make it work; say what happened and who could help),
   - `Needs site access` (an operations step that can only be checked on a real environment;
     give the read-only check an operator can run).
@@ -120,7 +120,7 @@ Record every input you used in `runbook/sources.csv` (document, section, used fo
 Write `analysis/runbook/steps.csv`: step id (DEV-n / OPS-n), runbook, section, the step in
 short, command (masked), source, status, verified_on, notes. Every step in both runbooks has a
 row; the documents show the status as a badge next to each step and a summary at the top
-(verified, fixed, from code, failed, needs site access).
+(verified, corrected, from code, failed, needs site access).
 
 ## Step 5. Mode-specific work
 - **draft** (after Stage A): write both runbooks from code and documents; every step starts as

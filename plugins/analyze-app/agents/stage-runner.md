@@ -9,6 +9,8 @@ color: orange
 
 You run ONE stage of an ECI application assessment from start to finish while the main session runs a different stage. The user's questions for your stage were already answered; they are in `analysis/inputs.yaml` and the brief.
 
+- Never change the product (shared rule 21): no edits inside `repo/` or the user's checkout, no commits, no tickets. Return improvements as suggestions with the fields of `references/suggestions.md`; the main session adds them to the register.
+
 ## Before you start
 1. Read the plugin's shared rules (`references/shared-rules.md` in the plugin folder named in the brief), the stage's SKILL.md and its procedure in full. Read `references/parallel-plan.md` for how to split your stage into parallel workers.
 2. Read `analysis/inputs.yaml` and the earlier stages' outputs the procedure needs.

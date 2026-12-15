@@ -29,6 +29,9 @@
 > [!NOTE]
 > Works for **any language and stack**. Uses ECI tools when you have them connected: **Lore, Jira and Confluence, GitHub Enterprise, Azure DevOps, BuildBetter, Microsoft 365**.
 
+> [!IMPORTANT]
+> **analyze-app suggests; it never changes your product.** It reads, measures and runs the application locally to observe it, then gives evidence-based **suggestions** on code, design, architecture, database, UI/UX, accessibility, security, testing, performance, build and release, infrastructure, hosting and cloud, operations, integrations, data and privacy, dependencies, documentation, delivery process and Jira, AI and cost. Each suggestion has its evidence, effort, risk, priority and a **draft Jira ticket** that your team reviews and creates. It never edits code, schema, configuration or pipelines, never commits, and never creates tickets.
+
 ## What it does
 
 <img src="docs/images/stages.svg" alt="What it does: five stages from analysis to scorecard" width="100%">
@@ -39,7 +42,7 @@
 | Stage | What you get |
 |---|---|
 | 🔍 **A. End-to-end analysis** | README and architecture (including how to install, run and test), functional modules, a database deep dive (normalization, keys, indexing, stored procedures, triggers, data access, portability), a UI screens deep dive (every screen, its complexity, logic, navigation, accessibility, usage and reports), cross-cutting checks (configuration, logging and observability, error handling, APIs, licences, defect density), an integrations deep dive (every external system and internal service incl. hidden ones, contracts and mappings, authentication, reliability, monitoring, data shared with partners, blast radius, lifecycle, health per integration), a build, CI/CD, release and deployment deep dive (reproducibility, pipelines, quality gates, branching, versioning, packaging and signing, environments, rollback, supply-chain integrity, DORA metrics), a testing and QA deep dive (test inventory and pyramid, coverage and traceability of flows, rules, screens, integrations and procedures, test smells, flaky tests, test data, defect escape rate, testability, top test gaps), code metrics (cyclomatic and cognitive complexity, maintainability, coupling, hotspots, bus factor), a page per functional module with complete flowcharts for every major function, current-state catalogs, all inside one master HTML file |
-| 🛡️ **S. Cyber security** | Every security finding with evidence, traceability to security and engineering principles, risk register, single points of failure, static-keys inventory (no secret values), network view, fixes with T-shirt sizes |
+| 🛡️ **S. Cyber security** | Every security finding with evidence, traceability to security and engineering principles, risk register, single points of failure, static-keys inventory (no secret values), network view, suggested fixes with T-shirt sizes |
 | 🧪 **T. End-to-end testing** | The app built and run locally with a seeded database and test logins, tested with Playwright; a report with screenshots of every screen, a video per test and a video of the whole test cycle |
 | 🏗️ **M. Modernization** | Target enterprise architecture, capacity and sizing, infrastructure, platform, software stack, AI integration, cost model, effort to redesign vs effort to convert, and a recommendation |
 | 📈 **C. Scorecard and governance** | Scores (0-100 with maturity and confidence), KPIs and metrics for 13 domains, against current US standards: secure software development (NIST SSDF, CISA Secure by Design, NIST CSF 2.0, SLSA, SBOM, OWASP, DORA, Section 508), data governance and privacy (NIST Privacy Framework, GLBA, HIPAA, SOX, state privacy and breach laws) and AI governance (NIST AI RMF and GenAI profile, federal policy, FTC, state AI laws). Regulatory register checked at run time, compliance matrices, KPI register, dashboard. Not legal advice: applicability is marked "proposed" for Legal to confirm |
@@ -114,7 +117,7 @@ Type these in the Code tab's message box (or the CLI). **All three steps are nee
 ```
 
 > [!TIP]
-> ✅ You should see **`1 plugin · 11 skills · 6 agents`** and the plugin's hooks (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **analyze-app**.
+> ✅ You should see **`1 plugin · 12 skills · 6 agents`** and the plugin's hooks (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **analyze-app**.
 >
 > 🔄 **Update later:** `/plugin marketplace update eci-code-assessment`, then `/reload-plugins`.
 
@@ -145,6 +148,21 @@ Not every question needs a full assessment. Type **`/analyze-app:ask`** followed
 
 It covers 14 areas, from fundamentals to enterprise architecture: orientation, code navigation, code quality, data and database, UI, APIs and integrations, security, testing, build and operations, performance, change impact and estimation, architecture, enterprise architecture, and delivery and people. **See [Questions you can ask](docs/questions-you-can-ask.md)** for 155 example questions by area and depth. How each kind is answered is in the [question catalog](plugins/analyze-app/skills/ask/references/question-catalog.md). Answers to L3 and L4 questions are kept in `analysis/answers/`; it never changes code, runs the application or sends anything anywhere.
 
+## Suggestions and Jira drafts
+
+Everything the assessment finds ends up as one ranked list of suggestions in `analysis/suggestions/`. Every stage adds to it, and **`/analyze-app:suggest`** builds or refreshes it at any time, for every area or just one (`/analyze-app:suggest db`, `/analyze-app:suggest ui`, `/analyze-app:suggest hosting`, `/analyze-app:suggest Billing`).
+
+| Each suggestion has | |
+|---|---|
+| **Problem and evidence** | What is wrong today, with file and line, a count and its command, a finding or test id, or a screenshot |
+| **Suggested change** | What to change and how, the options and why the recommended one wins; a short sketch labelled "Suggested change (not applied)" where it helps |
+| **Benefit, impact, effort, risk** | Impact High/Medium/Low, effort S/M/L/XL with a day range, the risk of making the change, and how confident the assessment is |
+| **Priority** | Now, Next or Later, from impact and effort; Critical security findings first; prerequisites (such as tests) pulled forward; quick wins flagged |
+| **Done when** | Acceptance checks, and how a later `/analyze-app:delta` can see it was done |
+| **Draft Jira ticket** | Type, summary, description, acceptance criteria, priority, labels and epic; if an open ticket already covers it, that ticket is named instead |
+
+Outputs: `<Product>-Suggestions.md` (also a Suggestions view in the master HTML), `suggestions.csv`, `jira-import.csv` for Jira's CSV importer and `jira-drafts.md` to paste. **You** decide what to accept and create the tickets; the plugin only reads Jira. Ask it to fix something and it answers with the suggestion and the ticket instead. How suggestions are written, the 20 areas and what is checked in each: [references/suggestions.md](plugins/analyze-app/references/suggestions.md).
+
 ## Keep it current (changes since the last assessment)
 
 Code moves on after an assessment. Type **`/analyze-app:delta`** (or ask "what changed since the last assessment?") in the assessment folder. It moves the clean copy to the latest commit, lists what changed by module and kind, and names the findings, flowcharts and runbook steps that cite a changed file. Then you choose: **update now** (it redoes only that scope, in parallel), **report only**, or a **full re-run** (suggested when the change is large or the stack changed).
@@ -168,6 +186,7 @@ Code moves on after an assessment. Type **`/analyze-app:delta`** (or ask "what c
 | `/analyze-app:runbook` | 📘 Write or refresh the development and operations runbooks |
 | `/analyze-app:ask` | 💡 Ask any question about the code, from a quick fact to enterprise architecture |
 | `/analyze-app:delta` | 🔄 What changed since the last assessment; update only that scope |
+| `/analyze-app:suggest` | 🧭 Build or refresh the ranked suggestions and Jira drafts (all areas, or one area or module) |
 
 ## Built-in tools and checks
 
@@ -179,11 +198,12 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 | `eci-render-check` | Opens every view in headless Edge or Chrome, light and dark, at two widths; checks each scrolls to its end, the first table row is visible, there is one top bar and links work; saves screenshots. |
 | `eci-secret-scan` | Finds key, token, password and connection-string shapes (and emails, phone numbers, IP addresses to review) in the outputs. Prints the place and type only, never the value. |
 | `eci-security-score` | Computes the security score and grade with the fixed method, so products scored by different teams compare. |
-| `eci-check-outputs` | Final checks before sharing: right number of HTML files for the chosen format, outputs kept out of git, no secret shapes, every finding has a file and line, every runbook step has a status. |
+| `eci-check-outputs` | Final checks before sharing: right number of HTML files for the chosen format, outputs kept out of git, no secret shapes, every finding has a file and line, every runbook step has a status, the product left untouched, and a valid suggestions register. |
+| `eci-suggestions` | Checks the suggestions register (evidence, fields, dependencies, no secrets), sets priority and quick wins, and writes the suggestions report, CSV, Jira import CSV and Jira drafts. |
 | `eci-delta` | What changed since the assessed commit: files by module and kind, the findings, flowcharts and runbook steps that cite them, the steps to re-run, and the size (small, medium, large). |
 | `eci-snapshot` | Saves the headline numbers for the assessed commit in `analysis/history/` and rewrites the trend across all snapshots. |
 
-Two hooks back them up: a **secret guard** blocks any write into `analysis/` that contains a secret shape while an assessment runs, and at **session start** (including after a long conversation is compacted) Claude is told which stage is next and to re-read the inputs and rules.
+Two hooks back them up: a **secret guard** blocks any write into `analysis/` that contains a secret shape and any edit inside the product's code while an assessment runs (the safety guard also blocks patches and in-place edits from the shell), and at **session start** (including after a long conversation is compacted) Claude is told which stage is next and to re-read the inputs and rules.
 
 **For maintainers:** `bash plugins/analyze-app/tests/tools-smoke.sh` tests the tools and hooks in seconds, with no model calls. `claude plugin eval .` (from `plugins/analyze-app`, with `--scaffold`) runs the eval cases in `evals/`: the right skill starts, the tools are used, a planted key never reaches a report. The GitHub workflow `plugin-eval` runs the smoke test on every change and the evals on pull requests when an API key is configured.
 
@@ -223,7 +243,7 @@ This is a **Claude Code** plugin. What matters is that Claude Code is running it
 - **ECI connectors** (Lore, Atlassian, Microsoft 365, BuildBetter): in the desktop app they come from your claude.ai organisation; in the CLI or an editor, check with `/mcp` that they're connected. If one is missing, the plugin records it as a gap and carries on.
 - **How the interview looks:** dialogs in the desktop app and editor extensions, a selection prompt in the CLI. Same questions either way.
 
-To confirm a new setup, run `/reload-plugins` after installing: it should report analyze-app with 11 skills, 6 agents and its hooks (plus anything else you have installed).
+To confirm a new setup, run `/reload-plugins` after installing: it should report analyze-app with 12 skills, 6 agents and its hooks (plus anything else you have installed).
 
 ## Usage dashboard
 

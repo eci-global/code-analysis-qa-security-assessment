@@ -1,0 +1,21 @@
+[
+  { "id": "SG-SEC-001", "area": "SEC", "title": "Parameterise the order lookup query",
+    "problem": "GET /orders/:id builds SQL by joining request input into the query, so anyone can read or change other orders.",
+    "evidence": ["src/routes/orders.js:5", "V01"], "suggestion": "Pass the id as a parameter (@id) to db.query, validate it as an integer, and add a regression test.",
+    "options": ["Stored procedure with a typed parameter (more change, same safety)"], "benefit": "Removes the Critical finding V01.",
+    "standard": "OWASP ASVS 5.0 V1.2", "impact": "High", "effort": "S", "effort_days": "0.5-1", "risk_of_change": "Low", "confidence": "High",
+    "related": ["V01 Critical"], "depends_on": ["SG-TEST-001"], "module": "Orders", "owner_role": "Developer",
+    "acceptance": ["No query in src/routes concatenates request input", "A test sending 1 OR 1=1 gets 400"],
+    "jira": { "type": "Bug", "epic": "Harden data access" }, "source": "S", "status": "open", "found_in": "abc1234" },
+  { "id": "SG-TEST-001", "area": "TEST", "title": "Add API tests for the orders routes",
+    "problem": "The orders routes have one happy-path test, so a change can break them unnoticed.",
+    "evidence": ["tests/orders.test.js:1", "1 test for 2 routes"], "suggestion": "Add tests for GET and POST, including bad input.",
+    "benefit": "A safety net before changing the routes.", "impact": "Medium", "effort": "M", "risk_of_change": "Low", "confidence": "High",
+    "owner_role": "QA", "acceptance": ["Each route has success and failure tests"], "jira": { "type": "Task", "epic": "Harden data access" },
+    "source": "A", "status": "open", "found_in": "abc1234" },
+  { "id": "SG-HOST-001", "area": "HOST", "title": "Move the database to a managed SQL service",
+    "problem": "The database runs on a hand-built server with no tested restore.", "evidence": ["db/migrations/001_orders.sql:1"],
+    "suggestion": "Use a managed SQL service with point-in-time restore.", "benefit": "Backups and patching handled by the platform.",
+    "impact": "Medium", "effort": "L", "risk_of_change": "Medium", "confidence": "Medium", "owner_role": "DevOps",
+    "acceptance": ["A restore to a point in time is tested"], "jira": { "type": "Story" }, "source": "M", "status": "open", "found_in": "abc1234" }
+]

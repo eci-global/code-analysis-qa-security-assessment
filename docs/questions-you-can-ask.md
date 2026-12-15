@@ -243,3 +243,7 @@ The method behind each kind of question is in the [question catalog](../plugins/
 | L3 | Which modules have the most defects? |
 | L3 | Which parts change most and break most? |
 | L3 | What do the open Jira bugs say about the weak spots? |
+
+## Suggestions instead of changes
+
+analyze-app never changes the product. Ask "what should we improve in the database?", "give me Jira tickets for the UI problems" or "fix the SQL injection" and you get evidence-based suggestions with effort, priority and draft Jira tickets for the team to create (`/analyze-app:suggest`, optionally with an area or module).

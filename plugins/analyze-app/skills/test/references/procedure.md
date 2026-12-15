@@ -40,10 +40,12 @@ what works, what fails and what you could not test, with screenshots and video.
 5. SEED DATA IS SYNTHETIC. Generate realistic but fictitious companies, people, addresses,
    items and transactions; no real names, emails, phone numbers or card data. Mark the seed
    as test data. Seed enough to exercise every flow (and a larger volume set for performance).
-6. DON'T FIX THE APP. Testing only: do not change application code. Configuration changes
-   needed to run locally (connection strings to the local database, mock URLs, debug logging)
-   go in local override files, each listed in the report. If a build fails, try documented
-   options, then record the failure and continue with what does run.
+6. OBSERVE, NEVER FIX (shared rule 21). Do not change application code, tests, schema scripts,
+   pipelines or any tracked file. Settings needed to run locally (connection strings to the local
+   database, mock URLs, debug logging) go only in new, untracked local override files, each
+   listed in the report and deleted at the end of the stage. If a build or test fails, try the
+   documented options and environment settings only, then record the failure as a result and a
+   suggestion (with what would fix it) and continue with what does run.
 7. SECURITY TESTS STAY LOCAL. Dynamic checks (e.g. OWASP ZAP baseline/passive scan, auth and
    CORS checks, Swagger exposure) only against the local instance. No denial-of-service,
    brute force beyond confirming lockout behaviour, or attacks on anything else.
@@ -176,12 +178,12 @@ and rebuild the UI assessment.
 Write the results back to Prompt 1's test assessment (suite results, real flaky tests,
 coverage now reached per flow, screen, integration and procedure) and rebuild it.
 
-Log the source files you read while building and fixing the run in
+Log the source files you read while building and running (never changing) the product in
 analysis/coverage/reading-log.csv (shared rule 14), and rebuild the reading coverage.
 
 ## Step 6b. Verify the runbooks
 If RUNBOOK_AUDIENCE is not none, follow the runbook procedure (${CLAUDE_PLUGIN_ROOT}/skills/runbook/references/procedure.md) in mode verify: mark every runbook step this
-run exercised as Verified, Fixed (with the corrected step) or Failed, from this run's logs only,
+run exercised as Verified, Corrected (the runbook step as written failed and the working step is shown; the product was not changed) or Failed, from this run's logs only,
 and add the steps the run needed that the draft missed.
 
 ## Step 7. Add to the master HTML

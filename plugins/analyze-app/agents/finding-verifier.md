@@ -26,5 +26,5 @@ For each hit, read enough code to follow the data: where the input comes from, w
 
 ## Return exactly this
 A markdown table, one row per hit, in the order given:
-`id | verdict | severity (Critical, High, Medium, Low) | source → sink, with path:line for each | control found or missing (path:line) | fix in one line | area (AUTH, AUTHZ, SECRETS, DATA, TRANSPORT, INPUT, DEPS, CONFIG, PIPELINE, LOGGING)`
+`id | verdict | severity (Critical, High, Medium, Low) | source → sink, with path:line for each | control found or missing (path:line) | suggested fix in one line (not applied) | area (AUTH, AUTHZ, SECRETS, DATA, TRANSPORT, INPUT, DEPS, CONFIG, PIPELINE, LOGGING)`
 Then a **Reading log** CSV block with the header `file,start_line,end_line,purpose`.
