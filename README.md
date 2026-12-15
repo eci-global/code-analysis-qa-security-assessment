@@ -227,8 +227,8 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 
 | Tool | What it does |
 |---|---|
-| `eci-build-master` | Builds the one master HTML from `analysis/master.json`: slides, reading views, the views menu, deep links, light and dark. |
-| `eci-render-check` | Opens every view in headless Edge or Chrome, light and dark, at two widths; checks each scrolls to its end, the first table row is visible, there is one top bar and links work; saves screenshots. |
+| `eci-build-master` | Builds the one master HTML from `analysis/master.json`: slides, reading views, the views menu, deep links, light and dark. Embedded pages follow the master's theme, hide their own logo bar (a search box in it stays) and open every link in the right view; IDs like V01 or K3 link to their table rows. |
+| `eci-render-check` | Opens every view in headless Edge or Chrome, light and dark, at two widths; checks each scrolls to its end, the first table row is visible, there is one top bar and links work (it clicks the `#` links inside embedded pages and checks ID links reach their rows); saves screenshots. |
 | `eci-secret-scan` | Finds key, token, password and connection-string shapes (and emails, phone numbers, IP addresses to review) in the outputs. Prints the place and type only, never the value. |
 | `eci-security-score` | Computes the security score and grade with the fixed method, so products scored by different teams compare. |
 | `eci-check-outputs` | Final checks before sharing: right number of HTML files for the chosen format, outputs kept out of git, no secret shapes, every finding has a file and line, every runbook step has a status, the product left untouched, and a valid suggestions register. |
