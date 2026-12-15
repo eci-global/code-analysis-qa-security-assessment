@@ -1,6 +1,6 @@
 # Assessment inputs (filled by the interview; edit by hand or run /analyze-app:inputs again)
 # Never put passwords, keys or tokens in this file.
-plugin_version: 0.15.0
+plugin_version: 0.16.0
 updated: 2026-01-01
 
 common:
@@ -17,6 +17,8 @@ common:
   product_line: unknown
   output_format: both            # both | html | md  (markdown files, the master HTML, or both)
   runbook_audience: both         # both | developers | operations | none
+  parallel: auto                 # auto | off  (run independent steps at the same time with sub-agents; shared rule 18)
+  max_parallel: 8                # most sub-agents running at once
   db_readonly_copy: none          # non-production, read-only copy only; never a password
   eci_logo: ${CLAUDE_PLUGIN_ROOT}/assets   # eci-logo.png (light), eci-logo-dark.png (dark); shipped with the plugin
 

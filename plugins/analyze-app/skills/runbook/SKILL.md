@@ -16,7 +16,7 @@ The runbooks are drafted in Stage A, verified in Stage T, given their security t
 4. Make sure the safety marker `<work_dir>/.eci-assessment/active` exists (create it if not).
 
 ## Do the work
-Read [references/procedure.md](references/procedure.md) in full and carry out every step, in the mode that fits: `draft` if Stage T has not run, `verify` right after Stage T, `refresh` otherwise. Never run the product's code from this skill; only Stage T runs it (shared rule 6).
+Read [references/procedure.md](references/procedure.md) in full and carry out every step, in the mode that fits: `draft` if Stage T has not run, `verify` right after Stage T, `refresh` otherwise. Never run the product's code from this skill; only Stage T runs it (shared rule 6). When the audience is `both`, write the development and the operations runbooks in parallel with two `analyze-app:step-worker` agents (shared rule 18) and merge `runbook/steps.csv` yourself.
 
 ## When you finish
 1. Rebuild the master HTML (unless `output_format` is `md`) so the Runbook view is current.

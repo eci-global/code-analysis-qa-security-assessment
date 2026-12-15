@@ -162,6 +162,23 @@ Two hooks back them up: a **secret guard** blocks any write into `analysis/` tha
 
 **For maintainers:** `bash plugins/analyze-app/tests/tools-smoke.sh` tests the tools and hooks in seconds, with no model calls. `claude plugin eval .` (from `plugins/analyze-app`, with `--scaffold`) runs the eval cases in `evals/`: the right skill starts, the tools are used, a planted key never reaches a report. The GitHub workflow `plugin-eval` runs the smoke test on every change and the evals on pull requests when an API key is configured.
 
+## Parallel work with sub-agents
+
+Each stage is split into **waves** of independent jobs that run at the same time, each in its own sub-agent, so large repositories finish sooner and the main conversation stays short. The main session asks you every question first, starts a wave, checks what comes back and writes the reports.
+
+| Sub-agent | What it does | Writes files? |
+|---|---|---|
+| `module-reader` | Reads one functional module: functions, business rules, data access, risks, what it read | No |
+| `finding-verifier` | Checks up to 15 security scanner hits against the code: Confirmed, Likely, Needs check or Rejected | No |
+| `flowchart-author` | Traces major functions into complete flowcharts | No |
+| `doc-reviewer` | Reviews a finished report: no secrets, numbers match the data, plain language | No |
+| `step-worker` | Does one self-contained step, such as the database deep dive or one security document | Only its own folder |
+| `stage-runner` | Runs Stage S (security) in the background while Stage T (testing) runs with you | Only its stage's folders |
+
+- **Security and testing run side by side** after the analysis stage. Modernization follows them, and the scorecard comes last.
+- **Only the main session** writes the shared files (progress, the master manifest, the finding register, the reading log), so parallel jobs never overwrite each other.
+- **Settings:** `parallel` (`auto` or `off`) and `max_parallel` (8 by default; 4 suits a laptop with less memory) appear in the interview's confirm table. Progress per job is kept in `state.json`, so a resumed run re-does only what didn't finish.
+
 ## Where it works
 
 This is a **Claude Code** plugin. What matters is that Claude Code is running it, not which editor you're in or which model is selected.
@@ -181,7 +198,7 @@ This is a **Claude Code** plugin. What matters is that Claude Code is running it
 - **ECI connectors** (Lore, Atlassian, Microsoft 365, BuildBetter): in the desktop app they come from your claude.ai organisation; in the CLI or an editor, check with `/mcp` that they're connected. If one is missing, the plugin records it as a gap and carries on.
 - **How the interview looks:** dialogs in the desktop app and editor extensions, a selection prompt in the CLI. Same questions either way.
 
-To confirm a new setup, run `/reload-plugins` after installing: it should report analyze-app with 9 skills and its hooks (plus anything else you have installed).
+To confirm a new setup, run `/reload-plugins` after installing: it should report analyze-app with 9 skills, 6 agents and its hooks (plus anything else you have installed).
 
 ## Usage dashboard
 

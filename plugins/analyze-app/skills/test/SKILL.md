@@ -16,7 +16,7 @@ Run this stage of the ECI application assessment, on its own (`/analyze-app:test
 4. Make sure the safety marker `<work_dir>/.eci-assessment/active` exists (create it if not), and mark this stage `running` in `<work_dir>/analysis/state.json` (create it from `${CLAUDE_PLUGIN_ROOT}/templates/state.example.json` if missing).
 
 ## Do the work
-Read [references/procedure.md](references/procedure.md) in full and carry out every step in it, in order, with the inputs from `inputs.yaml` in place of the CAPITAL names. Do not skip steps to save time; if a step can't be done, record why in `state.json` gaps and in the report. Show the user the full install list and get one approval before installing anything. Keep everything on localhost with mocks for third parties.
+Read [references/procedure.md](references/procedure.md) in full and carry out every step in it, in order (independent steps run side by side in waves, as below), with the inputs from `inputs.yaml` in place of the CAPITAL names. Do not skip steps to save time; if a step can't be done, record why in `state.json` gaps and in the report. Work in parallel waves (shared rule 18): the waves for this stage are in `${CLAUDE_PLUGIN_ROOT}/references/parallel-plan.md`; ask the user everything a wave needs before starting it, brief each agent fully, and merge their results into the shared files yourself. If you are running inside the `stage-runner` agent, follow that agent's rules for state and the master.
 
 ## When you finish
 1. Rebuild the master HTML so this stage's results are in it.

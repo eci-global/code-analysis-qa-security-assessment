@@ -22,6 +22,8 @@ Never ask for passwords, keys or tokens. Never store one in `inputs.yaml`.
 | `db_readonly_copy` | A T | A database named in the repo's local config as a non-production copy (never assume) | "Is there a non-production, read-only copy of the database I may query for structure and statistics? Give server and database name and how you sign in (never a password), or skip." | `none` |
 | `output_format` | A S T M | Never detect: it is the user's choice | "Which report formats do you want?" options: Both: markdown files and the one master HTML (Recommended) / HTML only: the master HTML; markdown kept as its source under analysis/source/ / Markdown only: no HTML; diagrams as Mermaid, the deck as a briefing document | `both` |
 | `runbook_audience` | A S T M | — | "Which runbooks should the assessment write?" options: Both: development, and operations and maintenance (Recommended) / Development only / Operations and maintenance only / None | `both` |
+| `parallel` | A S T M C | Not asked; default | Shown in the confirm table: "Run independent steps at the same time with sub-agents?" auto / off | `auto` |
+| `max_parallel` | A S T M C | Not asked; default (4 on a laptop under 16 GB) | Shown in the confirm table: most sub-agents at once | `8` |
 | `eci_logo` | A S T M | Always `${CLAUDE_PLUGIN_ROOT}/assets/eci-logo.png` (light) and `eci-logo-dark.png` (dark), shipped with the plugin | Never ask, unless the files are missing from the plugin (then tell the user to update the plugin) | plugin assets |
 
 ## Security (stage S)

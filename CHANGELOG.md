@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0
+- Six sub-agents in agents/: module-reader, finding-verifier, flowchart-author and doc-reviewer (read-only, they return results) and step-worker and stage-runner (write only their own folders, never ask the user).
+- The whole plugin works in parallel: new shared rule 18 and references/parallel-plan.md split every stage (A, S, T, M, C and the runbooks) into waves of independent units started together, up to max_parallel at a time, with background scripts for long scans.
+- Stage S runs beside Stage T: after the analysis checkpoint the main session asks both stages' questions, starts Stage S in a background stage-runner and runs Stage T with the user; one checkpoint covers both.
+- One writer per shared file: only the main session writes state.json, master.json, flowcharts.json, reading-log.csv, findings.json and the usage record, merging what agents return. Every unit is tracked in state.json (parallel) and the task list; resume re-runs only units not done; a failed unit is retried once, then done in the main session.
+- New inputs common.parallel (auto or off) and common.max_parallel (default 8), shown in the confirm table, not asked.
+- The status skill shows units per stage; the session-start hook lists units not done and, after a compaction, says agents may still be running.
+- Checks: tests/check-agents.js (frontmatter, read-only agents, plan names only real agents) in the smoke test; a new eval case (verifier-fanout) checks hits go to finding-verifier and the fixed-command hit is rejected.
+
 ## 0.15.0
 - Built-in tools (bin/, on the command path while the plugin is enabled; Node.js 18+), used by the procedures instead of scripts Claude writes each time:
   - eci-build-master: the one master HTML from analysis/master.json (views menu, #view= and #doc- deep links, doc-style, theme sync, table sorting, embedded legacy pages without a second top bar).

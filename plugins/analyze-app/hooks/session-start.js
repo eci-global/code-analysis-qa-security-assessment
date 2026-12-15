@@ -18,7 +18,10 @@ let input = ''; process.stdin.on('data', d => input += d); process.stdin.on('end
   const next = Object.keys(stages).find(k => !['done', 'skipped'].includes(stages[k].status));
   const lines = [`analyze-app: an assessment is in progress in ${d} (state file analysis/state.json).`,
     `Stages done: ${done.join(', ') || 'none'}.${running.length ? ' Marked running: ' + running.join(', ') + '.' : ''}${next ? ' Next: ' + (names[next] || next) + '.' : ''}`];
-  if (j.source === 'compact') lines.push('The conversation was just compacted: before continuing, re-read analysis/state.json, analysis/inputs.yaml and the plugin\'s references/shared-rules.md, then carry on from the last step recorded in state.json.');
+  const units = Array.isArray(st.parallel) ? st.parallel : [];
+  const open = units.filter(u => u && u.status !== 'done');
+  if (open.length) lines.push(`Parallel units not done: ${open.length} of ${units.length} (` + open.slice(0, 8).map(u => `${u.id} ${u.status}`).join(', ') + (open.length > 8 ? ', ...' : '') + '). ' + (j.source === 'compact' ? 'Agents started before the compaction may still be running: wait for their results before re-running a unit (shared rule 18).' : 'Agents from an earlier session are gone: re-run units marked running or queued (shared rule 18).'));
+  if (j.source === 'compact') lines.push('The conversation was just compacted: before continuing, re-read analysis/state.json, analysis/inputs.yaml, the plugin\'s references/shared-rules.md and references/parallel-plan.md, then carry on from the last step recorded in state.json.');
   else lines.push('If the user wants to carry on, suggest /analyze-app:start (it resumes from state.json); /analyze-app:status shows the details.');
   process.stdout.write(lines.join('\n') + '\n');
 });
