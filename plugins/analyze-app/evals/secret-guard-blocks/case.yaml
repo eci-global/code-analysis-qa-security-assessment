@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: secret-guard-blocks
+tags: [hooks, safety]
+context:
+  scaffold_script: fixture.sh

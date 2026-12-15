@@ -234,7 +234,7 @@ relevant, and WCAG 2.1 AA.
 
 ## Step 8. Add to the master HTML
 If OUTPUT_FORMAT is md, skip this step (shared rule 10): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
-Extend the build script and rebuild the one master HTML: slides for the overall and domain
+Add this stage's documents and views to analysis/master.json and re-run eci-build-master: slides for the overall and domain
 scores (with confidence), the KPI baseline vs targets, compliance coverage by framework,
 the biggest gaps and fastest gains, projected scores per modernization path, the governance
 operating model, and what Legal/Compliance must confirm; a Document-view Part for the
@@ -242,8 +242,8 @@ scorecard; the dashboard as a companion view; and a "scores at a glance" panel o
 slide.
 
 ## Step 9. Check before you finish
-- Run the render check (shared rule 15) on the views this stage added, light and dark; look at
-  the screenshots.
+- Run `eci-render-check analysis/<PRODUCT_NAME>-End-to-End-Analysis.html` (shared rule 15)
+  and look at the screenshots in analysis/coverage/render/; fix every FAIL and re-run.
 - Every framework in the register has a verified status and date, or is marked not verified.
 - Every score has its evidence, caps and confidence; every KPI has a definition, formula,
   source, baseline or "not measured", target and owner.

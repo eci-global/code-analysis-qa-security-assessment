@@ -293,7 +293,7 @@ around it) if Step 3 found it credible.
 
 ## Step 11. Add to the master HTML
 If OUTPUT_FORMAT is md, skip this step (shared rule 10): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
-Extend analysis/tools/build-end-to-end.* and rebuild the one master HTML: slides for the
+Add this stage's documents and views to analysis/master.json and re-run eci-build-master: slides for the
 readiness scorecard, strategy options, the recommended target architecture, tenancy options and
 cost, capacity and infrastructure, the stack, AI integration, effort for redesign and convert
 (ranges), the comparison and recommendation, roadmap and waves, team, cost baseline, risks and
@@ -307,8 +307,8 @@ modernization document; embedded companion views for the HTML documents and mode
   inventory. Every legacy table maps to a target table or "drop" with reason.
 - The fixed decisions in CONSTRAINTS were respected; alternatives are marked as such.
 - Open every HTML file: branding present, no overflow, broken links or console errors.
-- Run the render check (shared rule 15) on the views this stage added, light and dark; look at
-  the screenshots.
+- Run `eci-render-check analysis/<PRODUCT_NAME>-End-to-End-Analysis.html` (shared rule 15)
+  and look at the screenshots in analysis/coverage/render/; fix every FAIL and re-run.
 - Nothing committed, pushed, posted or published; nothing written to any ECI tool.
 
 ## Reply to me with

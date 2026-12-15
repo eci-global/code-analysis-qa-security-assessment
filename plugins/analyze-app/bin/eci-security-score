@@ -1,0 +1,76 @@
+#!/usr/bin/env node
+// eci-security-score --findings <findings.json> [--areas <areas.json>] [--waves <waves.json>] [--out score.json] [--md score.md]
+// The Stage S security score (security procedure, document K), the same for every product:
+//   area score = max(0, 100 - sum(severity points x confidence)); points Critical 35, High 15, Medium 6, Low 2;
+//   confidence Confirmed 1.0, Likely 0.7, Needs check 0.4; weighted = sum(area x weight)/100;
+//   caps: open Critical (Confirmed or Likely) 39, open High 69, open Medium 89; overall = min(weighted, cap);
+//   grades A 90+ Strong, B 75+ Good, C 60+ Fair, D 40+ Weak, F Poor. Projections remove findings wave by wave.
+// findings.json: an array or {findings:[...]}, each {id, severity, verified, area?, wave?, size?}.
+// areas.json (optional): [{id, name, weight, ids:[finding ids], what?}]; otherwise each finding's "area"
+//   (an id or name below) picks one of the ten default areas.
+// waves.json (optional): {"quick_wins":[ids], "Now":[ids], "Then":[ids], "Later":[ids]}; otherwise each
+//   finding's "wave" (quick-win | Now | Then | Later). A finding counts as fixed in the last wave listing it.
+'use strict';
+const fs = require('fs'), path = require('path');
+const L = require(path.join(__dirname, '..', 'tools', 'lib.js'));
+const a = L.args(process.argv.slice(2));
+const die = m => { console.error(m); process.exit(2); };
+if (!a.findings) die('usage: eci-security-score --findings findings.json [--areas areas.json] [--waves waves.json] [--out score.json] [--md score.md]');
+const J = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+let F = J(a.findings); F = Array.isArray(F) ? F : F.findings || [];
+const SEV = { Critical: 35, High: 15, Medium: 6, Low: 2 }, CONF = { Confirmed: 1, Likely: 0.7, 'Needs check': 0.4 };
+const DEF = [['AUTH', 'Login and sessions', 15], ['AUTHZ', 'Access control and tenant separation', 15], ['SECRETS', 'Secrets and key management', 15],
+  ['DATA', 'Protection of stored data', 12], ['TRANSPORT', 'Traffic encryption and cookies', 10], ['INPUT', 'Input handling and business logic', 10],
+  ['DEPS', 'Dependencies and runtimes', 8], ['CONFIG', 'Configuration and cloud hardening', 5], ['PIPELINE', 'Build, release and supply chain', 5], ['LOGGING', 'Logging and error handling', 5]];
+let AREAS;
+if (a.areas) AREAS = J(a.areas);
+else {
+  AREAS = DEF.map(([id, name, weight]) => ({ id, name, weight, ids: [] }));
+  for (const f of F) { const k = String(f.area || '').toLowerCase(); const ar = AREAS.find(x => x.id.toLowerCase() === k || x.name.toLowerCase() === k);
+    if (!ar) die(`finding ${f.id}: area "${f.area || ''}" is not one of ${DEF.map(d => d[0]).join(', ')} (or pass --areas)`); ar.ids.push(f.id); }
+}
+const wsum = AREAS.reduce((t, x) => t + x.weight, 0); if (wsum !== 100) die('area weights add to ' + wsum + ', not 100');
+const all = AREAS.flatMap(x => x.ids), dup = all.filter((x, i) => all.indexOf(x) !== i), miss = F.map(f => f.id).filter(id => !all.includes(id));
+if (dup.length || miss.length) die(`area map: in two areas ${dup.join(',') || '-'}; in no area ${miss.join(',') || '-'}`);
+for (const f of F) { if (!(f.severity in SEV)) die(`finding ${f.id}: severity "${f.severity}"`); if (!(f.verified in CONF)) die(`finding ${f.id}: verified "${f.verified}" (Confirmed, Likely or Needs check)`); }
+const byId = Object.fromEntries(F.map(f => [f.id, f]));
+const BANDS = [[90, 'A', 'Strong'], [75, 'B', 'Good'], [60, 'C', 'Fair'], [40, 'D', 'Weak'], [0, 'F', 'Poor']], band = s => BANDS.find(b => s >= b[0]);
+function score(open) {
+  const areas = AREAS.map(x => { const o = x.ids.filter(id => open.has(id)); return { id: x.id, name: x.name, weight: x.weight, score: Math.max(0, Math.round(100 - o.reduce((t, id) => t + SEV[byId[id].severity] * CONF[byId[id].verified], 0))), open: o }; });
+  const weighted = Math.round(areas.reduce((t, x) => t + x.score * x.weight, 0) / 100);
+  const o = [...open].map(id => byId[id]);
+  const crit = o.filter(f => f.severity === 'Critical' && f.verified !== 'Needs check').length, high = o.filter(f => f.severity === 'High').length, med = o.filter(f => f.severity === 'Medium').length;
+  const cap = crit ? 39 : high ? 69 : med ? 89 : 100, overall = Math.min(weighted, cap), [, grade, label] = band(overall);
+  return { overall, grade, label, weighted, cap, cap_reason: crit ? `${crit} open Critical` : high ? `${high} open High` : med ? `${med} open Medium` : 'none', open: open.size, areas };
+}
+let W = { quick_wins: [], Now: [], Then: [], Later: [] };
+if (a.waves) W = Object.assign(W, J(a.waves));
+else for (const f of F) { const w = String(f.wave || ''); const k = /quick/i.test(w) ? 'quick_wins' : /^now/i.test(w) ? 'Now' : /^then/i.test(w) ? 'Then' : /^later/i.test(w) ? 'Later' : null; if (k) W[k].push(f.id); }
+const last = {}; for (const k of ['quick_wins', 'Now', 'Then', 'Later']) for (const id of W[k] || []) last[id] = k;
+const ALL = new Set(F.map(f => f.id)); let open = new Set(ALL);
+const now = score(ALL), steps = [{ id: 'today', name: 'Today', fixed: [], r: now }];
+for (const [k, name] of [['quick_wins', 'Wave 0: quick wins'], ['Now', 'Wave 1: Now (2 weeks)'], ['Then', 'Wave 2: Then (90 days)'], ['Later', 'Wave 3: Later']]) {
+  const ids = Object.keys(last).filter(id => last[id] === k && open.has(id)); if (!ids.length) continue;
+  ids.forEach(id => open.delete(id)); steps.push({ id: k, name, fixed: ids, r: score(open) });
+}
+const unplanned = [...ALL].filter(id => !last[id]);
+const EFFORT = { S: 1, M: 3, L: 8, XL: 16 };
+const best = F.map(f => { const g = score(new Set([...ALL].filter(x => x !== f.id))).weighted - now.weighted; return { id: f.id, gain: g, size: f.size || null, per: g / (EFFORT[f.size] || 8) }; })
+  .filter(g => g.gain > 0).sort((x, y) => y.per - x.per || y.gain - x.gain).slice(0, 8);
+const out = { method: { severity_points: SEV, confidence: CONF, caps: { critical: 39, high: 69, medium: 89 }, bands: BANDS.map(([min, grade, label]) => ({ min, grade, label })), areas: AREAS.map(({ id, name, weight, ids }) => ({ id, name, weight, ids })) },
+  overall: now.overall, grade: now.grade, label: now.label, weighted: now.weighted, cap: now.cap, cap_reason: now.cap_reason,
+  areas: now.areas.map(x => ({ ...x, grade: band(x.score)[1] })),
+  projection: steps.map(s => ({ id: s.id, name: s.name, fixed: s.fixed, overall: s.r.overall, grade: s.r.grade, label: s.r.label, weighted: s.r.weighted, cap_reason: s.r.cap_reason, open: s.r.open })),
+  not_in_any_wave: unplanned, best_value: best };
+const json = JSON.stringify(out, null, 2);
+if (a.out) fs.writeFileSync(a.out, json); else if (!a.md) console.log(json);
+if (a.md) {
+  const md = [`## In short`, ``, `Security score **${out.overall} / 100, grade ${out.grade} (${out.label})**. Weighted average of the areas: ${out.weighted}; cap: ${out.cap_reason === 'none' ? 'none' : out.cap + ' (' + out.cap_reason + ')'}.`, ``,
+    `## Areas`, ``, `| Area | Weight | Score | Grade | Open findings |`, `|---|---|---|---|---|`, ...out.areas.map(x => `| ${x.name} | ${x.weight} | ${x.score} | ${x.grade} | ${x.open.join(', ') || '–'} |`), ``,
+    `## After each roadmap wave`, ``, `| Step | Fixed | Score | Grade | What caps it |`, `|---|---|---|---|---|`, ...out.projection.map(p => `| ${p.name} | ${p.fixed.join(', ') || '–'} | ${p.overall} | ${p.grade} | ${p.cap_reason} |`), ``,
+    unplanned.length ? `Not in any wave yet: ${unplanned.join(', ')}.\n` : '',
+    `## Most score for the least effort`, ``, `| Finding | Size | Weighted gain if fixed alone |`, `|---|---|---|`, ...best.map(b => `| ${b.id} | ${b.size || '?'} | +${b.gain} |`), ``,
+    `## Method`, ``, `Area score = max(0, 100 − sum of severity points × confidence). Severity points: Critical 35, High 15, Medium 6, Low 2. Confidence: Confirmed 1.0, Likely 0.7, Needs check 0.4. Weighted score = sum(area score × weight) / 100. Caps: any open Critical (Confirmed or Likely) 39, any open High 69, any open Medium 89. Grades: A 90–100 Strong, B 75–89 Good, C 60–74 Fair, D 40–59 Weak, F 0–39 Poor.`, ``].join('\n');
+  fs.writeFileSync(a.md, md);
+}
+console.error(`score ${out.overall} grade ${out.grade} (${out.label}); weighted ${out.weighted}; cap ${out.cap_reason}`);

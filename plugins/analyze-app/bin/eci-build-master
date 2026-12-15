@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+// eci-build-master [analysis/master.json | --manifest file] [--out file.html]
+// Builds the ONE master HTML (shared rules 10 and 15) from a manifest, the same way for every product:
+// slides from deck-style.css, reading views from doc-style.css, a top bar that never wraps (extra views in
+// a "More views" menu), deep links (#s<n>, #view=<id>, #doc-<id>), links between reports that open the
+// other view, embedded HTML pages that follow the master theme, sortable and filterable tables, path:line
+// links to the repository at the commit, light/dark and print. Self-contained: CSS, JS, images, data inline.
+//
+// Manifest (paths relative to analysis/):
+// { "product": "Acme", "app_name": "Acme ERP", "commit": "<sha>", "commit_date": "YYYY-MM-DD",
+//   "analysed": "YYYY-MM-DD", "repo_web_url": "https://...",
+//   "slides": "deck/slides.html",                       // optional: <section class="slide">… fragments
+//   "documents": [{"id": "readme", "title": "Part 1 · System overview", "file": "README.md"}],
+//   "views": [ {"id": "security", "title": "Security assessment", "file": "security/X-Security-Assessment.md", "group": "Security"},
+//              {"id": "flowcharts", "title": "Flowcharts", "type": "flowcharts", "file": "flowcharts/flowcharts.json"},
+//              {"id": "legacy", "title": "Old page", "file": "some/page.html"} ],          // .html is embedded as is
+//   "extra_css": "deck/extra.css", "extra_js": "deck/extra.js" }
+'use strict';
+const fs = require('fs'), path = require('path');
+const L = require(path.join(__dirname, '..', 'tools', 'lib.js'));
+const a = L.args(process.argv.slice(2));
+const W = L.findWorkDir(); const A = W ? path.join(W, 'analysis') : process.cwd();
+const manPath = path.resolve(a.manifest || a._[0] || path.join(A, 'master.json'));
+if (!fs.existsSync(manPath)) { console.error('No manifest at ' + manPath + ' (see the comment at the top of this tool).'); process.exit(2); }
+const BASE = path.dirname(manPath).replace(/[\\/]deck$/, '');
+const M = JSON.parse(fs.readFileSync(manPath, 'utf8'));
+const R = f => path.resolve(BASE, f), ex = f => f && fs.existsSync(R(f)), rd = f => fs.readFileSync(R(f), 'utf8');
+const T = f => fs.readFileSync(path.join(L.PLUGIN_ROOT, 'templates', f), 'utf8');
+const b64 = p => fs.readFileSync(p).toString('base64');
+const logo = n => { for (const e of ['svg', 'png']) { const p = path.join(L.PLUGIN_ROOT, 'assets', `${n}.${e}`); if (fs.existsSync(p)) return `data:image/${e === 'svg' ? 'svg+xml' : 'png'};base64,${b64(p)}`; } return ''; };
+const LOGO = logo('eci-logo'), LOGO_DK = logo('eci-logo-dark');
+const esc = L.esc;
+const out = path.resolve(a.out || path.join(BASE, `${M.product || 'Product'}-End-to-End-Analysis.html`));
+const warnings = [];
+
+// file name -> where it opens in the master
+const docs = (M.documents || []).filter(d => { if (!ex(d.file)) { warnings.push('missing document ' + d.file); return false; } return true; });
+const views = (M.views || []).filter(v => { if (!ex(v.file)) { warnings.push('missing view ' + v.file); return false; } return true; });
+const target = {};
+for (const d of docs) target[path.basename(d.file).toLowerCase()] = '#doc-' + d.id;
+for (const v of views) { const b = path.basename(v.file).toLowerCase(); target[b] = '#view=' + v.id; target[b.replace(/\.md$/, '.html')] = '#view=' + v.id; }
+const linkPost = L.lineLinker(M.repo_web_url, M.commit);
+const ctxFor = (file, idPrefix) => ({
+  idPrefix,
+  link: h => { if (/^(https?:|mailto:|#)/i.test(h)) return h; const [p, frag] = h.split('#'); const t = target[path.basename(p).toLowerCase()]; return t ? (frag && t.startsWith('#doc-') ? '#' + idPrefix + frag : t) : h; },
+  image: src => { if (/^(https?:|data:)/.test(src)) return src; const p = path.resolve(path.dirname(R(file)), src); if (fs.existsSync(p) && fs.statSync(p).size < 3e6) { const e = path.extname(p).slice(1).toLowerCase(); return `data:image/${e === 'svg' ? 'svg+xml' : e === 'jpg' ? 'jpeg' : e};base64,${b64(p)}`; } warnings.push('image not embedded: ' + src); return src; },
+  post: linkPost,
+});
+
+// Document view
+const docParts = docs.map(d => { const r = L.md2html(rd(d.file), ctxFor(d.file, 'doc-' + d.id + '-')); return { d, r }; });
+const docToc = docParts.map(({ d }) => `<a href="#doc-${d.id}">${esc(d.title)}</a>`).join('');
+const docHtml = docParts.map(({ d, r }) => `<section class="docpart" id="doc-${d.id}"><p class="meta">${esc(d.title)} · ${esc(d.file)}</p>${r.html}</section>`).join('\n');
+
+// other views
+const groups = {}; views.forEach(v => { if (v.group) (groups[v.group] = groups[v.group] || []).push(v); });
+const suiteNav = v => v.group && groups[v.group].length > 1 ? `<nav class="suite">${groups[v.group].map(x => `<a href="#view=${x.id}"${x.id === v.id ? ' class="on"' : ''}>${esc(x.title)}</a>`).join('')}</nav>` : '';
+const EMBED = `<style>html.embedded header.top{display:none}html.embedded body{overflow:auto;height:auto}</style><script>(function(){var d=document.documentElement;d.classList.add('embedded');try{var P=parent.document.documentElement;var s=function(){var t=P.dataset.theme==='dark';d.dataset.theme=t?'dark':'light';d.classList.toggle('dark',t)};s();new MutationObserver(s).observe(P,{attributes:true,attributeFilter:['data-theme']})}catch(e){}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');if(/^[^:#?\\/]+\\.(html|md)(#.*)?$/i.test(h)){e.preventDefault();parent.postMessage({eciOpen:h},'*')}})})();<\/script>`;
+let fcData = null;
+const viewHtml = views.map(v => {
+  if (v.type === 'flowcharts') { fcData = rd(v.file); return `<section class="view docview" id="v-${v.id}">${suiteNav(v)}<div class="layout notoc"><main><h1>${esc(v.title)}</h1><div class="eci-fc" id="fc-root"></div></main></div></section>`; }
+  if (/\.html?$/i.test(v.file)) { const src = rd(v.file).replace(/<head([^>]*)>/i, m => m + EMBED); return `<section class="view" id="v-${v.id}"><iframe title="${esc(v.title)}" data-src="${Buffer.from(src, 'utf8').toString('base64')}"></iframe></section>`; }
+  const r = L.md2html(rd(v.file), ctxFor(v.file, ''));
+  const toc = r.toc.filter(t => t.n === 2 || (t.n === 3 && r.toc.filter(x => x.n === 2).length < 4));
+  return `<section class="view docview" id="v-${v.id}">${suiteNav(v)}<div class="layout${toc.length > 2 ? '' : ' notoc'}">${toc.length > 2 ? `<aside class="toc"><b>On this page</b>${toc.map(t => `<a href="#${t.id}" data-in="${v.id}">${esc(t.t.replace(/[*`]/g, ''))}</a>`).join('')}</aside>` : ''}<main>${r.html}</main></div></section>`;
+}).join('\n');
+
+const slides = M.slides && ex(M.slides) ? rd(M.slides) : '';
+const nSlides = (slides.match(/<section class="slide/g) || []).length;
+const fcJs = fcData ? T('flowcharts/eci-flowcharts.js') : '', fcCss = fcData ? T('flowcharts/eci-flowcharts.css') : '';
+const menu = views.length ? `<select id="views" aria-label="More views"><option value="">More views…</option>${views.map(v => `<option value="${v.id}">${esc(v.title)}</option>`).join('')}</select>` : '';
+
+const CSS = T('deck-style.css') + '\n' + T('doc-style.css') + '\n' + fcCss + '\n' + `
+.topbar{position:fixed;top:0;left:0;right:0;height:46px;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--hair);z-index:50;white-space:nowrap;overflow:hidden}
+.topbar img{height:24px;width:auto}.topbar .app{font-weight:650}.topbar .sp{flex:1}.topbar .meta2{font-size:12.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis}
+.topbar button,.topbar select{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--hair);border-radius:7px;padding:4px 10px;cursor:pointer}
+.topbar .on{border-color:var(--accent);color:var(--accent)}
+.lg-dk{display:none}[data-theme="dark"] .lg-lt{display:none}[data-theme="dark"] .lg-dk{display:inline}
+.view{position:fixed;top:46px;left:0;right:0;bottom:0;display:none}.view.on{display:block}
+.view.docview{overflow-y:auto}.view iframe{width:100%;height:100%;border:0;display:block}
+#v-slides .nav{position:absolute;bottom:10px;right:16px;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink-2)}
+#v-slides .nav button{font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--hair);border-radius:7px;padding:3px 12px;cursor:pointer}
+.docview .docpart{margin-bottom:40px}
+@media print{.topbar{display:none}.view{position:static;display:none}.view.on{display:block}.view.docview{overflow:visible}}
+` + (M.extra_css && ex(M.extra_css) ? rd(M.extra_css) : '');
+
+const JS = `(function(){
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const root=document.documentElement;
+root.dataset.theme=localStorage.getItem('eci-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+$('#theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';localStorage.setItem('eci-theme',root.dataset.theme)};
+const H0=location.hash;
+const slides=$$('#v-slides .slide');let cur=0;
+function fit(){const v=$('#v-slides');if(!v)return;root.style.setProperty('--scale',Math.min(v.clientWidth/1300,(v.clientHeight-40)/740))}
+function show(i){if(!slides.length)return;cur=Math.max(0,Math.min(slides.length-1,i));slides.forEach((s,k)=>s.classList.toggle('active',k===cur));const c=$('#count');if(c)c.textContent=(cur+1)+' / '+slides.length}
+let curView=null;
+function view(v){const el=$('#v-'+v);if(!el)return;curView=v;$$('.view').forEach(e=>e.classList.toggle('on',e===el));
+ $$('.topbar [data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));const m=$('#views');if(m){m.value=['slides','doc'].includes(v)?'':v;m.classList.toggle('on',!['slides','doc'].includes(v))}
+ const f=el.querySelector('iframe[data-src]');if(f&&!f.srcdoc){const b=atob(f.dataset.src);f.srcdoc=new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))}
+ if(v==='slides')fit();if(el.querySelector('#fc-root')&&!el.dataset.fc&&window.ECIFlowcharts){el.dataset.fc=1;ECIFlowcharts.mount($('#fc-root'),FC)}}
+function go(h){if(!h)return false;let m;
+ if((m=h.match(/^#s(\\d+)$/))){view('slides');show(+m[1]-1);return true}
+ if((m=h.match(/^#view=([\\w-]+)(?:&(.*))?$/))){view(m[1]);if(m[2]){const t=document.getElementById(m[2]);if(t)t.scrollIntoView()}return true}
+ if((m=h.match(/^#(doc-[\\w-]+)$/))){view('doc');const t=document.getElementById(m[1]);if(t)t.scrollIntoView();return true}
+ if((m=h.match(/^#flowchart-/))&&$('#fc-root')){view($('#fc-root').closest('.view').id.slice(2));return false}
+ const t=document.getElementById(h.slice(1));if(t){const v=t.closest('.view');if(v)view(v.id.slice(2));t.scrollIntoView();return true}return false}
+$$('.topbar [data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
+const menu=$('#views');if(menu)menu.onchange=e=>{if(e.target.value)view(e.target.value)};
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;const h=a.getAttribute('href');if(/^#(s\\d+|view=|doc-)/.test(h)||a.dataset.in){e.preventDefault();if(a.dataset.in){const t=document.getElementById(h.slice(1));if(t)t.scrollIntoView()}else go(h)}});
+addEventListener('message',e=>{const h=e.data&&e.data.eciOpen;if(typeof h!=='string')return;const [f,frag]=h.split('#');const t=TARGET[f.toLowerCase().split('/').pop()];if(t)go(t.startsWith('#view=')&&frag?t+'&'+frag:t)});
+addEventListener('hashchange',()=>go(location.hash));
+addEventListener('keydown',e=>{if(curView!=='slides'||/input|select|textarea/i.test(e.target.tagName))return;if(['ArrowRight','PageDown',' '].includes(e.key)){show(cur+1);e.preventDefault()}if(['ArrowLeft','PageUp'].includes(e.key)){show(cur-1);e.preventDefault()}if(e.key==='Home')show(0);if(e.key==='End')show(slides.length-1)});
+$$('#prev,#next').forEach(b=>b.onclick=()=>show(cur+(b.id==='next'?1:-1)));
+addEventListener('resize',fit);
+$$('.docview table.sortable').forEach(t=>{const w=t.closest('.tblwrap');if(t.tBodies[0]&&t.tBodies[0].rows.length>8){const f=document.createElement('input');f.className='tfilter';f.placeholder='Filter this table…';f.oninput=()=>{const q=f.value.toLowerCase();[...t.tBodies[0].rows].forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')};w.insertBefore(f,t)}
+ [...t.tHead.rows[0].cells].forEach((th,i)=>{let asc=true;th.title='Sort';th.onclick=()=>{const rows=[...t.tBodies[0].rows];const n=s=>parseFloat(String(s).replace(/[,%]/g,''));rows.sort((x,y)=>{const A=x.cells[i]?x.cells[i].textContent.trim():'',B=y.cells[i]?y.cells[i].textContent.trim():'';const r=!isNaN(n(A))&&!isNaN(n(B))?n(A)-n(B):A.localeCompare(B);return asc?r:-r});asc=!asc;rows.forEach(r=>t.tBodies[0].appendChild(r))}})});
+show(0);if(!go(H0))view(slides.length?'slides':'doc');
+})();`;
+
+const html = `<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(M.app_name || M.product)} · end-to-end analysis</title><style>${CSS}</style></head><body>
+<div class="topbar"><img class="lg-lt" src="${LOGO}" alt="ECI"><img class="lg-dk" src="${LOGO_DK || LOGO}" alt="ECI"><span class="app">${esc(M.app_name || M.product)}</span>
+${nSlides ? '<button data-view="slides">Slides</button>' : ''}<button data-view="doc">Document</button>${menu}<span class="sp"></span>
+<span class="meta2">${M.commit ? 'commit ' + esc(String(M.commit).slice(0, 8)) : ''}${M.analysed ? ' · ' + esc(M.analysed) : ''}</span><button id="theme">Light/Dark</button></div>
+${nSlides ? `<section class="view" id="v-slides"><div class="stage">${slides}</div><div class="nav"><button id="prev" aria-label="Previous slide">◀</button><span id="count"></span><button id="next" aria-label="Next slide">▶</button></div></section>` : ''}
+<section class="view docview" id="v-doc"><div class="layout"><aside class="toc"><b>Contents</b>${docToc}</aside><main>${docHtml || '<p>No documents yet.</p>'}</main></div></section>
+${viewHtml}
+<script>const TARGET=${JSON.stringify(target).replace(/</g, '\\u003c')};const FC=${fcData ? fcData.replace(/</g, '\\u003c') : 'null'};</script>
+${fcJs ? `<script>${fcJs.replace(/<\/script/gi, '<\\/script')}</script>` : ''}
+<script>${JS}</script>
+${M.extra_js && ex(M.extra_js) ? `<script>${rd(M.extra_js)}</script>` : ''}
+</body></html>`;
+fs.writeFileSync(out, html);
+console.log(`master written: ${path.relative(process.cwd(), out) || out} — ${nSlides} slides, ${docs.length} documents, ${views.length} views, ${(html.length / 1048576).toFixed(1)} MB`);
+for (const w of warnings) console.log('warning: ' + w);

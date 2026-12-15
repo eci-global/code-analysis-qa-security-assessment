@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.15.0
+- Built-in tools (bin/, on the command path while the plugin is enabled; Node.js 18+), used by the procedures instead of scripts Claude writes each time:
+  - eci-build-master: the one master HTML from analysis/master.json (views menu, #view= and #doc- deep links, doc-style, theme sync, table sorting, embedded legacy pages without a second top bar).
+  - eci-render-check: shared rule 15 as code, in headless Edge or Chrome; screenshots and render-check.json under analysis/coverage/render/.
+  - eci-secret-scan: secret, key, token and connection-string shapes (block) and emails, phone numbers, IP addresses (review); masked output only.
+  - eci-security-score: the Stage S score method (areas, weights, caps, grades, wave projections).
+  - eci-check-outputs: HTML count for the output format, git exclusion, secret shapes, state.json, finding evidence, runbook statuses.
+- New hooks: a secret guard (PreToolUse on Write and Edit) that blocks secret-shaped values written into analysis/ while an assessment runs; a SessionStart hook that shows where the assessment stands and, after a compaction, tells Claude to re-read state.json, inputs.yaml and the shared rules.
+- New shared rule 17 (plugin tools). Procedures for every stage now call the tools in their build and final-check steps; Stage S writes its finding register as security/data/findings.json.
+- Evals (evals/, six cases with scaffolds: start, status, runbook, security score, output checks, secret guard), a no-model smoke test (tests/tools-smoke.sh) and a GitHub workflow (plugin-eval) that runs them.
+
 ## 0.14.0
 - Usage dashboard: a shared page (claude.ai artifact) showing runs and people per week, teams, products, how far runs go (stage by stage), completion rate, median minutes per stage, commands, output formats, runbook audiences, plugin versions, languages, and recent runs.
 - Each run keeps one record there (new shared rule 16): who ran it, team, product, command, stages with status and duration, output format, runbook audience, plugin version, model, stack, repository size and counts. Never findings, code, paths, URLs, host names or secrets.

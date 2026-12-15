@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+// eci-check-outputs [work_dir]
+// The checks every stage ends with, as code: number of HTML files for the chosen output format,
+// outputs kept out of git, no secret shapes, valid state.json, findings with path:line, runbook steps
+// with a source and a valid status. Prints PASS/FAIL per check; exit 1 if any FAIL.
+'use strict';
+const fs = require('fs'), path = require('path'), cp = require('child_process');
+const L = require(path.join(__dirname, '..', 'tools', 'lib.js'));
+const a = L.args(process.argv.slice(2));
+let W = a._[0] ? path.resolve(a._[0]) : L.findWorkDir();
+// Accept the work folder or its analysis/ folder.
+if (W && path.basename(W).toLowerCase() === 'analysis' && !fs.existsSync(path.join(W, 'analysis'))) W = path.dirname(W);
+if (!W) { console.error('No assessment folder found (analysis/inputs.yaml or analysis/state.json).'); process.exit(2); }
+const A = path.join(W, 'analysis'); const inp = L.readInputs(W);
+const fmt = ((inp.common || {}).output_format || 'both').toLowerCase();
+const res = []; const ok = (name, pass, detail) => res.push({ name, pass, detail });
+
+const files = L.walk(A);
+const html = files.filter(f => /\.html?$/i.test(f) && !/[\\/](coverage[\\/]render|node_modules)[\\/]/.test(f));
+if (fmt === 'md') ok('No HTML in markdown-only mode', html.length === 0, `${html.length} .html file(s)`);
+else ok('Exactly one HTML file, the master', html.length === 1 && /-End-to-End-Analysis\.html$/.test(html[0] || ''), html.map(f => path.relative(W, f)).join(', ') || 'none');
+if (fmt === 'html') { const out = files.filter(f => /\.md$/i.test(f) && !/[\\/]source[\\/]/.test(f) && !/[\\/]analysis[\\/]README\.md$/i.test(f)); ok('Markdown sources kept under analysis/source/', out.length === 0, out.slice(0, 10).map(f => path.relative(W, f)).join(', ')); }
+if (fmt === 'md') ok('Briefing in markdown', files.some(f => /-Briefing\.md$/i.test(f)), '');
+
+try {
+  const top = cp.execFileSync('git', ['-C', W, 'rev-parse', '--show-toplevel'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  let ignored = true; try { cp.execFileSync('git', ['-C', W, 'check-ignore', '-q', A], { stdio: 'ignore' }); } catch { ignored = false; }
+  ok('Outputs kept out of git', ignored, ignored ? 'analysis/ is ignored or excluded' : `analysis/ is inside the git checkout ${top} and not excluded (add it to .git/info/exclude)`);
+} catch { ok('Outputs kept out of git', true, 'work folder is not inside a git checkout'); }
+
+const hits = L.scanPaths([A]); const blocks = hits.filter(h => h.level === 'block');
+ok('No secret-shaped values', blocks.length === 0, blocks.slice(0, 10).map(h => `${path.relative(W, h.file)}:${h.line} ${h.type}`).join('; ') || `${hits.length - blocks.length} personal-data/address value(s) to review with eci-secret-scan`);
+
+const sj = path.join(A, 'state.json');
+if (fs.existsSync(sj)) { let p = true; try { JSON.parse(fs.readFileSync(sj, 'utf8')); } catch { p = false; } ok('state.json is valid JSON', p, ''); }
+
+const fj = ['security/data/findings.json'].map(f => path.join(A, f)).find(f => fs.existsSync(f));
+if (fj) {
+  let F = JSON.parse(fs.readFileSync(fj, 'utf8')); F = Array.isArray(F) ? F : (F.findings || []);
+  const bad = F.filter(f => !f.id || !f.severity || !/[A-Za-z0-9_.\/-]+\.[A-Za-z0-9]{1,8}:\d+/.test(JSON.stringify(f)));
+  ok('Every finding has an id, a severity and a path:line', bad.length === 0, bad.length ? 'missing in ' + bad.slice(0, 10).map(f => f.id || '?').join(', ') : `${F.length} findings`);
+}
+
+const rb = path.join(A, fmt === 'html' ? 'source/runbook/steps.csv' : 'runbook/steps.csv');
+const rbAlt = path.join(A, 'runbook/steps.csv');
+const rbf = fs.existsSync(rb) ? rb : fs.existsSync(rbAlt) ? rbAlt : null;
+if (rbf) {
+  const rows = fs.readFileSync(rbf, 'utf8').trim().split(/\r?\n/); const head = rows.shift().split(',').map(s => s.trim().toLowerCase());
+  const ci = n => head.indexOf(n); const parse = r => r.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map(c => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"'));
+  const STAT = /^(from code|verified|fixed|failed|needs site access)/i; const bad = [];
+  rows.forEach((r, k) => { const c = parse(r); const st = c[ci('status')] || '', src = c[ci('source')] || '';
+    if (!STAT.test(st) || !src.trim() || (/^verified/i.test(st) && !(c[ci('verified_on')] || '').trim())) bad.push(c[0] || 'row ' + (k + 2)); });
+  ok('Runbook steps have a source and a valid status', bad.length === 0, bad.length ? bad.slice(0, 10).join(', ') : `${rows.length} steps`);
+}
+
+let fail = 0;
+for (const r of res) { if (!r.pass) fail++; console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? '  — ' + r.detail : ''}`); }
+console.log(fail ? `${fail} check(s) failed.` : 'All checks passed.');
+process.exit(fail ? 1 : 0);

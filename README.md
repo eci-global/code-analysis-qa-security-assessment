@@ -146,6 +146,22 @@ Close the app any time and type `/analyze-app:start` in the same folder to carry
 | `/analyze-app:score` | 📈 Run only Stage C (scorecard, KPIs, governance) |
 | `/analyze-app:runbook` | 📘 Write or refresh the development and operations runbooks |
 
+## Built-in tools and checks
+
+Some jobs are the same for every product, so the plugin ships them as tools instead of asking Claude to write them each time. They are on the command path while the plugin is enabled and need Node.js 18 or later.
+
+| Tool | What it does |
+|---|---|
+| `eci-build-master` | Builds the one master HTML from `analysis/master.json`: slides, reading views, the views menu, deep links, light and dark. |
+| `eci-render-check` | Opens every view in headless Edge or Chrome, light and dark, at two widths; checks each scrolls to its end, the first table row is visible, there is one top bar and links work; saves screenshots. |
+| `eci-secret-scan` | Finds key, token, password and connection-string shapes (and emails, phone numbers, IP addresses to review) in the outputs. Prints the place and type only, never the value. |
+| `eci-security-score` | Computes the security score and grade with the fixed method, so products scored by different teams compare. |
+| `eci-check-outputs` | Final checks before sharing: right number of HTML files for the chosen format, outputs kept out of git, no secret shapes, every finding has a file and line, every runbook step has a status. |
+
+Two hooks back them up: a **secret guard** blocks any write into `analysis/` that contains a secret shape while an assessment runs, and at **session start** (including after a long conversation is compacted) Claude is told which stage is next and to re-read the inputs and rules.
+
+**For maintainers:** `bash plugins/analyze-app/tests/tools-smoke.sh` tests the tools and hooks in seconds, with no model calls. `claude plugin eval .` (from `plugins/analyze-app`, with `--scaffold`) runs the eval cases in `evals/`: the right skill starts, the tools are used, a planted key never reaches a report. The GitHub workflow `plugin-eval` runs the smoke test on every change and the evals on pull requests when an API key is configured.
+
 ## Where it works
 
 This is a **Claude Code** plugin. What matters is that Claude Code is running it, not which editor you're in or which model is selected.
@@ -165,7 +181,7 @@ This is a **Claude Code** plugin. What matters is that Claude Code is running it
 - **ECI connectors** (Lore, Atlassian, Microsoft 365, BuildBetter): in the desktop app they come from your claude.ai organisation; in the CLI or an editor, check with `/mcp` that they're connected. If one is missing, the plugin records it as a gap and carries on.
 - **How the interview looks:** dialogs in the desktop app and editor extensions, a selection prompt in the CLI. Same questions either way.
 
-To confirm a new setup, run `/reload-plugins` after installing: it should report `1 plugin · 9 skills · 1 hook` (plus anything else you have installed).
+To confirm a new setup, run `/reload-plugins` after installing: it should report analyze-app with 9 skills and its hooks (plus anything else you have installed).
 
 ## Usage dashboard
 
@@ -181,7 +197,7 @@ How many people and teams use analyze-app, on which products, and how far their 
 | | |
 |:-:|---|
 | 🏠 | **Stays local.** Reports go to the work folder you choose. While an assessment runs there, a safety hook blocks `git commit`/`push`, pull requests, publishing, and writes to Jira, Confluence, Teams, Outlook and similar tools. |
-| 🔒 | **No secrets in reports.** Passwords, keys and tokens are recorded by location only, never by value. It never asks for your passwords. |
+| 🔒 | **No secrets in reports.** Passwords, keys and tokens are recorded by location only, never by value; a hook blocks any report write that contains one. It never asks for your passwords. |
 | ✋ | **Asks before** installing anything (Stage T shows one install list for approval), signing in, or contacting anything outside your machine. Stage T runs the app on localhost with mocks for payments, email and partners. |
 | 👀 | **Read-only with ECI tools.** It reads Lore, Jira, Confluence, GitHub and the others; it never writes to them. |
 | 📏 | **Honest numbers.** Every claim has a file and line or a reproducible count; modernization numbers are labelled measured, derived, assumed or judged, with ranges. A reading-coverage report shows, per module, how much code scripts measured and how much Claude actually read, with a confidence level and every output that is only inferred. |

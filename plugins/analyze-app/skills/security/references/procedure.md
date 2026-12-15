@@ -214,8 +214,15 @@ J) <PRODUCT_NAME>-Shared-Security-Component.md: group every finding about keys, 
    finding.
 K) <PRODUCT_NAME>-Security-Score.md plus data/score.json, also a "Security score" view: one
    overall score for the committed code, with a fixed method so products scored by different
-   teams compare. Write it as a re-runnable script (tools/security-score.*) that reads the
-   findings and the sizing.
+   teams compare. Compute it with the plugin's scorer, not a script of your own:
+   `eci-security-score --findings analysis/security/data/findings.json --out analysis/security/data/score.json
+   --md analysis/security/<PRODUCT_NAME>-Security-Score.md` (add `--areas` or `--waves` files only to change the
+   defaults below, with the reason written in the score document). Each finding carries `area`
+   (AUTH, AUTHZ, SECRETS, DATA, TRANSPORT, INPUT, DEPS, CONFIG, PIPELINE, LOGGING), `severity`
+   (Critical, High, Medium, Low), `verified` (Confirmed, Likely, Needs check) and `wave`
+   (quick-win, Now, Then, Later).
+   Write the register as analysis/security/data/findings.json first: one object per finding with
+   id, title, severity, verified, area, wave and path:line (eci-check-outputs checks it).
    - Areas and default weights (adjust only with a stated reason; weights add to 100): Login and
      sessions 15; Access control and tenant/customer separation 15; Secrets and key management
      15; Protection of stored data 12; Traffic encryption and cookies 10; Input handling and
@@ -254,8 +261,9 @@ For each Critical finding write a section in <PRODUCT_NAME>-Finding-Deep-Dives.m
 
 ## Step 6. Add security to the master HTML
 If OUTPUT_FORMAT is md, skip this step (shared rule 10): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
-Update analysis/tools/build-end-to-end.* so the master <PRODUCT_NAME>-End-to-End-Analysis.html
-fills the security placeholders from Prompt 1, and rebuild. Slides (titles state the point):
+Add the security documents and views to analysis/master.json so the master
+<PRODUCT_NAME>-End-to-End-Analysis.html fills the security placeholders from Prompt 1, and re-run
+eci-build-master. Slides (titles state the point):
   N findings, and how many are critical or high; the ten biggest security risks, worst first;
   the risk register scored by likelihood and impact (heat map); single points of failure (one
   breach reaches all behind it); why these risks exist; every finding traces back to a broken
@@ -277,15 +285,17 @@ page" contents list, and links between them that open the other view inside the 
 ## Step 7. Check before you finish
 - Every Critical/High finding read in code and marked Confirmed, or explicitly not, with why.
 - Re-run every count quoted; counts in the master, the assessment and the briefing agree.
-- Search every output (md, tsv, csv, json, xlsx, html, script output) for secret values,
-  personal data, internal hostnames or IPs; mask anything found. Grep that no K-label value
+- Run `eci-secret-scan analysis` over every output (md, tsv, csv, json, html, script output;
+  export xlsx to csv first) and mask every BLOCK hit; review each WARN; look for internal host
+  names by hand. Grep that no K-label value
   appears anywhere.
 - Open every HTML file and look at every slide and view: logo and APP_NAME present, no
   overflow, broken links or console errors; line links open the right file and line.
-- Run the render check (shared rule 15) on every security view, light and dark: each scrolls
+- Run `eci-render-check analysis/<PRODUCT_NAME>-End-to-End-Analysis.html` (shared rule 15) and look
+  at every security view's screenshots, light and dark: each scrolls
   to its end, the first row of every table (for example the Critical row) is visible, one top
   bar only, the navigation fits, every link between security views opens its view.
-- Re-run tools/security-score.* and confirm the score and grade quoted in the slides, the
+- Re-run eci-security-score and confirm the score and grade quoted in the slides, the
   assessment summary and the score view agree.
 - Confirm all outputs are git-ignored and nothing was committed, pushed, posted or published,
   and nothing was written to Jira, Confluence, GitHub, Azure DevOps or any ECI tool.

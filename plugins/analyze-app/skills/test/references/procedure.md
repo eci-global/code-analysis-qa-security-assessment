@@ -186,7 +186,7 @@ and add the steps the run needed that the draft missed.
 
 ## Step 7. Add to the master HTML
 If OUTPUT_FORMAT is md, skip this step (shared rule 10): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
-Extend analysis/tools/build-end-to-end.* and rebuild the one master HTML: slides for "the
+Add this stage's documents and views to analysis/master.json and re-run eci-build-master: slides for "the
 application builds and runs (or doesn't)", test coverage, results by module, the most important
 defects, security findings confirmed at run time, performance and accessibility, a screen
 gallery slide per module family, and the highlights video; Document-view Part for the test
@@ -194,8 +194,8 @@ report; the "Test report" view. Link each flowchart in the visual guide
 to its tests and results.
 
 ## Step 8. Check before you finish
-- Run the render check (shared rule 15) on the views this stage added, light and dark; look at
-  the screenshots.
+- Run `eci-render-check analysis/<PRODUCT_NAME>-End-to-End-Analysis.html` (shared rule 15)
+  and look at the screenshots in analysis/coverage/render/; fix every FAIL and re-run.
 - Every test result has a screenshot; every failure has reproduction steps and a video
   timestamp; the full-cycle video plays from start to end and matches the run order.
 - No real credentials, customer data, card numbers or secrets appear in screenshots, videos,
