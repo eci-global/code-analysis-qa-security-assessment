@@ -2,6 +2,8 @@
 
 Fourteen categories, from software fundamentals to enterprise architecture. Each row gives example questions at one depth level, the method (cheapest reliable first), the evidence to cite, and what to reuse. "Reuse" names an earlier assessment output to read first, or the procedure step to run on the scope asked about when going deeper. Procedures: A = `skills/analysis/references/procedure.md`, S = security, T = test, M = modernize, C = score, R = runbook.
 
+A plain-language list of example questions for users is in `docs/questions-you-can-ask.md` at the repository root; keep the two in step when adding a category.
+
 Levels: **L1** fact (seconds to 2 min) · **L2** explain or trace (2 to 10 min) · **L3** assess one area (10 to 40 min) · **L4** cross-cutting or enterprise (30 min or more; confirm first).
 
 General methods that apply everywhere:
