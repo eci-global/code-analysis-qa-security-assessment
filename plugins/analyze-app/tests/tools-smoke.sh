@@ -75,7 +75,7 @@ rm -rf "$D2/.eci-assessment"
 
 node "$P/tests/check-agents.js" >/dev/null; check "agents/ files are valid and match the parallel plan" "$?" "0"
 
-check "question catalog has 14 categories" "$(grep -c '^## [0-9]' "$P/skills/ask/references/question-catalog.md")" "14"
+check "question catalog has 15 categories" "$(grep -c '^## [0-9]' "$P/skills/ask/references/question-catalog.md")" "15"
 check "sample repo line 5 is the concatenated query (ask evals rely on it)" "$(sed -n 5p "$T/start-triggers/src/routes/orders.js" | grep -c 'Id = " +')" "1"
 
 rm -rf "$T"; echo; [ $fails -eq 0 ] && echo "All smoke checks passed." || echo "$fails smoke check(s) failed."; exit $([ $fails -eq 0 ] && echo 0 || echo 1)

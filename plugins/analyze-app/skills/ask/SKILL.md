@@ -19,7 +19,7 @@ Follow the shared rules (`${CLAUDE_PLUGIN_ROOT}/references/shared-rules.md`), es
    - The repository is the current folder, the folder or repo the user names, or the clean copy recorded in `analysis/state.json` (look in the current folder and its parents).
    - If an assessment exists, read `analysis/state.json` and `analysis/inputs.yaml`, and use its outputs before reading code again: catalogs, `security/data/findings.json`, `flowcharts/flowcharts.json`, `coverage/reading-log.csv`, the database, UI, integrations, delivery and quality folders, and the scorecard.
    - Compare the commit those outputs were made from with the code's current commit (`git rev-parse HEAD`). If the code has moved on, say so and check the parts the answer relies on against the current code.
-2. **Classify the question** with [references/question-catalog.md](references/question-catalog.md): its category (1 to 14) and its depth level.
+2. **Classify the question** with [references/question-catalog.md](references/question-catalog.md): its category (1 to 15) and its depth level.
    - **L1 Fact**: one fact, count or location.
    - **L2 Explain / trace**: how something works, end to end.
    - **L3 Assess one area**: a judgement on one area, feature or module.

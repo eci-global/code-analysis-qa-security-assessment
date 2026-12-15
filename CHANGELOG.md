@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.1
+- Questions you can ask: a 15th area, "Suggestions and Jira drafts" (15 example questions, 170 in all), and a matching category 15 in the question catalog.
+- Usage records carry `counts.suggestions` as {open, now, next, later, quick_wins}; the usage dashboard adds a command filter, updates by size and what they found (delta), open suggestions by priority and by product, and a suggestions column in recent runs.
+
 ## 0.19.0
 - analyze-app is advisory only (new shared rule 21): it reads, measures and runs the product locally to observe it, and suggests. It never changes the product's code, tests, schema, data, configuration, pipelines, infrastructure, hosting or documents, never commits and never creates tickets. Asked to fix something, it gives the suggestion and a draft Jira ticket instead.
 - Suggestions register (references/suggestions.md): one ranked list per assessment in analysis/suggestions/, across 20 areas (code, design, architecture, database, UI/UX, accessibility, security, testing, performance, build and release, infrastructure, hosting and cloud, operations, integrations, data and privacy, dependencies, documentation, delivery process and Jira, AI, cost), each with problem, evidence, suggested change, options, benefit, impact, effort, risk of change, confidence, owner, acceptance checks and a draft Jira ticket; areas with nothing to suggest say what was checked.

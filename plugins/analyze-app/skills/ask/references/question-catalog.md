@@ -145,5 +145,15 @@ General methods that apply everywhere:
 - Changing code: give the plan or a sketch in the answer; the user decides whether to make the change.
 - Anything that leaves the machine (posting to Jira, Confluence, Teams): shared rule 2.
 
+## 15. Suggestions and Jira drafts
+| Level | Example questions | Method and evidence | Reuse |
+|---|---|---|---|
+| L1 | How many suggestions are open? What are the quick wins? | Read `analysis/suggestions/suggestions.json` or the report; counts by priority | `eci-suggestions` |
+| L1 | Is there already a Jira ticket for X? | Jira search, read-only, in JIRA_PROJECTS by file, table, screen or finding | suggestion `existing_ticket` |
+| L2 | Why is SG-… ranked Now? What is its evidence? | The suggestion's fields, `depends_on`, related findings; re-read the cited lines | — |
+| L3 | What should we improve in area X / module M? | The area checklist in `references/suggestions.md` section 2, scoped; read the code behind each; return suggestions with every field | `/analyze-app:suggest <area or module>`; matching procedure step |
+| L3 | Write the Jira tickets for these suggestions | Draft tickets (files only) via the register and `eci-suggestions`; never create them | `jira-import.csv`, `jira-drafts.md` |
+| L4 | What should we do in the next 90 days? Turn it all into a backlog | The whole register by wave, dependencies and epics; offer `/analyze-app:suggest` | Stage outputs, register |
+
 ## Requests to change the product
 analyze-app never changes the product (shared rule 21). "Fix this", "refactor that", "upgrade the framework", "create the Jira tickets": answer with suggestions (`references/suggestions.md`: problem, evidence, suggested change with an illustration labelled "Suggested change (not applied)", effort, risk, acceptance checks, draft Jira ticket), and offer `/analyze-app:suggest` for the full register and Jira drafts.

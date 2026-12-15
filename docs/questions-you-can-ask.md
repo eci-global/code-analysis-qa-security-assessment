@@ -8,12 +8,12 @@ Open a folder with the code in Claude Code and type `/analyze-app:ask` followed 
 |---|---|---|
 | **L1 Fact** | One fact, count or location, with the file and line | seconds to 2 min |
 | **L2 Explain** | How something works end to end, often with a small diagram | 2 to 10 min |
-| **L3 Assess** | A judgement on one area, feature or module, with evidence and fixes | 10 to 40 min |
+| **L3 Assess** | A judgement on one area, feature or module, with evidence and suggested changes | 10 to 40 min |
 | **L4 Enterprise** | A view across the whole system or its future, with options and ranges | 30 min or more; it asks before starting |
 
 Every answer ends with how sure it is, what it did not read, and the next step if you want to go deeper (often a full stage such as security or modernization). If an assessment has already run in the folder, answers use its results first.
 
-What it will not do for a question: change code, run or install the application (that is the testing stage, with your approval), or send anything outside your machine.
+What it will not do for a question: change code (it suggests changes instead; see area 15), run or install the application (that is the testing stage, with your approval), or send anything outside your machine.
 
 The method behind each kind of question is in the [question catalog](../plugins/analyze-app/skills/ask/references/question-catalog.md).
 
@@ -244,6 +244,24 @@ The method behind each kind of question is in the [question catalog](../plugins/
 | L3 | Which parts change most and break most? |
 | L3 | What do the open Jira bugs say about the weak spots? |
 
-## Suggestions instead of changes
+## 15. Suggestions and Jira drafts
 
-analyze-app never changes the product. Ask "what should we improve in the database?", "give me Jira tickets for the UI problems" or "fix the SQL injection" and you get evidence-based suggestions with effort, priority and draft Jira tickets for the team to create (`/analyze-app:suggest`, optionally with an area or module).
+analyze-app never changes the product. Questions like these get evidence-based suggestions with effort, priority and draft Jira tickets for the team to create; `/analyze-app:suggest` builds the whole list, optionally for one area or module.
+
+| Depth | Question |
+|---|---|
+| L1 | How many suggestions are open, and how many are Now, Next and Later? |
+| L1 | What are the quick wins? |
+| L1 | Is there already a Jira ticket for this problem? |
+| L2 | Why is this suggestion ranked Now? What does it depend on? |
+| L2 | What is the evidence behind this suggestion? |
+| L2 | Which suggestions did the last update mark as done? |
+| L3 | What should we improve in the database? |
+| L3 | What would you change in the UI and user experience of the order screens? |
+| L3 | What should we change in our build and release pipeline? |
+| L3 | Give me the suggestions for the Billing module. |
+| L3 | Write the Jira tickets for the security suggestions. |
+| L3 | Fix the SQL injection in the orders route. (you get the suggestion and a ticket; the code is not changed) |
+| L4 | What should we do in the next 90 days, in order? |
+| L4 | Where should we host it, and what would moving cost? |
+| L4 | Turn the whole assessment into a prioritised backlog with epics. |
