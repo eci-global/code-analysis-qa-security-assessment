@@ -1,11 +1,11 @@
 <p align="left">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="plugins/analyze-app/assets/eci-logo-dark.png">
-    <img src="plugins/analyze-app/assets/eci-logo.png" alt="ECI" width="120">
+    <source media="(prefers-color-scheme: dark)" srcset="plugins/eci-analyze-app/assets/eci-logo-dark.png">
+    <img src="plugins/eci-analyze-app/assets/eci-logo.png" alt="ECI" width="120">
   </picture>
 </p>
 
-# analyze-app: ECI application assessment for Claude Code
+# eci-analyze-app: ECI application assessment for Claude Code
 
 <p align="center"><img src="docs/images/hero.svg" alt="Understand any application in one run: five stages, A Analysis, S Security, T Testing, M Modernization, C Scorecard" width="100%"></p>
 
@@ -20,17 +20,17 @@
 </p>
 
 > [!TIP]
-> 🌐 **Prefer a web page?** The [analyze-app overview page](https://claude.ai/artifact/SDAHZVfKhcog6uFqUR4vcx) (a Claude artifact; ECI sign-in) shows all of this on one page, with a working flowchart viewer you can try.
+> 🌐 **Prefer a web page?** The [eci-analyze-app overview page](https://claude.ai/artifact/SDAHZVfKhcog6uFqUR4vcx) (a Claude artifact; ECI sign-in) shows all of this on one page, with a working flowchart viewer you can try.
 
 ## Why it's needed
 
-<img src="docs/images/why.svg" alt="Why this is needed: today versus with analyze-app" width="100%">
+<img src="docs/images/why.svg" alt="Why this is needed: today versus with eci-analyze-app" width="100%">
 
 > [!NOTE]
 > Works for **any language and stack**. Uses ECI tools when you have them connected: **Lore, Jira and Confluence, GitHub Enterprise, Azure DevOps, BuildBetter, Microsoft 365**.
 
 > [!IMPORTANT]
-> **analyze-app suggests; it never changes your product.** It reads, measures and runs the application locally to observe it, then gives evidence-based **suggestions** on code, design, architecture, database, UI/UX, accessibility, security, testing, performance, build and release, infrastructure, hosting and cloud, operations, integrations, data and privacy, dependencies, documentation, delivery process and Jira, AI and cost. Each suggestion has its evidence, effort, risk, priority and a **draft Jira ticket** that your team reviews and creates. It never edits code, schema, configuration or pipelines, never commits, and never creates tickets.
+> **eci-analyze-app suggests; it never changes your product.** It reads, measures and runs the application locally to observe it, then gives evidence-based **suggestions** on code, design, architecture, database, UI/UX, accessibility, security, testing, performance, build and release, infrastructure, hosting and cloud, operations, integrations, data and privacy, dependencies, documentation, delivery process and Jira, AI and cost. Each suggestion has its evidence, effort, risk, priority and a **draft Jira ticket** that your team reviews and creates. It never edits code, schema, configuration or pipelines, never commits, and never creates tickets.
 
 ## What it does
 
@@ -107,7 +107,7 @@ Type these in the Code tab's message box (or the CLI). **All three steps are nee
 **2️⃣ Install the plugin**
 
 ```
-/plugin install analyze-app@eci-code-assessment
+/plugin install eci-analyze-app@eci-code-assessment
 ```
 
 **3️⃣ Load it**
@@ -117,27 +117,29 @@ Type these in the Code tab's message box (or the CLI). **All three steps are nee
 ```
 
 > [!TIP]
-> ✅ You should see **`1 plugin · 13 skills · 6 agents`** and the plugin's hooks (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **analyze-app**.
+> ✅ You should see **`1 plugin · 13 skills · 6 agents`** and the plugin's hooks (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **eci-analyze-app**.
 >
 > 🔄 **Update later:** `/plugin marketplace update eci-code-assessment`, then `/reload-plugins`.
+>
+> ⚠️ **Had the old `analyze-app` installed (0.21.x or earlier)?** It was renamed to `eci-analyze-app` in 0.22.0. Run `/plugin uninstall analyze-app@eci-code-assessment` and `/plugin marketplace update eci-code-assessment`, then steps 2 and 3 above. Existing work folders keep working.
 
-The official ECI logo ships with the plugin (`plugins/analyze-app/assets/`), so every report is branded without you supplying anything.
+The official ECI logo ships with the plugin (`plugins/eci-analyze-app/assets/`), so every report is branded without you supplying anything.
 
 ## Use it
 
 | | Step |
 |:-:|---|
 | 📁 | Open a folder in Claude Code: an empty folder for the assessment, or your checkout of the repository |
-| ⌨️ | Type **`/analyze-app:start`** (optionally followed by the repo URL) |
+| ⌨️ | Type **`/eci-analyze-app:start`** (optionally followed by the repo URL) |
 | 💬 | Answer the questions: clickable options, about 2 minutes, including the report format (markdown, HTML or both) |
 | ✅ | After each stage, read the summary and click **Continue**, **Stop here** or **Re-run** |
 | 📊 | Open the reports it gives you at the end: the master HTML, the markdown files, or both |
 
-Close the app any time and type `/analyze-app:start` in the same folder to carry on where you stopped.
+Close the app any time and type `/eci-analyze-app:start` in the same folder to carry on where you stopped.
 
 ## Ask a question
 
-Not every question needs a full assessment. Type **`/analyze-app:ask`** followed by your question, or just ask in plain words, in a folder with the code. It answers at the depth the question needs, shows its evidence (file and line, or a count and the command that produced it), says how sure it is, and offers the next level instead of running a whole stage. If an assessment already exists in the folder, it uses those results first.
+Not every question needs a full assessment. Type **`/eci-analyze-app:ask`** followed by your question, or just ask in plain words, in a folder with the code. It answers at the depth the question needs, shows its evidence (file and line, or a count and the command that produced it), says how sure it is, and offers the next level instead of running a whole stage. If an assessment already exists in the folder, it uses those results first.
 
 | Depth | Example questions | Typical time |
 |---|---|---|
@@ -146,11 +148,11 @@ Not every question needs a full assessment. Type **`/analyze-app:ask`** followed
 | **L3 Assess one area** | Is this app open to SQL injection? What is wrong with the database design? Which critical paths have no tests? What breaks if the payment gateway is down? | 10 to 40 min |
 | **L4 Enterprise** | How cloud-ready is it? Could it be multi-tenant? Where are the seams for services? Build, buy or modernize? | 30 min or more; it asks before starting |
 
-It covers 15 areas, from fundamentals to enterprise architecture and suggestions: orientation, code navigation, code quality, data and database, UI, APIs and integrations, security, testing, build and operations, performance, change impact and estimation, architecture, enterprise architecture, delivery and people, and suggestions and Jira drafts. **See [Questions you can ask](docs/questions-you-can-ask.md)** for 174 example questions by area and depth. How each kind is answered is in the [question catalog](plugins/analyze-app/skills/ask/references/question-catalog.md). Answers to L3 and L4 questions are kept in `analysis/answers/`; it never changes code, runs the application or sends anything anywhere.
+It covers 15 areas, from fundamentals to enterprise architecture and suggestions: orientation, code navigation, code quality, data and database, UI, APIs and integrations, security, testing, build and operations, performance, change impact and estimation, architecture, enterprise architecture, delivery and people, and suggestions and Jira drafts. **See [Questions you can ask](docs/questions-you-can-ask.md)** for 174 example questions by area and depth. How each kind is answered is in the [question catalog](plugins/eci-analyze-app/skills/ask/references/question-catalog.md). Answers to L3 and L4 questions are kept in `analysis/answers/`; it never changes code, runs the application or sends anything anywhere.
 
 ## Suggestions and Jira drafts
 
-Everything the assessment finds ends up as one ranked list of suggestions in `analysis/suggestions/`. Every stage adds to it, and **`/analyze-app:suggest`** builds or refreshes it at any time, for every area or just one (`/analyze-app:suggest db`, `/analyze-app:suggest ui`, `/analyze-app:suggest hosting`, `/analyze-app:suggest Billing`).
+Everything the assessment finds ends up as one ranked list of suggestions in `analysis/suggestions/`. Every stage adds to it, and **`/eci-analyze-app:suggest`** builds or refreshes it at any time, for every area or just one (`/eci-analyze-app:suggest db`, `/eci-analyze-app:suggest ui`, `/eci-analyze-app:suggest hosting`, `/eci-analyze-app:suggest Billing`).
 
 | Each suggestion has | |
 |---|---|
@@ -158,14 +160,14 @@ Everything the assessment finds ends up as one ranked list of suggestions in `an
 | **Suggested change** | What to change and how, the options and why the recommended one wins; a short sketch labelled "Suggested change (not applied)" where it helps |
 | **Benefit, impact, effort, risk** | Impact High/Medium/Low, effort S/M/L/XL with a day range, the risk of making the change, and how confident the assessment is |
 | **Priority** | Now, Next or Later, from impact and effort; Critical security findings first; prerequisites (such as tests) pulled forward; quick wins flagged |
-| **Done when** | Acceptance checks, and how a later `/analyze-app:delta` can see it was done |
+| **Done when** | Acceptance checks, and how a later `/eci-analyze-app:delta` can see it was done |
 | **Draft Jira ticket** | Type, summary, description, acceptance criteria, priority, labels and epic; if an open ticket already covers it, that ticket is named instead |
 
-Outputs: `<Product>-Suggestions.md` (also a Suggestions view in the master HTML), `suggestions.csv`, `jira-import.csv` for Jira's CSV importer and `jira-drafts.md` to paste. **You** decide what to accept and create the tickets; the plugin only reads Jira. Ask it to fix something and it answers with the suggestion and the ticket instead. How suggestions are written, the 20 areas and what is checked in each: [references/suggestions.md](plugins/analyze-app/references/suggestions.md).
+Outputs: `<Product>-Suggestions.md` (also a Suggestions view in the master HTML), `suggestions.csv`, `jira-import.csv` for Jira's CSV importer and `jira-drafts.md` to paste. **You** decide what to accept and create the tickets; the plugin only reads Jira. Ask it to fix something and it answers with the suggestion and the ticket instead. How suggestions are written, the 20 areas and what is checked in each: [references/suggestions.md](plugins/eci-analyze-app/references/suggestions.md).
 
 ## Work with Jira (read-only)
 
-**`/analyze-app:jira`** does anything with a product's Jira, always **read-only** through the Atlassian connector: it never creates, edits, comments on or transitions a ticket, and never copies ticket text into its files. Give a mode, or just ask in plain words:
+**`/eci-analyze-app:jira`** does anything with a product's Jira, always **read-only** through the Atlassian connector: it never creates, edits, comments on or transitions a ticket, and never copies ticket text into its files. Give a mode, or just ask in plain words:
 
 | Mode | Ask, for example | You get |
 |---|---|---|
@@ -179,11 +181,11 @@ Outputs: `<Product>-Suggestions.md` (also a Suggestions view in the master HTML)
 | `link` | "Which findings already have tickets?" | Suggestions and findings matched to open tickets |
 | `check` | "Is our Jira content compliant?" | The 21-control compliance check below |
 
-With no mode it runs `metrics` and `check`. Insights go to `analysis/jira/<Product>-Jira-Insights.md`, `insights.json` and `trace.csv`; modes: [jira-modes.md](plugins/analyze-app/skills/jira/references/jira-modes.md).
+With no mode it runs `metrics` and `check`. Insights go to `analysis/jira/<Product>-Jira-Insights.md`, `insights.json` and `trace.csv`; modes: [jira-modes.md](plugins/eci-analyze-app/skills/jira/references/jira-modes.md).
 
 ### Compliance check
 
-`/analyze-app:jira check` (optionally with project keys and a number of days, for example `/analyze-app:jira check ABC,DEF 180`) reads the tickets updated in the window and checks 21 fixed controls the same way for every product:
+`/eci-analyze-app:jira check` (optionally with project keys and a number of days, for example `/eci-analyze-app:jira check ABC,DEF 180`) reads the tickets updated in the window and checks 21 fixed controls the same way for every product:
 
 | Group | Controls |
 |---|---|
@@ -193,33 +195,33 @@ With no mode it runs `metrics` and `check`. Insights go to `analysis/jira/<Produ
 | Data protection | No secrets, no personal or customer data, no data dumps attached (zero tolerance; reported by ticket key and type, never the value) |
 | Flow | Backlog kept current, bugs stay fixed (reopen rate) |
 
-Each control gets Pass, Partial, Fail or Not assessed with its pass rate, how many tickets it saw and example ticket keys, and points to the standards it gives evidence for (SOC 2, ISO 27001, SOX IT general controls, PCI DSS, NIST SSDF, GLBA, HIPAA, state privacy laws; applicability is proposed for Legal, and it is not an audit opinion). Every gap becomes a suggested process change with a draft Jira ticket. It never edits, comments on or transitions a ticket, and never copies ticket text into its files. Outputs: `analysis/jira/<Product>-Jira-Compliance.md`, `exceptions.csv` and suggestions; the scorecard stage cites the results as evidence. Controls and how tickets are read: [jira-controls.md](plugins/analyze-app/skills/jira/references/jira-controls.md).
+Each control gets Pass, Partial, Fail or Not assessed with its pass rate, how many tickets it saw and example ticket keys, and points to the standards it gives evidence for (SOC 2, ISO 27001, SOX IT general controls, PCI DSS, NIST SSDF, GLBA, HIPAA, state privacy laws; applicability is proposed for Legal, and it is not an audit opinion). Every gap becomes a suggested process change with a draft Jira ticket. It never edits, comments on or transitions a ticket, and never copies ticket text into its files. Outputs: `analysis/jira/<Product>-Jira-Compliance.md`, `exceptions.csv` and suggestions; the scorecard stage cites the results as evidence. Controls and how tickets are read: [jira-controls.md](plugins/eci-analyze-app/skills/jira/references/jira-controls.md).
 
 ## Keep it current (changes since the last assessment)
 
-Code moves on after an assessment. Type **`/analyze-app:delta`** (or ask "what changed since the last assessment?") in the assessment folder. It moves the clean copy to the latest commit, lists what changed by module and kind, and names the findings, flowcharts and runbook steps that cite a changed file. Then you choose: **update now** (it redoes only that scope, in parallel), **report only**, or a **full re-run** (suggested when the change is large or the stack changed).
+Code moves on after an assessment. Type **`/eci-analyze-app:delta`** (or ask "what changed since the last assessment?") in the assessment folder. It moves the clean copy to the latest commit, lists what changed by module and kind, and names the findings, flowcharts and runbook steps that cite a changed file. Then you choose: **update now** (it redoes only that scope, in parallel), **report only**, or a **full re-run** (suggested when the change is large or the stack changed).
 
 - Findings are never deleted: one that is gone becomes **fixed** (with the commit), a new one is marked **new**.
 - Every stage, and every delta, saves a **snapshot** of the headline numbers (open findings by severity, security score, coverage, flowcharts, runbook steps), so the master gains a **Trend** view and a **Changes** view per update.
-- `/analyze-app:status` shows the assessed commit and the last trend points; a new session reminds you when a finished assessment is more than 14 days old.
+- `/eci-analyze-app:status` shows the assessed commit and the last trend points; a new session reminds you when a finished assessment is more than 14 days old.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `/analyze-app:start` | ▶️ Start or resume the full assessment |
-| `/analyze-app:status` | 📍 Show progress, reports and open gaps |
-| `/analyze-app:inputs` | ✏️ Review or change your answers |
-| `/analyze-app:analysis` | 🔍 Run only Stage A |
-| `/analyze-app:security` | 🛡️ Run only Stage S |
-| `/analyze-app:test` | 🧪 Run only Stage T |
-| `/analyze-app:modernize` | 🏗️ Run only Stage M |
-| `/analyze-app:score` | 📈 Run only Stage C (scorecard, KPIs, governance) |
-| `/analyze-app:runbook` | 📘 Write or refresh the development and operations runbooks |
-| `/analyze-app:ask` | 💡 Ask any question about the code, from a quick fact to enterprise architecture |
-| `/analyze-app:delta` | 🔄 What changed since the last assessment; update only that scope |
-| `/analyze-app:jira` | 🎫 Anything with Jira, read-only: questions, metrics, defects, traceability, backlog, releases, drafts and a 21-control compliance check |
-| `/analyze-app:suggest` | 🧭 Build or refresh the ranked suggestions and Jira drafts (all areas, or one area or module) |
+| `/eci-analyze-app:start` | ▶️ Start or resume the full assessment |
+| `/eci-analyze-app:status` | 📍 Show progress, reports and open gaps |
+| `/eci-analyze-app:inputs` | ✏️ Review or change your answers |
+| `/eci-analyze-app:analysis` | 🔍 Run only Stage A |
+| `/eci-analyze-app:security` | 🛡️ Run only Stage S |
+| `/eci-analyze-app:test` | 🧪 Run only Stage T |
+| `/eci-analyze-app:modernize` | 🏗️ Run only Stage M |
+| `/eci-analyze-app:score` | 📈 Run only Stage C (scorecard, KPIs, governance) |
+| `/eci-analyze-app:runbook` | 📘 Write or refresh the development and operations runbooks |
+| `/eci-analyze-app:ask` | 💡 Ask any question about the code, from a quick fact to enterprise architecture |
+| `/eci-analyze-app:delta` | 🔄 What changed since the last assessment; update only that scope |
+| `/eci-analyze-app:jira` | 🎫 Anything with Jira, read-only: questions, metrics, defects, traceability, backlog, releases, drafts and a 21-control compliance check |
+| `/eci-analyze-app:suggest` | 🧭 Build or refresh the ranked suggestions and Jira drafts (all areas, or one area or module) |
 
 ## Built-in tools and checks
 
@@ -240,7 +242,7 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 
 Two hooks back them up: a **secret guard** blocks any write into `analysis/` that contains a secret shape and any edit inside the product's code while an assessment runs (the safety guard also blocks patches and in-place edits from the shell), and at **session start** (including after a long conversation is compacted) Claude is told which stage is next and to re-read the inputs and rules.
 
-**For maintainers:** `bash plugins/analyze-app/tests/tools-smoke.sh` tests the tools and hooks in seconds, with no model calls. `claude plugin eval .` (from `plugins/analyze-app`, with `--scaffold`) runs the eval cases in `evals/`: the right skill starts, the tools are used, a planted key never reaches a report. The GitHub workflow `plugin-eval` runs the smoke test on every change and the evals on pull requests when an API key is configured.
+**For maintainers:** `bash plugins/eci-analyze-app/tests/tools-smoke.sh` tests the tools and hooks in seconds, with no model calls. `claude plugin eval .` (from `plugins/eci-analyze-app`, with `--scaffold`) runs the eval cases in `evals/`: the right skill starts, the tools are used, a planted key never reaches a report. The GitHub workflow `plugin-eval` runs the smoke test on every change and the evals on pull requests when an API key is configured.
 
 ## Parallel work with sub-agents
 
@@ -248,12 +250,12 @@ Each stage is split into **waves** of independent jobs that run at the same time
 
 | Sub-agent | What it does | Writes files? |
 |---|---|---|
-| `module-reader` | Reads one functional module: functions, business rules, data access, risks, what it read | No |
-| `finding-verifier` | Checks up to 15 security scanner hits against the code: Confirmed, Likely, Needs check or Rejected | No |
-| `flowchart-author` | Traces major functions into complete flowcharts | No |
-| `doc-reviewer` | Reviews a finished report: no secrets, numbers match the data, plain language | No |
-| `step-worker` | Does one self-contained step, such as the database deep dive or one security document | Only its own folder |
-| `stage-runner` | Runs Stage S (security) in the background while Stage T (testing) runs with you | Only its stage's folders |
+| `eci-module-reader` | Reads one functional module: functions, business rules, data access, risks, what it read | No |
+| `eci-finding-verifier` | Checks up to 15 security scanner hits against the code: Confirmed, Likely, Needs check or Rejected | No |
+| `eci-flowchart-author` | Traces major functions into complete flowcharts | No |
+| `eci-doc-reviewer` | Reviews a finished report: no secrets, numbers match the data, plain language | No |
+| `eci-step-worker` | Does one self-contained step, such as the database deep dive or one security document | Only its own folder |
+| `eci-stage-runner` | Runs Stage S (security) in the background while Stage T (testing) runs with you | Only its stage's folders |
 
 - **Security and testing run side by side** after the analysis stage. Modernization follows them, and the scorecard comes last.
 - **Only the main session** writes the shared files (progress, the master manifest, the finding register, the reading log), so parallel jobs never overwrite each other.
@@ -269,24 +271,24 @@ This is a **Claude Code** plugin. What matters is that Claude Code is running it
 | **Claude Code CLI** (`claude` in any terminal) | Yes | Same install commands, same plugins and settings. Questions show as a selection prompt. |
 | **Cursor**, using the Claude Code extension or `claude` in Cursor's terminal | Yes | Cursor is a fork of VS Code; the Claude Code extension, or the CLI in its built-in terminal, is still Claude Code. |
 | **Antigravity**, using the Claude Code extension or `claude` in its terminal | Should work, not yet tested | Also a fork of VS Code. The CLI in its terminal works the same as anywhere else; whether the extension installs depends on its extension marketplace offering it. If not, use the terminal. |
-| **Cursor's own agent or chat**, even with a Claude model selected | No | That is Cursor's agent, not Claude Code: it doesn't load Claude Code plugins, skills, hooks or `/analyze-app:` commands. |
+| **Cursor's own agent or chat**, even with a Claude model selected | No | That is Cursor's agent, not Claude Code: it doesn't load Claude Code plugins, skills, hooks or `/eci-analyze-app:` commands. |
 | **Antigravity's own agent**, even with a Claude model selected | No | Same reason. |
 
-**Using an editor's own agent anyway?** Use the [standalone prompts](docs/standalone-prompts/): fill in the inputs at the top and paste one in. You lose the interview, resuming where you stopped, the safety hook that blocks commits and publishing, and the built-in logo (point the prompt to the logo files in `plugins/analyze-app/assets/` yourself).
+**Using an editor's own agent anyway?** Use the [standalone prompts](docs/standalone-prompts/): fill in the inputs at the top and paste one in. You lose the interview, resuming where you stopped, the safety hook that blocks commits and publishing, and the built-in logo (point the prompt to the logo files in `plugins/eci-analyze-app/assets/` yourself).
 
 **Two things vary by setup, even inside Claude Code:**
 - **ECI connectors** (Lore, Atlassian, Microsoft 365, BuildBetter): in the desktop app they come from your claude.ai organisation; in the CLI or an editor, check with `/mcp` that they're connected. If one is missing, the plugin records it as a gap and carries on.
 - **How the interview looks:** dialogs in the desktop app and editor extensions, a selection prompt in the CLI. Same questions either way.
 
-To confirm a new setup, run `/reload-plugins` after installing: it should report analyze-app with 13 skills, 6 agents and its hooks (plus anything else you have installed).
+To confirm a new setup, run `/reload-plugins` after installing: it should report eci-analyze-app with 13 skills, 6 agents and its hooks (plus anything else you have installed).
 
 ## Usage dashboard
 
-How many people and teams use analyze-app, on which products, and how far their runs go: [analyze-app usage](https://claude.ai/artifact/8PdkJmoTUvbLSBSfGvrNS4) (signed-in ECI colleagues with access).
+How many people and teams use eci-analyze-app, on which products, and how far their runs go: [eci-analyze-app usage](https://claude.ai/artifact/8PdkJmoTUvbLSBSfGvrNS4) (signed-in ECI colleagues with access).
 
 - **What is recorded:** one record per run: when it started and when each stage finished, who ran it, team, product name, the command used, stages and their status, durations, output format, runbook audience, plugin version, model, stack, repository size and counts of modules, findings and flowcharts.
 - **What is never recorded:** findings text, code, file paths, repository URLs, host names, secrets or customer data.
-- **On by default; switch it off** in the plugin's settings (`/plugin` → analyze-app → configure, or the plugin settings in the desktop app). The same settings take your team name. With it off, nothing leaves your machine.
+- **On by default; switch it off** in the plugin's settings (`/plugin` → eci-analyze-app → configure, or the plugin settings in the desktop app). The same settings take your team name. With it off, nothing leaves your machine.
 - This is the only thing the plugin ever sends; the safety hook allows that one write to the dashboard and blocks everything else.
 
 ## What it will and won't do
@@ -306,7 +308,7 @@ How many people and teams use analyze-app, on which products, and how far their 
 <details>
 <summary><b>For admins: install for everyone</b></summary>
 
-Claude Enterprise admins can make the marketplace and plugin available to all users through managed settings (claude.ai admin console → Organization settings → Claude Code → Managed settings, or the `managed-settings.json` file), using `extraKnownMarketplaces` for `eci-global/code-analysis-qa-security-assessment` and `enabledPlugins` for `analyze-app@eci-code-assessment`. Users still need read access to this repository.
+Claude Enterprise admins can make the marketplace and plugin available to all users through managed settings (claude.ai admin console → Organization settings → Claude Code → Managed settings, or the `managed-settings.json` file), using `extraKnownMarketplaces` for `eci-global/code-analysis-qa-security-assessment` and `enabledPlugins` for `eci-analyze-app@eci-code-assessment`. Users still need read access to this repository.
 
 </details>
 
@@ -322,13 +324,13 @@ The five stage prompts, the runbook prompt and the ask prompt are in [docs/stand
 
 ```
 .claude-plugin/marketplace.json        marketplace "eci-code-assessment"
-plugins/analyze-app/
+plugins/eci-analyze-app/
   .claude-plugin/plugin.json           plugin manifest
   skills/start|status|inputs|analysis|security|test|modernize|score|runbook/SKILL.md
   skills/<stage>/references/procedure.md   the full procedure for each stage
   skills/inputs/references/inputs-schema.md
   references/shared-rules.md           rules every stage follows
-  hooks/hooks.json, hooks/guard.sh     the safety hook
+  hooks/hooks.json, hooks/eci-guard.sh     the safety hook
   templates/                           inputs and state templates, deck style (slides), doc style (reading views)
   templates/flowcharts/                the ECI flowchart viewer (JS, CSS, data format, demo)
   assets/                              the official ECI logo

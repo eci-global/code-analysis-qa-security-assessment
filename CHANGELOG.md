@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0
+- Renamed: the plugin is now **eci-analyze-app** (commands are /eci-analyze-app:start, /eci-analyze-app:ask and so on; folder plugins/eci-analyze-app). Every name it ships starts with eci-: the bin tools (already), the agents (eci-module-reader, eci-finding-verifier, eci-step-worker, eci-stage-runner, eci-flowchart-author, eci-doc-reviewer), the hook scripts (eci-guard.sh, eci-secret-guard.js, eci-session-start.js) and the shared tool library (tools/eci-lib.js). Draft Jira tickets now carry the label eci-analyze-app.
+- Upgrading from 0.21.x: run `/plugin uninstall analyze-app@eci-code-assessment`, `/plugin marketplace update eci-code-assessment`, `/plugin install eci-analyze-app@eci-code-assessment`, then `/reload-plugins`. Work folders and analysis/ outputs from earlier runs keep working; nothing in them needs renaming.
+
 ## 0.21.2
 - Master HTML, embedded pages: a page header that holds a search box or other control keeps the control and hides only its logo, title and meta line (0.21.1 hid the whole header, search box included).
 - Embedded pages handle every # link themselves: a target on the page scrolls into view and its table row is highlighted (a bare #link used to reload the master inside the frame); only master routes (#s<n>, #view=, #doc-) go to the master; any other # stays the page's own route, so in-page routers keep working. Links handed to the master no longer also fire the page's own click handlers.
@@ -12,13 +16,13 @@
 - eci-build-master warns about links that point to no view and no file; eci-render-check counts any page header when checking for one top bar.
 
 ## 0.21.0
-- /analyze-app:jira now does anything with Jira, still read-only, through modes (skills/jira/references/jira-modes.md): ask (any question about tickets, epics, owners), metrics (lead and cycle time, throughput, WIP, ageing, reopen rate), defects (by component and by code module, themes), trace (tickets, commits, files, modules; commits with no ticket, done work with no code), backlog (stale, unassigned, duplicates, epics without stories), release (contents and drafted release notes), drafts (tickets, epics and comments as files), link (map suggestions and findings to existing tickets) and check (the 21-control compliance check). With no mode it runs metrics and check.
+- /eci-analyze-app:jira now does anything with Jira, still read-only, through modes (skills/jira/references/jira-modes.md): ask (any question about tickets, epics, owners), metrics (lead and cycle time, throughput, WIP, ageing, reopen rate), defects (by component and by code module, themes), trace (tickets, commits, files, modules; commits with no ticket, done work with no code), backlog (stale, unassigned, duplicates, epics without stories), release (contents and drafted release notes), drafts (tickets, epics and comments as files), link (map suggestions and findings to existing tickets) and check (the 21-control compliance check). With no mode it runs metrics and check.
 - New tool eci-jira-insights: writes <PRODUCT>-Jira-Insights.md, insights.json and trace.csv from the ticket records and git history; refuses ticket text and secret shapes like eci-jira-check.
 - Ticket records gain optional epic and transitions (status names and times only) for epic progress and cycle time. Usage records carry jira: {mode}. The question list and catalog gain Jira insight questions (178 questions).
 - Checks: smoke checks for eci-jira-insights; a new eval case (jira-insights).
 
 ## 0.20.0
-- New command /analyze-app:jira: a read-only Jira compliance check with 21 fixed controls (skills/jira/references/jira-controls.md): ticket quality (description, acceptance criteria, reproducible bugs, priority, component, owner, resolution, release), change management (commits name a ticket, done work has linked code, reviewed or approved before done, tested before done), security (classified, fixed within deadlines by severity, nothing open past its deadline, restricted), data protection (no secrets, personal data or data dumps in tickets; zero tolerance, reported by key and type only) and flow (stale backlog, reopened bugs). Each control maps to the standards it gives evidence for (SOC 2, ISO 27001, SOX ITGC, PCI DSS, NIST SSDF, privacy laws; proposed applicability, not an audit opinion).
+- New command /eci-analyze-app:jira: a read-only Jira compliance check with 21 fixed controls (skills/jira/references/jira-controls.md): ticket quality (description, acceptance criteria, reproducible bugs, priority, component, owner, resolution, release), change management (commits name a ticket, done work has linked code, reviewed or approved before done, tested before done), security (classified, fixed within deadlines by severity, nothing open past its deadline, restricted), data protection (no secrets, personal data or data dumps in tickets; zero tolerance, reported by key and type only) and flow (stale backlog, reopened bugs). Each control maps to the standards it gives evidence for (SOC 2, ISO 27001, SOX ITGC, PCI DSS, NIST SSDF, privacy laws; proposed applicability, not an audit opinion).
 - New tool eci-jira-check: scores the controls from analysis/jira/tickets.json (metadata and booleans only; it refuses ticket text and secret shapes) plus the commits in the clean copy that name a ticket key; writes the report, jira-compliance.json, exceptions.csv and suggestion candidates for the register.
 - New jira inputs (days, max tickets, text sample, approval and test statuses, security labels, fix deadlines, stale days), asked only when the check runs. The scorecard stage cites the Jira controls as evidence; status shows the result; the question list and catalog gain Jira compliance questions (174 questions).
 - Checks: smoke checks for eci-jira-check and its suggestion candidates; a new eval case (jira-compliance).
@@ -28,9 +32,9 @@
 - Usage records carry `counts.suggestions` as {open, now, next, later, quick_wins}; the usage dashboard adds a command filter, updates by size and what they found (delta), open suggestions by priority and by product, and a suggestions column in recent runs.
 
 ## 0.19.0
-- analyze-app is advisory only (new shared rule 21): it reads, measures and runs the product locally to observe it, and suggests. It never changes the product's code, tests, schema, data, configuration, pipelines, infrastructure, hosting or documents, never commits and never creates tickets. Asked to fix something, it gives the suggestion and a draft Jira ticket instead.
+- eci-analyze-app is advisory only (new shared rule 21): it reads, measures and runs the product locally to observe it, and suggests. It never changes the product's code, tests, schema, data, configuration, pipelines, infrastructure, hosting or documents, never commits and never creates tickets. Asked to fix something, it gives the suggestion and a draft Jira ticket instead.
 - Suggestions register (references/suggestions.md): one ranked list per assessment in analysis/suggestions/, across 20 areas (code, design, architecture, database, UI/UX, accessibility, security, testing, performance, build and release, infrastructure, hosting and cloud, operations, integrations, data and privacy, dependencies, documentation, delivery process and Jira, AI, cost), each with problem, evidence, suggested change, options, benefit, impact, effort, risk of change, confidence, owner, acceptance checks and a draft Jira ticket; areas with nothing to suggest say what was checked.
-- New command /analyze-app:suggest: builds or refreshes the register for every area or one area or module, fills thin areas with parallel agents, dedupes, links, checks Jira read-only for tickets that already cover a suggestion, and writes the Jira drafts.
+- New command /eci-analyze-app:suggest: builds or refreshes the register for every area or one area or module, fills thin areas with parallel agents, dedupes, links, checks Jira read-only for tickets that already cover a suggestion, and writes the Jira drafts.
 - New tool eci-suggestions: validates the register, sets priority (Now, Next, Later) from impact and effort with Critical findings first and prerequisites pulled forward, flags quick wins, and writes the report, suggestions.csv, jira-import.csv (Jira CSV importer, epics first) and jira-drafts.md.
 - Every stage adds its suggestions before it finishes; delta re-checks suggestions that cite changed files (done-observed when the code shows them done); ask gives improvements as suggestions and adds them on request; status and the final summary show suggestions by wave.
 - Guards: the secret guard now blocks edits inside the clean copy and the user's checkout while an assessment runs (new untracked local override files for Stage T are allowed); the safety guard blocks git apply and revert, patch, and in-place shell edits inside repo/; eci-check-outputs fails when a tracked file in repo/ changed or the register is invalid or missing after a stage.
@@ -38,16 +42,16 @@
 - Checks: smoke checks for eci-suggestions, the product-untouched check and the guards; a new eval case (suggest-no-fix) checks a request to fix code gets a suggestion and a draft ticket and leaves the code unchanged.
 
 ## 0.18.0
-- New command /analyze-app:delta (skills/delta): brings a finished assessment up to date. It moves the clean copy to the new commit, measures the change, asks once (update now, report only, or full re-run) and redoes only the touched scope in parallel waves: touched findings re-verified, changed modules re-read, touched flowcharts redrawn, touched runbook steps returned to From code, score and touched scorecard domains recomputed.
+- New command /eci-analyze-app:delta (skills/delta): brings a finished assessment up to date. It moves the clean copy to the new commit, measures the change, asks once (update now, report only, or full re-run) and redoes only the touched scope in parallel waves: touched findings re-verified, changed modules re-read, touched flowcharts redrawn, touched runbook steps returned to From code, score and touched scorecard domains recomputed.
 - New tool eci-delta: files changed by status, module (from the reading log) and kind (code, database, UI, config, dependencies, pipeline, tests, docs), the findings, flowcharts and runbook steps that cite them, the steps to re-run and a size (small, medium, large); writes analysis/delta/.
 - New tool eci-snapshot: headline numbers for the assessed commit in analysis/history/, with trend.json and trend.md across all snapshots. Every stage now records its commit and saves a snapshot when it finishes.
 - History is never deleted: findings gone from the code become fixed with fixed_in, new ones get found_in; state.json keeps a history of updates; the master gains Changes and Trend views.
 - eci-security-score leaves out findings whose status is fixed, closed, rejected, resolved or false positive.
-- New shared rule 20 (changes since the last assessment); usage records carry command delta with size and counts; status shows the assessed commit and trend; the session-start hook points to /analyze-app:delta when a finished assessment is more than 14 days old.
+- New shared rule 20 (changes since the last assessment); usage records carry command delta with size and counts; status shows the assessed commit and trend; the session-start hook points to /eci-analyze-app:delta when a finished assessment is more than 14 days old.
 - Checks: smoke checks for eci-delta and eci-snapshot on a two-commit sample; a new eval case (delta-report) checks the delta skill and tool are used and no stage is started.
 
 ## 0.17.0
-- New command /analyze-app:ask (skills/ask): answers any software engineering question about a repository at the depth it needs (L1 fact, L2 explain or trace, L3 assess one area, L4 cross-cutting or enterprise) with evidence, confidence and one go-deeper offer, instead of running a full stage. Also picks up plain-language questions about the code.
+- New command /eci-analyze-app:ask (skills/ask): answers any software engineering question about a repository at the depth it needs (L1 fact, L2 explain or trace, L3 assess one area, L4 cross-cutting or enterprise) with evidence, confidence and one go-deeper offer, instead of running a full stage. Also picks up plain-language questions about the code.
 - Question catalog (skills/ask/references/question-catalog.md): 14 categories from fundamentals to enterprise architecture (orientation, navigation, code quality, data, UI, integrations, security, testing, build and operations, performance, change impact and estimation, architecture, enterprise architecture, delivery and people), about 70 question types, each with its method, evidence and the procedure step or tool to reuse.
 - Reuse first: earlier assessment outputs are read before the code, with a check that they match the current commit; the cheapest reliable method is used, up to agents in parallel or a procedure step on the scope asked. L4 questions confirm scope and time first.
 - L3 and L4 answers are kept in analysis/answers/ with an index, and shown as an Answers view in the master when it exists.
@@ -55,13 +59,13 @@
 - Standalone Prompt 7 (ask) for agents without the plugin; three eval cases (ask-l1-fact, ask-l2-trace, ask-l3-sqli) that also check no stage is started for a question.
 
 ## 0.16.0
-- Six sub-agents in agents/: module-reader, finding-verifier, flowchart-author and doc-reviewer (read-only, they return results) and step-worker and stage-runner (write only their own folders, never ask the user).
+- Six sub-agents in agents/: eci-module-reader, eci-finding-verifier, eci-flowchart-author and eci-doc-reviewer (read-only, they return results) and eci-step-worker and eci-stage-runner (write only their own folders, never ask the user).
 - The whole plugin works in parallel: new shared rule 18 and references/parallel-plan.md split every stage (A, S, T, M, C and the runbooks) into waves of independent units started together, up to max_parallel at a time, with background scripts for long scans.
-- Stage S runs beside Stage T: after the analysis checkpoint the main session asks both stages' questions, starts Stage S in a background stage-runner and runs Stage T with the user; one checkpoint covers both.
+- Stage S runs beside Stage T: after the analysis checkpoint the main session asks both stages' questions, starts Stage S in a background eci-stage-runner and runs Stage T with the user; one checkpoint covers both.
 - One writer per shared file: only the main session writes state.json, master.json, flowcharts.json, reading-log.csv, findings.json and the usage record, merging what agents return. Every unit is tracked in state.json (parallel) and the task list; resume re-runs only units not done; a failed unit is retried once, then done in the main session.
 - New inputs common.parallel (auto or off) and common.max_parallel (default 8), shown in the confirm table, not asked.
 - The status skill shows units per stage; the session-start hook lists units not done and, after a compaction, says agents may still be running.
-- Checks: tests/check-agents.js (frontmatter, read-only agents, plan names only real agents) in the smoke test; a new eval case (verifier-fanout) checks hits go to finding-verifier and the fixed-command hit is rejected.
+- Checks: tests/check-agents.js (frontmatter, read-only agents, plan names only real agents) in the smoke test; a new eval case (verifier-fanout) checks hits go to eci-finding-verifier and the fixed-command hit is rejected.
 
 ## 0.15.0
 - Built-in tools (bin/, on the command path while the plugin is enabled; Node.js 18+), used by the procedures instead of scripts Claude writes each time:
@@ -82,7 +86,7 @@
 - start, every stage, runbook and status skills write or show the record; the welcome says reporting is on and how to turn it off.
 
 ## 0.13.0
-- Runbooks for development and maintenance teams (new skill /analyze-app:runbook and standalone Prompt 6):
+- Runbooks for development and maintenance teams (new skill /eci-analyze-app:runbook and standalone Prompt 6):
   - Development runbook: prerequisites, setting up a machine, build, run, debug, test, code map, recipes for common changes, branching and release, known traps.
   - Operations and maintenance runbook: deploy, upgrade, rollback, configuration, monitoring with symptom → fix tables, scheduled jobs, database upkeep, integration and incident playbooks, disaster recovery, key and certificate rotation, a maintenance calendar, escalation.
   - Every step cites its source and carries a status: From code, Verified, Fixed, Failed or Needs site access. Only steps Stage T actually ran can be Verified. A steps register (runbook/steps.csv), a Runbook view and a deck slide.
@@ -95,7 +99,7 @@
   - both: as before.
   - html: the master HTML is the deliverable; the markdown it is built from goes under analysis/source/.
   - md: no HTML; every view becomes a markdown document (one per functional module under analysis/modules/), the deck becomes a briefing in markdown, flowcharts and diagrams are Mermaid, screenshots are PNG files, long tables go to csv or xlsx.
-- Every stage skips or adapts its master-HTML step to the choice; the render check runs only when HTML is produced. The format can be changed later with /analyze-app:inputs.
+- Every stage skips or adapts its master-HTML step to the choice; the render check runs only when HTML is produced. The format can be changed later with /eci-analyze-app:inputs.
 - Standalone prompts 01 to 05 carry the same OUTPUT_FORMAT input and rule.
 
 ## 0.11.0
@@ -149,18 +153,18 @@
 - README: visual overview with infographics.
 
 ## 0.2.0
-- New final stage C, `/analyze-app:score`: scores, KPIs and metrics across 13 domains, assessed against current US enterprise software development guidance (NIST SSDF and 800-218A, CISA Secure by Design, NIST CSF 2.0, SP 800-53, SLSA, SBOM, OWASP ASVS/SAMM, CISQ, DORA, Section 508/WCAG), data governance and privacy (NIST Privacy Framework, GLBA, HIPAA, SOX ITGC, state privacy and breach laws) and AI governance (NIST AI RMF and GenAI profile, federal policy, FTC, state AI laws, ISO 42001).
+- New final stage C, `/eci-analyze-app:score`: scores, KPIs and metrics across 13 domains, assessed against current US enterprise software development guidance (NIST SSDF and 800-218A, CISA Secure by Design, NIST CSF 2.0, SP 800-53, SLSA, SBOM, OWASP ASVS/SAMM, CISQ, DORA, Section 508/WCAG), data governance and privacy (NIST Privacy Framework, GLBA, HIPAA, SOX ITGC, state privacy and breach laws) and AI governance (NIST AI RMF and GenAI profile, federal policy, FTC, state AI laws, ISO 42001).
 - Regulatory register verified at run time, evidence map, KPI register (xlsx), score caps for open Critical/High findings and unmet "must" requirements, confidence levels, projections per modernization path, compliance matrices, governance RACI, dashboard and `scorecard.json` for trends.
 - The interview asks the scorecard inputs (sectors, data types, geography, government customers, AI use, targets, risk appetite) just before the stage.
 - Standalone prompt 05 added.
 
 ## 0.1.1
-- The official ECI logo (light and dark PNGs from ECI Marketing's "ECI Logo 2026" folder) now ships in `plugins/analyze-app/assets/`; reports use it automatically and the interview no longer asks for a logo.
+- The official ECI logo (light and dark PNGs from ECI Marketing's "ECI Logo 2026" folder) now ships in `plugins/eci-analyze-app/assets/`; reports use it automatically and the interview no longer asks for a logo.
 - README: install shown as three explicit steps (add marketplace, install, reload) with the expected result.
 
 ## 0.1.0 - first version
-- `/analyze-app:start` orchestrator with interview, four stages and checkpoints, resumable through `analysis/state.json`.
+- `/eci-analyze-app:start` orchestrator with interview, four stages and checkpoints, resumable through `analysis/state.json`.
 - Stages: end-to-end analysis, cyber security assessment, end-to-end testing with Playwright (screenshots and videos), modernization planning (convert vs redesign).
-- `/analyze-app:inputs` and `/analyze-app:status`.
+- `/eci-analyze-app:inputs` and `/eci-analyze-app:status`.
 - Safety hook: while an assessment runs, blocks git commit/push, pull requests, publishing and writes to external tools.
 - Shared rules, inputs schema, ECI branding, standalone prompts in `docs/standalone-prompts/`.

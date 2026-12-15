@@ -961,7 +961,7 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
     payment flow; every inbound and outbound integration; email/SMS alerts; mobile sync;
     customer self-service portal; lead to customer; users and security set-up; data import;
     document capture; build and CI/CD; patch/release delivery to customers; support request
-    to fix (Jira); any AI features. Draw them with the ECI flowchart viewer from the analyze-app
+    to fix (Jira); any AI features. Draw them with the ECI flowchart viewer from the eci-analyze-app
     repository (templates/flowcharts/: eci-flowcharts.js, eci-flowcharts.css, and the data
     format in flowcharts.example.json); if it is not available, follow the same data format,
     node types, colours and controls. Write analysis/flowcharts/flowcharts.json and let the

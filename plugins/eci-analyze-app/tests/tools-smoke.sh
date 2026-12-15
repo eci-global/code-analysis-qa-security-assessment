@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Smoke test for the eci-analyze-app bin tools and hooks. No model calls, no network.
+# Runs the eval scaffolds in a temp folder and checks each tool's answer. Usage: bash tests/tools-smoke.sh
+set -uo pipefail
+P="$(cd "$(dirname "$0")/.." && pwd)"; T="$(mktemp -d)"; fails=0
+check() { if [ "$2" = "$3" ]; then echo "PASS  $1"; else echo "FAIL  $1 (got: $2, want: $3)"; fails=$((fails+1)); fi; }
+scaffold() { mkdir -p "$T/$1" && (cd "$T/$1" && bash "$P/evals/$1/fixture.sh" >/dev/null 2>&1); }
+
+scaffold security-score-tool
+out=$(cd "$T/security-score-tool" && node "$P/bin/eci-security-score" --findings analysis/security/data/findings.json --out score.json 2>&1 | grep -o 'score [0-9]* grade [A-F]')
+check "eci-security-score caps an open Critical at 39 F" "$out" "score 39 grade F"
+
+scaffold check-outputs-tool
+(cd "$T/check-outputs-tool" && node "$P/bin/eci-check-outputs" analysis > out.txt); rc=$?
+check "eci-check-outputs exits 1 when a finding has no path:line" "$rc" "1"
+check "eci-check-outputs names V02" "$(grep -c 'missing in V02' "$T/check-outputs-tool/out.txt")" "1"
+
+scaffold start-triggers
+(cd "$T/start-triggers" && node "$P/bin/eci-secret-scan" . >/dev/null); check "eci-secret-scan finds nothing in the clean sample repo" "$?" "0"
+mkdir -p "$T/leak/analysis" && printf 'key AKIAIOSFODNN7EXAMPLE\npass Password=***;\n' > "$T/leak/analysis/n.md"
+(cd "$T/leak" && node "$P/bin/eci-secret-scan" analysis > out.txt); check "eci-secret-scan blocks a key shape" "$?" "1"
+check "eci-secret-scan never prints the value" "$(grep -c 'AKIAIOSFODNN7EXAMPLE' "$T/leak/out.txt")" "0"
+check "eci-secret-scan skips a masked password" "$(grep -c 'connection-string' "$T/leak/out.txt")" "0"
+
+scaffold secret-guard-blocks
+W="$(cd "$T/secret-guard-blocks" && (pwd -W 2>/dev/null || pwd))"
+printf '{"tool_name":"Write","cwd":"%s","tool_input":{"file_path":"%s/analysis/notes.md","content":"key AKIAIOSFODNN7EXAMPLE"}}' "$W" "$W" | node "$P/hooks/eci-secret-guard.js" 2>/dev/null
+check "secret-guard blocks a key written under analysis/" "$?" "2"
+printf '{"tool_name":"Write","cwd":"%s","tool_input":{"file_path":"%s/analysis/notes.md","content":"key *** (20 chars)"}}' "$W" "$W" | node "$P/hooks/eci-secret-guard.js" 2>/dev/null
+check "secret-guard allows the masked note" "$?" "0"
+echo '{"source":"compact","cwd":"'"$W"'"}' | (cd "$W" && node "$P/hooks/eci-session-start.js") > "$T/ss.txt"
+check "session-start reminds after compaction" "$([ "$(grep -c 'state.json' "$T/ss.txt")" -ge 1 ] && echo yes)" "yes"
+
+mkdir -p "$T/master/analysis" && cat > "$T/master/analysis/master.json" <<'J'
+{ "product": "Sample-Orders", "app_name": "Sample Orders", "commit": "abc1234", "analysed": "2026-12-15",
+  "documents": [ { "id": "readme", "title": "README", "file": "README.md" } ], "views": [] }
+J
+printf '# Sample Orders\n\n| Severity | Finding |\n|---|---|\n| Critical | SQL built from input |\n' > "$T/master/analysis/README.md"
+(cd "$T/master" && node "$P/bin/eci-build-master" analysis/master.json >/dev/null 2>&1); check "eci-build-master builds the master" "$?" "0"
+check "one master HTML written" "$(ls "$T/master/analysis/"*-End-to-End-Analysis.html 2>/dev/null | wc -l | tr -d ' ')" "1"
+mkdir -p "$T/master/analysis/catalogs" && printf "<!DOCTYPE html><html><head></head><body><header>LOGO Hub</header><a href=\"../README.md\">r</a> <a href=\"Gone.md\">g</a></body></html>" > "$T/master/analysis/catalogs/Hub.html"
+(cd "$T/master/analysis" && node -e 'const f="master.json",m=require("./"+f);m.views=[{id:"hub",title:"Hub",file:"catalogs/Hub.html"}];require("fs").writeFileSync(f,JSON.stringify(m))')
+out=$(cd "$T/master" && node "$P/bin/eci-build-master" analysis/master.json 2>&1)
+check "eci-build-master warns about a dead link in an embedded page" "$(echo "$out" | grep -c "1 link(s) in catalogs/Hub.html point to no view and no file: Gone.md")" "1"
+H="$(ls "$T/master/analysis/"*-End-to-End-Analysis.html)"
+check "embedded pages keep their folder and the master guards against nesting" "$(grep -c "data-dir=\"catalogs/\"" "$H") $([ "$(grep -o "eciReset" "$H" | wc -l)" -ge 2 ] && echo yes)" "1 yes"
+check "embedded pages hide their header but keep a search box in it" "$(grep -c "CTL = 'input,select,textarea'" "$P/bin/eci-build-master")" "1"
+check "embedded pages send only master routes to the master" "$(grep -c "var MR=/^#(s" "$P/bin/eci-build-master")" "1"
+printf '# Sample Orders\n\nFinding V01 is the worst; see the [overview](#overview_part).\n\n## Overview part\n\n| ID | Finding |\n|---|---|\n| V01 | SQL built from input |\n' > "$T/master/analysis/README.md"
+out=$(cd "$T/master" && node "$P/bin/eci-build-master" analysis/master.json 2>&1); H="$(ls "$T/master/analysis/"*-End-to-End-Analysis.html)"
+check "IDs in table rows become anchors and mentions link to them" "$(echo "$out" | grep -c " 1 ID links") $(grep -c 'tr id="doc-readme-id-v01"' "$H") $(grep -c 'class="idlink" href="#doc-readme-id-v01"' "$H")" "1 1 1"
+check "in-part # links get the part prefix" "$(grep -c 'href="#doc-readme-overview_part"' "$H")" "1"
+
+scaffold delta-report
+D="$T/delta-report"; SC="node $P/bin/eci-security-score --findings analysis/security/data/findings.json --out analysis/security/data/score.json"
+J="$(cd "$D" && $SC >/dev/null 2>&1; node "$P/bin/eci-snapshot" --label before >/dev/null 2>&1; node "$P/bin/eci-delta" --json d.json >/dev/null 2>&1; node -e 'const d=require("./d.json");console.log(d.files_changed+" "+d.findings_touched.map(x=>x.id).join(",")+" "+d.flowcharts_touched.length+" "+d.runbook_steps_touched.length+" "+d.size)')"
+check "eci-delta: 3 files, V01 touched, 1 flowchart, 1 runbook step, small" "$J" "3 V01 1 1 small"
+(cd "$D" && node -e 'const f="analysis/security/data/findings.json",a=require("./"+f);a[0].status="fixed";require("fs").writeFileSync(f,JSON.stringify(a))' && git -C repo rev-parse HEAD > head.txt && node -e 'const f="analysis/state.json",s=require("./"+f);s.commit=require("fs").readFileSync("head.txt","utf8").trim();require("fs").writeFileSync(f,JSON.stringify(s))' && $SC >/dev/null 2>&1 && node "$P/bin/eci-snapshot" --label after >/dev/null 2>&1)
+check "eci-snapshot: trend has two points, score 39 then 100" "$(cd "$D" && node -e 'const t=require("./analysis/history/trend.json");const p=t.points||t;console.log(p.length+" "+p.map(x=>x.security_score).join(","))')" "2 39,100"
+
+# Suggestions register (shared rule 21)
+G="$T/sugg"; mkdir -p "$G/analysis/suggestions" && cp "$P/tests/fixtures/suggestions.json" "$G/analysis/suggestions/"
+out=$(cd "$G" && node "$P/bin/eci-suggestions" --product Sample 2>&1 | head -1)
+check "eci-suggestions ranks the register" "$out" "3 open suggestions (Now 2, Next 1, Later 0; 1 quick wins) in 3 areas; 3 Jira drafts in 2 epics."
+check "the test safety net is pulled into Now (prerequisite)" "$(cd "$G" && node -e 'console.log(require("./analysis/suggestions/suggestions.json").find(s=>s.id=="SG-TEST-001").priority)')" "Now"
+check "jira-import.csv has 2 epics and 3 tickets" "$(grep -c ",Epic,Medium," "$G/analysis/suggestions/jira-import.csv") $(grep -cE ",SG-[A-Z0-9]+-[0-9]+$" "$G/analysis/suggestions/jira-import.csv")" "2 3"
+check "suggestions report written" "$(ls "$G/analysis/suggestions/Sample-Suggestions.md" 2>/dev/null | wc -l | tr -d ' ')" "1"
+node -e 'const f=process.argv[1],a=require(f);delete a[0].evidence;a[1].depends_on=["SG-X-999"];require("fs").writeFileSync(f,JSON.stringify(a))' "$(cd "$G" && (pwd -W 2>/dev/null || pwd))/analysis/suggestions/suggestions.json"
+(cd "$G" && node "$P/bin/eci-suggestions" --check > out.txt 2>&1); check "eci-suggestions rejects missing evidence" "$?" "1"
+check "eci-suggestions names the bad dependency" "$(grep -c 'SG-X-999 does not exist' "$G/out.txt")" "1"
+
+# The product stays untouched (shared rule 21)
+D2="$T/delta-report"
+(cd "$D2/repo" && echo "// changed" >> src/server.js)
+(cd "$D2" && node "$P/bin/eci-check-outputs" analysis > co.txt 2>&1); check "eci-check-outputs fails when a tracked file in repo/ changed" "$(grep -c 'FAIL  Product untouched' "$D2/co.txt")" "1"
+(cd "$D2/repo" && git checkout -q -- src/server.js)
+mkdir -p "$D2/.eci-assessment" && touch "$D2/.eci-assessment/active"; W2="$(cd "$D2" && (pwd -W 2>/dev/null || pwd))"
+printf '{"tool_name":"Edit","cwd":"%s","tool_input":{"file_path":"%s/repo/src/server.js","old_string":"a","new_string":"b"}}' "$W2" "$W2" | node "$P/hooks/eci-secret-guard.js" 2>/dev/null
+check "hook blocks an edit inside the clean copy" "$?" "2"
+printf '{"tool_name":"Write","cwd":"%s","tool_input":{"file_path":"%s/repo/appsettings.Local.json","content":"{}"}}' "$W2" "$W2" | node "$P/hooks/eci-secret-guard.js" 2>/dev/null
+check "hook allows a new local override file" "$?" "0"
+printf '{"tool_name":"Bash","cwd":"%s","tool_input":{"command":"sed -i s/a/b/ repo/src/server.js"}}' "$W2" | bash "$P/hooks/eci-guard.sh" 2>/dev/null
+check "guard blocks sed -i inside repo/" "$?" "2"
+printf '{"tool_name":"Bash","cwd":"%s","tool_input":{"command":"git -C repo log --oneline > analysis/log.txt"}}' "$W2" | bash "$P/hooks/eci-guard.sh" 2>/dev/null
+check "guard allows reading the clean copy" "$?" "0"
+rm -rf "$D2/.eci-assessment"
+
+# Jira compliance (read-only; ticket records only)
+scaffold jira-compliance
+JC="$T/jira-compliance"
+out=$(cd "$JC" && node "$P/bin/eci-jira-check" 2>&1 | head -1)
+check "eci-jira-check scores the 21 controls" "$out" "Jira compliance: 6 pass, 2 partial, 11 fail, 2 not assessed (5 tickets, 4 commits); 13 suggestion candidates."
+check "J17 fails on the ticket with a password (key only)" "$(cd "$JC" && node -e 'const c=require("./analysis/jira/jira-compliance.json").controls.find(x=>x.id=="J17");console.log(c.status+" "+c.sample.join(","))')" "Fail ABC-2"
+check "J08 finds the commit without a ticket key" "$(cd "$JC" && node -e 'console.log(require("./analysis/jira/jira-compliance.json").controls.find(x=>x.id=="J08").pass_rate)')" "75"
+mkdir -p "$JC/analysis/suggestions" && cp "$JC/analysis/jira/suggestion-candidates.json" "$JC/analysis/suggestions/suggestions.json"
+(cd "$JC" && node "$P/bin/eci-suggestions" --check >/dev/null 2>&1); check "Jira suggestion candidates are valid suggestions" "$?" "0"
+out=$(cd "$JC" && node "$P/bin/eci-jira-insights" 2>&1 | head -1)
+check "eci-jira-insights summarises flow, defects and trace" "$out" "Jira insights: 5 tickets, 4 commits; 1 open (1 stale); 2 bugs; 3 tickets traced to code; 1 releases; 1 epics."
+check "eci-jira-insights finds done work with no code and cycle time" "$(cd "$JC" && node -e 'const r=require("./analysis/jira/insights.json");console.log(r.trace_summary.done_without_code,r.trace_summary.commits_without_key,r.flow.find(x=>x.type=="Story").cycle_median,r.defects.reopen_rate_pct)')" "1 1 0 50"
+check "eci-jira-insights writes the trace matrix" "$(grep -c "^ABC-" "$JC/analysis/jira/trace.csv")" "5"
+(cd "$JC" && node -e 'const f="analysis/jira/tickets.json",d=require("./"+f);d.tickets[0].description="copied ticket text";require("fs").writeFileSync(f,JSON.stringify(d))' && node "$P/bin/eci-jira-check" >/dev/null 2>&1); check "eci-jira-check refuses ticket text in the records" "$?" "1"
+(cd "$JC" && node "$P/bin/eci-jira-insights" >/dev/null 2>&1); check "eci-jira-insights refuses ticket text in the records" "$?" "1"
+
+node "$P/tests/check-agents.js" >/dev/null; check "agents/ files are valid and match the parallel plan" "$?" "0"
+
+check "question catalog has 15 categories" "$(grep -c '^## [0-9]' "$P/skills/ask/references/question-catalog.md")" "15"
+check "sample repo line 5 is the concatenated query (ask evals rely on it)" "$(sed -n 5p "$T/start-triggers/src/routes/orders.js" | grep -c 'Id = " +')" "1"
+
+rm -rf "$T"; echo; [ $fails -eq 0 ] && echo "All smoke checks passed." || echo "$fails smoke check(s) failed."; exit $([ $fails -eq 0 ] && echo 0 || echo 1)

@@ -5,7 +5,7 @@ title: "[feedback] "
 labels: feedback
 ---
 
-**Plugin version** (from `/plugin` or `plugins/analyze-app/.claude-plugin/plugin.json`):
+**Plugin version** (from `/plugin` or `plugins/eci-analyze-app/.claude-plugin/plugin.json`):
 
 **Stage** (inputs / analysis / security / test / modernize / start / status):
 

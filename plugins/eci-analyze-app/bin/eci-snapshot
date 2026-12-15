@@ -1,0 +1,52 @@
+#!/usr/bin/env node
+// eci-snapshot [work_dir] [--label text] [--trend] [--md file]
+// Saves the assessment's headline numbers for the current commit to analysis/history/<date>-<commit>.json,
+// then (always) rewrites analysis/history/trend.json and trend.md comparing every snapshot, oldest first.
+// --trend only rewrites the trend files without saving a new snapshot. Numbers only: no findings text,
+// code, paths or secrets. Read-only on the repository.
+'use strict';
+const fs = require('fs'), path = require('path'), cp = require('child_process');
+const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
+const a = L.args(process.argv.slice(2));
+let W = a._[0] ? path.resolve(a._[0]) : L.findWorkDir();
+if (W && path.basename(W).toLowerCase() === 'analysis' && !fs.existsSync(path.join(W, 'analysis'))) W = path.dirname(W);
+if (!W) { console.error('No assessment folder found (analysis/state.json).'); process.exit(2); }
+const A = path.join(W, 'analysis'), H = path.join(A, 'history');
+const readJ = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const csvRows = f => { if (!fs.existsSync(f)) return null; const r = fs.readFileSync(f, 'utf8').trim().split(/\r?\n/); const h = r.shift().split(',').map(s => s.trim().toLowerCase()); return r.map(x => { const c = x.split(','); return Object.fromEntries(h.map((k, i) => [k, c[i]])); }); };
+fs.mkdirSync(H, { recursive: true });
+
+if (!a.trend) {
+  const state = readJ(path.join(A, 'state.json')) || {};
+  const repo = fs.existsSync(path.join(W, 'repo')) ? path.join(W, 'repo') : W;
+  let commit = state.commit || '', date = '', files = null;
+  // The numbers describe the assessed commit (state.json "commit"); fall back to the clean copy's HEAD.
+  const g = args => cp.execFileSync('git', ['-C', repo, ...args], { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 }).toString().trim();
+  try { commit = commit ? g(['rev-parse', commit]) : g(['rev-parse', 'HEAD']); date = g(['log', '-1', '--format=%ad', '--date=short', commit]); files = g(['ls-tree', '-r', '--name-only', commit]).split('\n').filter(Boolean).length; } catch {}
+  let F = readJ(path.join(A, 'security', 'data', 'findings.json')); F = Array.isArray(F) ? F : (F && F.findings) || null;
+  const sev = F ? ['Critical', 'High', 'Medium', 'Low'].reduce((o, s) => (o[s] = F.filter(f => f.severity === s && !/^(fixed|closed|rejected|resolved|false positive)$/i.test(String(f.status || '').trim())).length, o), {}) : null;
+  const score = readJ(path.join(A, 'security', 'data', 'score.json'));
+  const cov = csvRows(path.join(A, 'coverage', 'reading-coverage.csv'));
+  const covTotal = cov && cov.find(r => /total/i.test(Object.values(r)[0] || ''));
+  const pct = covTotal ? Object.entries(covTotal).find(([k]) => /read/.test(k) && /%|pct|percent/.test(k)) : null;
+  const rb = csvRows(path.join(A, 'runbook', 'steps.csv')) || csvRows(path.join(A, 'source', 'runbook', 'steps.csv'));
+  const rbc = rb ? rb.reduce((o, r) => { const s = (r.status || '').split(' ')[0].toLowerCase() || 'unknown'; o[s] = (o[s] || 0) + 1; return o; }, {}) : null;
+  const fc = readJ(path.join(A, 'flowcharts', 'flowcharts.json')); const charts = fc ? (Array.isArray(fc) ? fc : fc.flowcharts || fc.charts || []) : null;
+  const stages = Object.fromEntries(Object.entries(state.stages || {}).map(([k, v]) => [k, v.status]));
+  const snap = { schema: 1, taken: new Date().toISOString(), label: a.label || '', commit, commit_date: date, plugin_version: state.plugin_version || '', stages,
+    repo_files: files, findings_open: sev, findings_total: F ? F.length : null, security_score: score ? score.overall : null, security_grade: score ? score.grade : null,
+    reading_coverage_pct: pct ? parseFloat(pct[1]) : null, flowcharts: charts ? charts.length : null, runbook_steps: rbc };
+  const f = path.join(H, `${(date || snap.taken.slice(0, 10))}-${(commit || 'nocommit').slice(0, 7)}.json`);
+  fs.writeFileSync(f, JSON.stringify(snap, null, 2));
+  console.log(`Snapshot saved: ${path.relative(process.cwd(), f)}`);
+}
+
+const snaps = fs.readdirSync(H).filter(f => /^\d{4}-\d{2}-\d{2}-.*\.json$/.test(f)).map(f => readJ(path.join(H, f))).filter(Boolean).sort((x, y) => String(x.taken).localeCompare(String(y.taken)));
+const d = (x, y) => (x == null || y == null) ? '' : (y - x > 0 ? ` (+${y - x})` : y - x < 0 ? ` (${y - x})` : ' (=)');
+const rows = snaps.map((s, i) => { const p = snaps[i - 1] || {}; const o = s.findings_open || {}, po = p.findings_open || {};
+  return `| ${s.commit_date || s.taken.slice(0, 10)} | ${(s.commit || '').slice(0, 7)} | ${s.security_score ?? '–'}${s.security_grade ? ' ' + s.security_grade : ''}${d(p.security_score, s.security_score)} | ${o.Critical ?? '–'}${d(po.Critical, o.Critical)} | ${o.High ?? '–'}${d(po.High, o.High)} | ${o.Medium ?? '–'}${d(po.Medium, o.Medium)} | ${s.reading_coverage_pct ?? '–'} | ${s.flowcharts ?? '–'} | ${s.repo_files ?? '–'}${d(p.repo_files, s.repo_files)} | ${L.esc(s.label || '')} |`; });
+const md = ['# Assessment trend', '', `${snaps.length} snapshot(s), oldest first. Brackets show the change from the previous snapshot.`, '',
+  '| Commit date | Commit | Security score | Open Critical | Open High | Open Medium | Code read % | Flowcharts | Files | Note |', '|---|---|---|---|---|---|---|---|---|---|', ...rows, ''].join('\n');
+fs.writeFileSync(path.join(H, 'trend.json'), JSON.stringify(snaps, null, 2));
+fs.writeFileSync(path.resolve(a.md || path.join(H, 'trend.md')), md);
+console.log(`Trend over ${snaps.length} snapshot(s): ${path.relative(process.cwd(), path.resolve(a.md || path.join(H, 'trend.md')))}`);

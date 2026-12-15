@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "ECI's guided process for analysing, security-assessing, testing and planning the modernization of any application repository.",
-    "version": "0.21.2"
+    "version": "0.22.0"
   },
   "plugins": [
     {
-      "name": "analyze-app",
-      "source": "./plugins/analyze-app",
-      "description": "Type /analyze-app:start: Claude interviews you for the inputs, then runs end-to-end analysis, security assessment, end-to-end testing and modernization planning on any repo, one stage at a time, and gives ranked suggestions with draft Jira tickets. It never changes the product.",
-      "version": "0.21.2",
+      "name": "eci-analyze-app",
+      "source": "./plugins/eci-analyze-app",
+      "description": "Type /eci-analyze-app:start: Claude interviews you for the inputs, then runs end-to-end analysis, security assessment, end-to-end testing and modernization planning on any repo, one stage at a time, and gives ranked suggestions with draft Jira tickets. It never changes the product.",
+      "version": "0.22.0",
       "category": "productivity"
     }
   ]

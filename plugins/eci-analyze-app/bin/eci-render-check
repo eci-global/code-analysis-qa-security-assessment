@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+// eci-render-check [--master file.html] [--out analysis/coverage/render] [--widths 1440,1000] [--themes light,dark]
+//                  [--no-screens] [--browser path] [--timeout 90]
+// Shared rule 15 as code. Opens the master in a headless Chromium browser (Edge or Chrome; or --browser /
+// ECI_BROWSER) once per view (#view=<id>) and for the first and last slide, at each width and theme, and checks:
+//   - the view opens (it is the one shown);
+//   - the top bar is one line high and exactly one top bar is visible (embedded pages hide theirs; a header row
+//     kept only for its search box does not count);
+//   - a reading view can scroll to its end (no overflow:hidden trapping the content);
+//   - the first data row of every visible table is not under its header;
+//   - no script errors; every in-page link (#...) resolves; ID links reach their row;
+//   - up to 12 # links per embedded page are clicked and must be handled by the page (never reload the master in the frame).
+// Saves a screenshot per view, width and theme in --out. Prints PASS/FAIL per view; exit 1 on any FAIL.
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
+const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
+const a = L.args(process.argv.slice(2));
+const W = L.findWorkDir();
+let master = a.master;
+if (!master && W) { const c = fs.readdirSync(path.join(W, 'analysis')).filter(f => /-End-to-End-Analysis\.html$/.test(f)); if (c.length) master = path.join(W, 'analysis', c[0]); }
+if (!master || !fs.existsSync(master)) { console.error('No master HTML found; pass --master.'); process.exit(2); }
+master = path.resolve(master);
+const outDir = path.resolve(a.out || path.join(path.dirname(master), 'coverage', 'render'));
+fs.mkdirSync(outDir, { recursive: true });
+const widths = String(a.widths || '1440,1000').split(',').map(Number);
+const themes = String(a.themes || 'light,dark').split(',');
+const timeout = (+a.timeout || 90) * 1000;
+
+function browser() {
+  const c = [a.browser, process.env.ECI_BROWSER,
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/microsoft-edge', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
+  return c.find(p => fs.existsSync(p));
+}
+const B = browser();
+if (!B) { console.error('No Edge or Chrome found; pass --browser or set ECI_BROWSER.'); process.exit(2); }
+
+const src = fs.readFileSync(master, 'utf8');
+const viewIds = [...new Set([...src.matchAll(/<[a-z]+\b[^>]*\bid="v-([\w-]+)"[^>]*>/gi)].filter(m => /\bclass="[^"]*\bview\b/.test(m[0])).map(m => m[1]))];
+const nSlides = (src.match(/<section class="slide/g) || []).length;
+const targets = viewIds.filter(v => v !== 'slides').map(v => ({ name: v, hash: '#view=' + v }));
+if (!targets.length && !nSlides) targets.push({ name: 'page', hash: '', page: true });
+if (nSlides) { targets.unshift({ name: 'slide-1', hash: '#s1', slide: true }); if (nSlides > 1) targets.push({ name: 'slide-' + nSlides, hash: '#s' + nSlides, slide: true }); }
+
+// probe runs inside the page; writes its findings into <pre id="eci-probe">
+const PROBE = (hash, theme) => `<script>(function(){var errs=[];addEventListener('error',function(e){errs.push(String(e.message||e))});
+if(${JSON.stringify(hash)})history.replaceState(null,'',${JSON.stringify(hash)});try{localStorage.setItem('eci-theme',${JSON.stringify(theme)})}catch(e){}
+addEventListener('load',function(){setTimeout(function(){var r={errors:errs,fails:[],notes:[]};var D=document;
+ var vis=function(el){var s=getComputedStyle(el);var b=el.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&b.width>0&&b.height>0};
+ var on=D.querySelector('.view.on');r.view=on?on.id:null;
+ var tb=D.querySelector('.topbar');if(tb){var h=tb.getBoundingClientRect().height;r.topbar=h;if(h>60)r.fails.push('top bar is '+Math.round(h)+'px high (wraps)');if(tb.scrollWidth>tb.clientWidth+2)r.fails.push('top bar content is cut off ('+tb.scrollWidth+'px of '+tb.clientWidth+'px)')}
+ var docs=[D];if(on){on.querySelectorAll('iframe').forEach(function(f){try{if(f.contentDocument)docs.push(f.contentDocument)}catch(e){r.notes.push('iframe not readable')}})}
+ var bars=0;docs.forEach(function(d,i){d.querySelectorAll('header.top,.topbar,body>header,[data-eci-header]').forEach(function(h){if(!vis(h))return;if(i&&h.querySelector('input,select,textarea')&&![].some.call(h.querySelectorAll('img,.app,.title,h1'),vis))return;bars++})});if(bars>1||(bars===0&&on))r.fails.push(bars+' top bars visible');
+ var scrollers=[];if(on&&on.classList.contains('docview'))scrollers.push(on);if(!on)scrollers.push(D.scrollingElement||D.documentElement);docs.slice(1).forEach(function(d){scrollers.push(d.scrollingElement||d.documentElement)});
+ [D.body,D.documentElement].concat(on?[on]:[]).forEach(function(el){var cs=getComputedStyle(el);if((cs.overflowY==='hidden'||cs.overflowY==='clip')&&el.scrollHeight>el.clientHeight+40&&!(on&&el!==on&&on.classList.contains('docview')))r.fails.push(el.tagName.toLowerCase()+(el.id?'#'+el.id:'')+' hides '+(el.scrollHeight-el.clientHeight)+'px of content (overflow hidden)')});
+ scrollers.forEach(function(s){var need=s.scrollHeight-s.clientHeight;if(need>40){s.scrollTop=need;if(s.scrollTop<need-40)r.fails.push('cannot scroll to the end ('+Math.round(s.scrollTop)+' of '+need+'px)');s.scrollTop=0}});
+ var tables=0,hidden=0;docs.forEach(function(d){(d===D&&on?on:d).querySelectorAll('table').forEach(function(t){var th=t.tHead&&t.tHead.rows[0],tr=t.tBodies[0]&&t.tBodies[0].rows[0];if(!th||!tr||!vis(t))return;tables++;
+   var b=tr.getBoundingClientRect();var hb=-1e9;[].forEach.call(th.cells,function(c){hb=Math.max(hb,c.getBoundingClientRect().bottom)});if(hb>b.top+2)hidden++})});
+ r.tables=tables;if(hidden)r.fails.push(hidden+' of '+tables+' tables have the first row under the header');
+ var broken=[],routes=[];docs.forEach(function(d,i){(d===D&&on?on:d).querySelectorAll('a[href^="#"]').forEach(function(x){var h=x.getAttribute('href');if(h==='#'||/^#(s\\d+|view=|doc-|flowchart-|module-)/.test(h))return;if(!d.getElementById(decodeURIComponent(h.slice(1))))(i?routes:broken).push(h)})});if(routes.length)r.notes.push(routes.length+' # links in the embedded page have no target there (page routes?): '+routes.slice(0,3).join(', '));
+ if(broken.length)r.fails.push(broken.length+' in-page links go nowhere (e.g. '+broken.slice(0,3).join(', ')+')');
+ var loose=0,tried=0;docs.slice(1).forEach(function(d){[].slice.call(d.querySelectorAll('a[href^="#"]')).filter(function(x){return x.getAttribute('href').length>1}).slice(0,12).forEach(function(x){tried++;var ev=new MouseEvent('click',{bubbles:true,cancelable:true,view:d.defaultView});if(x.dispatchEvent(ev))loose++});[].forEach.call(d.querySelectorAll('.eci-hit'),function(y){y.classList.remove('eci-hit')});var se=d.scrollingElement||d.documentElement;se.scrollTop=0});
+ r.clicked=tried;if(loose)r.fails.push(loose+' of '+tried+' # links in the embedded page are not handled (they would load the master inside the view)');
+ var lost=[];(on||D).querySelectorAll('a.idlink').forEach(function(x){var h=x.getAttribute('href');if(!D.getElementById(h.slice(1)))lost.push(h)});if(lost.length)r.fails.push(lost.length+' ID links have no row (e.g. '+lost.slice(0,3).join(', ')+')');
+ if(errs.length)r.fails.push('script errors: '+errs.slice(0,3).join(' | '));
+ var p=D.createElement('pre');p.id='eci-probe';p.textContent=JSON.stringify(r);D.body.appendChild(p)},1200)})})();<\/script>`;
+
+function runOnce(html, flags) {
+  const tmp = path.join(path.dirname(master), `.eci-render-${process.pid}-${Math.random().toString(36).slice(2, 8)}.html`);
+  fs.writeFileSync(tmp, html);
+  try {
+    const r = cp.spawnSync(B, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--virtual-time-budget=8000', ...flags, 'file:///' + tmp.replace(/\\/g, '/')],
+      { timeout, maxBuffer: 1024 * 1024 * 256, encoding: 'utf8' });
+    return r.error ? { error: r.error.code === 'ETIMEDOUT' ? 'timed out' : r.error.message, out: '' } : { out: r.stdout || '' };
+  } finally { try { fs.unlinkSync(tmp); } catch {} }
+}
+const inject = (hash, theme) => src.replace(/<head([^>]*)>/i, m => m + PROBE(hash, theme));
+
+let fail = 0; const report = [];
+for (const t of targets) for (const w of widths) for (const th of themes) {
+  const H = 1000, html = inject(t.hash, th);
+  const probeRun = th === themes[0] || themes.length === 1; // full DOM checks once per width; dark run only screenshots
+  let res = null;
+  if (probeRun) {
+    const r = runOnce(html, [`--window-size=${w},${H}`, '--dump-dom']);
+    const m = r.out.match(/<pre id="eci-probe">([\s\S]*?)<\/pre>/);
+    if (!m) res = { fails: [r.error ? 'browser ' + r.error : 'probe did not report (page did not finish loading)'] };
+    else { try { res = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')); } catch { res = { fails: ['probe output unreadable'] }; } }
+    if (!t.slide && !t.page && res.view && res.view !== 'v-' + t.name) res.fails.unshift(`opened ${res.view} instead`);
+  }
+  if (!a['no-screens']) runOnce(html, [`--window-size=${w},${H}`, `--screenshot=${path.join(outDir, `${t.name}-${w}-${th}.png`)}`]);
+  if (res) { const ok = !res.fails.length; if (!ok) fail++; report.push({ view: t.name, width: w, ...res });
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${t.name} @${w}${res.tables != null ? `  (${res.tables} tables)` : ''}${ok ? '' : '  — ' + res.fails.join('; ')}`); }
+}
+fs.writeFileSync(path.join(outDir, 'render-check.json'), JSON.stringify({ master: path.basename(master), at: new Date().toISOString(), report }, null, 1));
+console.log(`${fail ? fail + ' FAIL' : 'All PASS'} · ${targets.length} views × ${widths.length} widths · screenshots in ${outDir}`);
+process.exit(fail ? 1 : 0);

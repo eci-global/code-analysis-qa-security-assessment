@@ -1,0 +1,68 @@
+{
+  "plugin_version": "0.22.0",
+  "status": "running",
+  "started": "",
+  "updated": "",
+  "work_dir": "",
+  "inputs_file": "analysis/inputs.yaml",
+  "commit": "",
+  "stages": {
+    "analysis": {
+      "status": "pending",
+      "started": "",
+      "finished": "",
+      "steps_done": [],
+      "outputs": [],
+      "summary": ""
+    },
+    "security": {
+      "status": "pending",
+      "started": "",
+      "finished": "",
+      "steps_done": [],
+      "outputs": [],
+      "summary": ""
+    },
+    "test": {
+      "status": "pending",
+      "started": "",
+      "finished": "",
+      "steps_done": [],
+      "outputs": [],
+      "summary": ""
+    },
+    "modernize": {
+      "status": "pending",
+      "started": "",
+      "finished": "",
+      "steps_done": [],
+      "outputs": [],
+      "summary": ""
+    },
+    "score": {
+      "status": "pending",
+      "started": "",
+      "finished": "",
+      "steps_done": [],
+      "outputs": [],
+      "summary": ""
+    }
+  },
+  "history": [
+    { "from": "", "to": "", "date": "", "size": "", "files_changed": 0, "findings_fixed": 0, "findings_new": 0, "report": "analysis/delta/" }
+  ],
+  "parallel": [
+    {
+      "id": "A-5b",
+      "stage": "analysis",
+      "step": "5b database",
+      "agent": "eci-step-worker",
+      "status": "queued",
+      "started": "",
+      "finished": "",
+      "output": "analysis/database/"
+    }
+  ],
+  "gaps": [],
+  "master_html": "analysis/<PRODUCT_NAME>-End-to-End-Analysis.html"
+}

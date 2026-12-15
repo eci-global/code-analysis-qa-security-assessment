@@ -1,15 +1,15 @@
-# Checks for the analyze-app plugin.
+# Checks for the eci-analyze-app plugin.
 # - tools: free smoke test of the bin tools and hooks (no model calls). Runs on every PR and push.
-# - evals: `claude plugin eval` on the cases in plugins/analyze-app/evals. Costs API credit, so it runs
+# - evals: `claude plugin eval` on the cases in plugins/eci-analyze-app/evals. Costs API credit, so it runs
 #   on PRs that touch the plugin and on demand, only when the ANTHROPIC_API_KEY secret is set.
 name: plugin-eval
 
 on:
   pull_request:
-    paths: ['plugins/analyze-app/**', '.github/workflows/plugin-eval.yml']
+    paths: ['plugins/eci-analyze-app/**', '.github/workflows/plugin-eval.yml']
   push:
     branches: [main]
-    paths: ['plugins/analyze-app/**']
+    paths: ['plugins/eci-analyze-app/**']
   workflow_dispatch:
 
 permissions:
@@ -25,11 +25,11 @@ jobs:
           node-version: '20'
       - name: JSON files parse
         run: |
-          for f in .claude-plugin/marketplace.json plugins/analyze-app/.claude-plugin/plugin.json plugins/analyze-app/hooks/hooks.json; do
+          for f in .claude-plugin/marketplace.json plugins/eci-analyze-app/.claude-plugin/plugin.json plugins/eci-analyze-app/hooks/hooks.json; do
             node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" && echo "ok $f"
           done
       - name: Tools smoke test
-        run: bash plugins/analyze-app/tests/tools-smoke.sh
+        run: bash plugins/eci-analyze-app/tests/tools-smoke.sh
 
   evals:
     needs: tools
@@ -52,7 +52,7 @@ jobs:
           npm install -g @anthropic-ai/claude-code
       - name: Run plugin evals
         if: env.ANTHROPIC_API_KEY != ''
-        working-directory: plugins/analyze-app
+        working-directory: plugins/eci-analyze-app
         run: |
           claude plugin eval . --trust-plugin --scaffold --runs 2 --threshold 0.8 \
             --model claude-sonnet-5-5 --judge-model claude-haiku-5-5 \
@@ -63,6 +63,6 @@ jobs:
         with:
           name: plugin-eval-results
           path: |
-            plugins/analyze-app/results.json
-            plugins/analyze-app/evals/results/
+            plugins/eci-analyze-app/results.json
+            plugins/eci-analyze-app/evals/results/
           if-no-files-found: ignore

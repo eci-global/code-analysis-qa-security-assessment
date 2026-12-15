@@ -1,6 +1,6 @@
-# Questions you can ask analyze-app
+# Questions you can ask eci-analyze-app
 
-Open a folder with the code in Claude Code and type `/analyze-app:ask` followed by your question, or just ask in plain words. The questions below are examples: change the names (the screen, table, service, module) to the ones in your application. Ask in your own words; you don't need to match these exactly.
+Open a folder with the code in Claude Code and type `/eci-analyze-app:ask` followed by your question, or just ask in plain words. The questions below are examples: change the names (the screen, table, service, module) to the ones in your application. Ask in your own words; you don't need to match these exactly.
 
 **Depth** tells you roughly how long an answer takes and how much it reads:
 
@@ -15,7 +15,7 @@ Every answer ends with how sure it is, what it did not read, and the next step i
 
 What it will not do for a question: change code (it suggests changes instead; see area 15), run or install the application (that is the testing stage, with your approval), or send anything outside your machine.
 
-The method behind each kind of question is in the [question catalog](../plugins/analyze-app/skills/ask/references/question-catalog.md).
+The method behind each kind of question is in the [question catalog](../plugins/eci-analyze-app/skills/ask/references/question-catalog.md).
 
 ---
 
@@ -254,7 +254,7 @@ The method behind each kind of question is in the [question catalog](../plugins/
 
 ## 15. Suggestions and Jira drafts
 
-analyze-app never changes the product. Questions like these get evidence-based suggestions with effort, priority and draft Jira tickets for the team to create; `/analyze-app:suggest` builds the whole list, optionally for one area or module.
+eci-analyze-app never changes the product. Questions like these get evidence-based suggestions with effort, priority and draft Jira tickets for the team to create; `/eci-analyze-app:suggest` builds the whole list, optionally for one area or module.
 
 | Depth | Question |
 |---|---|
