@@ -39,6 +39,13 @@ printf '# Sample Orders\n\n| Severity | Finding |\n|---|---|\n| Critical | SQL b
 (cd "$T/master" && node "$P/bin/eci-build-master" analysis/master.json >/dev/null 2>&1); check "eci-build-master builds the master" "$?" "0"
 check "one master HTML written" "$(ls "$T/master/analysis/"*-End-to-End-Analysis.html 2>/dev/null | wc -l | tr -d ' ')" "1"
 
+scaffold delta-report
+D="$T/delta-report"; SC="node $P/bin/eci-security-score --findings analysis/security/data/findings.json --out analysis/security/data/score.json"
+J="$(cd "$D" && $SC >/dev/null 2>&1; node "$P/bin/eci-snapshot" --label before >/dev/null 2>&1; node "$P/bin/eci-delta" --json d.json >/dev/null 2>&1; node -e 'const d=require("./d.json");console.log(d.files_changed+" "+d.findings_touched.map(x=>x.id).join(",")+" "+d.flowcharts_touched.length+" "+d.runbook_steps_touched.length+" "+d.size)')"
+check "eci-delta: 3 files, V01 touched, 1 flowchart, 1 runbook step, small" "$J" "3 V01 1 1 small"
+(cd "$D" && node -e 'const f="analysis/security/data/findings.json",a=require("./"+f);a[0].status="fixed";require("fs").writeFileSync(f,JSON.stringify(a))' && git -C repo rev-parse HEAD > head.txt && node -e 'const f="analysis/state.json",s=require("./"+f);s.commit=require("fs").readFileSync("head.txt","utf8").trim();require("fs").writeFileSync(f,JSON.stringify(s))' && $SC >/dev/null 2>&1 && node "$P/bin/eci-snapshot" --label after >/dev/null 2>&1)
+check "eci-snapshot: trend has two points, score 39 then 100" "$(cd "$D" && node -e 'const t=require("./analysis/history/trend.json");const p=t.points||t;console.log(p.length+" "+p.map(x=>x.security_score).join(","))')" "2 39,100"
+
 node "$P/tests/check-agents.js" >/dev/null; check "agents/ files are valid and match the parallel plan" "$?" "0"
 
 check "question catalog has 14 categories" "$(grep -c '^## [0-9]' "$P/skills/ask/references/question-catalog.md")" "14"

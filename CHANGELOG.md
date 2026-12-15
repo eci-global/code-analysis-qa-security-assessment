@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0
+- New command /analyze-app:delta (skills/delta): brings a finished assessment up to date. It moves the clean copy to the new commit, measures the change, asks once (update now, report only, or full re-run) and redoes only the touched scope in parallel waves: touched findings re-verified, changed modules re-read, touched flowcharts redrawn, touched runbook steps returned to From code, score and touched scorecard domains recomputed.
+- New tool eci-delta: files changed by status, module (from the reading log) and kind (code, database, UI, config, dependencies, pipeline, tests, docs), the findings, flowcharts and runbook steps that cite them, the steps to re-run and a size (small, medium, large); writes analysis/delta/.
+- New tool eci-snapshot: headline numbers for the assessed commit in analysis/history/, with trend.json and trend.md across all snapshots. Every stage now records its commit and saves a snapshot when it finishes.
+- History is never deleted: findings gone from the code become fixed with fixed_in, new ones get found_in; state.json keeps a history of updates; the master gains Changes and Trend views.
+- eci-security-score leaves out findings whose status is fixed, closed, rejected, resolved or false positive.
+- New shared rule 20 (changes since the last assessment); usage records carry command delta with size and counts; status shows the assessed commit and trend; the session-start hook points to /analyze-app:delta when a finished assessment is more than 14 days old.
+- Checks: smoke checks for eci-delta and eci-snapshot on a two-commit sample; a new eval case (delta-report) checks the delta skill and tool are used and no stage is started.
+
 ## 0.17.0
 - New command /analyze-app:ask (skills/ask): answers any software engineering question about a repository at the depth it needs (L1 fact, L2 explain or trace, L3 assess one area, L4 cross-cutting or enterprise) with evidence, confidence and one go-deeper offer, instead of running a full stage. Also picks up plain-language questions about the code.
 - Question catalog (skills/ask/references/question-catalog.md): 14 categories from fundamentals to enterprise architecture (orientation, navigation, code quality, data, UI, integrations, security, testing, build and operations, performance, change impact and estimation, architecture, enterprise architecture, delivery and people), about 70 question types, each with its method, evidence and the procedure step or tool to reuse.

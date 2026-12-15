@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+// eci-delta [work_dir] [--base <commit>] [--head <rev>] [--repo <path>] [--json file] [--md file]
+// What changed in the repository since the assessed commit, and what that touches in the assessment:
+// files by status, module and kind; findings, flowcharts and runbook steps that cite changed files;
+// and which procedure steps to re-run. Read-only: runs git diff/log on the clean copy, changes nothing.
+// Defaults: work_dir = the folder holding analysis/state.json; repo = <work_dir>/repo (the clean copy);
+// base = state.json "commit"; head = HEAD of the repo. Exit 0 = report written, 2 = cannot run.
+'use strict';
+const fs = require('fs'), path = require('path'), cp = require('child_process');
+const L = require(path.join(__dirname, '..', 'tools', 'lib.js'));
+const a = L.args(process.argv.slice(2));
+let W = a._[0] ? path.resolve(a._[0]) : L.findWorkDir();
+if (W && path.basename(W).toLowerCase() === 'analysis' && !fs.existsSync(path.join(W, 'analysis'))) W = path.dirname(W);
+if (!W) { console.error('No assessment folder found (analysis/state.json).'); process.exit(2); }
+const A = path.join(W, 'analysis');
+const readJ = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const state = readJ(path.join(A, 'state.json')) || {};
+const repo = path.resolve(a.repo || (fs.existsSync(path.join(W, 'repo')) ? path.join(W, 'repo') : W));
+const git = (...args) => cp.execFileSync('git', ['-C', repo, ...args], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 }).toString();
+let head, base;
+try { head = git('rev-parse', a.head || 'HEAD').trim(); } catch { console.error(`Not a git repository: ${repo}`); process.exit(2); }
+base = a.base || state.commit;
+if (!base) { console.error('No base commit: pass --base or record "commit" in analysis/state.json.'); process.exit(2); }
+try { base = git('rev-parse', base).trim(); } catch { console.error(`Base commit ${base} is not in ${repo}. Fetch more history (git fetch --unshallow) or pass --base.`); process.exit(2); }
+
+// Changed files with status and line counts.
+const files = new Map();
+for (const line of git('diff', '--name-status', '-M', base, head).split('\n').filter(Boolean)) {
+  const [st, p1, p2] = line.split('\t'); const s = st[0];
+  const file = (s === 'R' || s === 'C') ? p2 : p1;
+  files.set(file, { file, status: { A: 'added', M: 'modified', D: 'deleted', R: 'renamed', C: 'copied', T: 'type changed' }[s] || s, from: s === 'R' ? p1 : undefined, added: 0, removed: 0 });
+}
+for (const line of git('diff', '--numstat', '-M', base, head).split('\n').filter(Boolean)) {
+  const [ad, rm, ...rest] = line.split('\t'); let f = rest.join('\t');
+  const m = f.match(/^(.*)\{(.*) => (.*)\}(.*)$/); if (m) f = (m[1] + m[3] + m[4]).replace(/\/\//g, '/'); else if (f.includes(' => ')) f = f.split(' => ')[1];
+  const e = files.get(f); if (e) { e.added = ad === '-' ? 0 : +ad; e.removed = rm === '-' ? 0 : +rm; e.binary = ad === '-'; }
+}
+const commits = git('log', '--format=%H\t%ad\t%an', '--date=short', `${base}..${head}`).split('\n').filter(Boolean);
+const authors = new Set(commits.map(c => c.split('\t')[2]));
+
+// Kind of each file, and the procedure steps a change of that kind affects.
+const KINDS = [
+  ['tests', /(^|\/)(tests?|spec|__tests__|e2e)(\/|$)|\.(test|spec)\.[a-z]+$|Tests?\.(cs|java|kt|py)$/i, ['A 5g testing and QA', 'T test plan']],
+  ['pipeline', /(^|\/)(\.github\/workflows|\.gitlab-ci|azure-pipelines|Jenkinsfile|\.circleci|buildspec|deploy|helm|k8s|terraform|\.pipelines)|\.(tf|bicep)$|Dockerfile$/i, ['A 5f delivery', 'S M9 pipelines', 'R operations runbook']],
+  ['dependencies', /(^|\/)(package(-lock)?\.json|yarn\.lock|pnpm-lock\.yaml|packages\.config|.*\.csproj|.*\.vbproj|Directory\.Packages\.props|pom\.xml|build\.gradle(\.kts)?|requirements.*\.txt|Pipfile(\.lock)?|poetry\.lock|go\.(mod|sum)|Gemfile(\.lock)?|composer\.(json|lock)|Cargo\.(toml|lock))$/i, ['A Step 2 inventory', 'S M4 dependencies (SCA)', 'C supply-chain KPIs']],
+  ['database', /\.(sql|ddl|dacpac|sqlproj)$|(^|\/)(migrations?|db|database|schema)(\/|$)/i, ['A 5b database', 'S M1 SQL rules', 'S M7 data classification']],
+  ['config', /\.(config|json|ya?ml|ini|env|properties|toml|xml)$|(^|\/)appsettings/i, ['A 5d cross-cutting (configuration)', 'S M8 configuration', 'S M5 secrets']],
+  ['ui', /\.(aspx|ascx|cshtml|razor|xaml|resx|designer\.cs|vue|svelte|jsx|tsx|html?|css|scss|less|frm|dfm)$/i, ['A 5c UI screens']],
+  ['docs', /\.(md|txt|rst|adoc|docx?|pdf)$/i, []],
+  ['code', /\.(cs|vb|java|kt|scala|py|rb|php|go|rs|js|mjs|cjs|ts|c|cc|cpp|h|hpp|m|swift|pl|ps1|psm1|sh|bas|cls|pas)$/i, ['A 5 code metrics', 'A module pages and flowcharts', 'S M1 static scan', 'S M3 trust boundaries']],
+];
+const kindOf = f => (KINDS.find(k => k[1].test(f)) || ['other'])[0];
+
+// Module of each file from the scan log (file,module,...), else the top folder.
+const modOf = new Map();
+const scan = path.join(A, 'coverage', 'scan-log.csv');
+if (fs.existsSync(scan)) {
+  const rows = fs.readFileSync(scan, 'utf8').split(/\r?\n/); const h = (rows.shift() || '').toLowerCase().split(',');
+  const fi = h.indexOf('file'), mi = h.indexOf('module');
+  if (fi >= 0 && mi >= 0) for (const r of rows) { const c = r.split(','); if (c[fi] && c[mi]) modOf.set(c[fi].replace(/\\/g, '/').replace(/^\.\//, ''), c[mi]); }
+}
+const moduleOf = f => modOf.get(f) || (modOf.size ? [...modOf.keys()].filter(k => path.posix.dirname(k) === path.posix.dirname(f)).map(k => modOf.get(k))[0] : null) || (f.includes('/') ? f.split('/')[0] : '(root)');
+for (const e of files.values()) { e.kind = kindOf(e.file); e.module = moduleOf(e.file); }
+
+// Assessment items that cite a changed file: findings, flowcharts, runbook steps.
+const changed = [...files.values()];
+const cites = (text, f) => { const b = path.posix.basename(f); return text.includes(f) || (b.length > 4 && new RegExp(`(^|[\\s/\\\\"'(·,])${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([:#\\s"',)·]|$)`).test(text)); };
+const touchedBy = (items, idOf) => items.map(it => { const t = JSON.stringify(it); const hits = changed.filter(e => cites(t, e.file) || (e.from && cites(t, e.from))); return hits.length ? { id: idOf(it), files: hits.map(e => `${e.file} (${e.status})`) } : null; }).filter(Boolean);
+let F = readJ(path.join(A, 'security', 'data', 'findings.json')); F = Array.isArray(F) ? F : (F && F.findings) || [];
+const findings = touchedBy(F, f => f.id);
+let FC = readJ(path.join(A, 'flowcharts', 'flowcharts.json')); const charts = FC ? (Array.isArray(FC) ? FC : FC.flowcharts || FC.charts || []) : [];
+const flowcharts = touchedBy(charts, c => c.id || c.title);
+const rbPath = ['runbook/steps.csv', 'source/runbook/steps.csv'].map(p => path.join(A, p)).find(p => fs.existsSync(p));
+const runbook = rbPath ? fs.readFileSync(rbPath, 'utf8').split(/\r?\n/).slice(1).filter(Boolean).map(r => ({ id: r.split(',')[0], r })).filter(x => changed.some(e => cites(x.r, e.file))).map(x => ({ id: x.id })) : [];
+
+// Group and decide what to re-run.
+const group = key => { const m = {}; for (const e of changed) { const k = e[key]; (m[k] = m[k] || { files: 0, added: 0, removed: 0, statuses: {} }); m[k].files++; m[k].added += e.added; m[k].removed += e.removed; m[k].statuses[e.status] = (m[k].statuses[e.status] || 0) + 1; } return Object.entries(m).sort((x, y) => (y[1].added + y[1].removed) - (x[1].added + x[1].removed)).map(([name, v]) => ({ name, ...v })); };
+const byKind = group('kind'), byModule = group('module');
+const steps = new Set(); for (const k of byKind) for (const s of (KINDS.find(x => x[0] === k.name) || [, , []])[2]) steps.add(s);
+if (findings.length) steps.add('S re-verify findings in changed files (finding-verifier)');
+if (flowcharts.length) steps.add('A redraw flowcharts that cite changed files (flowchart-author)');
+if (runbook.length) steps.add('R refresh runbook steps that cite changed files');
+if (changed.length) { steps.add('S security score (eci-security-score)'); steps.add('C scorecard refresh for affected domains'); }
+const totalLines = changed.reduce((t, e) => t + e.added + e.removed, 0);
+const size = !changed.length ? 'none' : totalLines < 500 && changed.length < 30 ? 'small' : totalLines < 5000 && changed.length < 300 ? 'medium' : 'large';
+
+const out = { base, head, base_date: (git('log', '-1', '--format=%ad', '--date=short', base) || '').trim(), head_date: (git('log', '-1', '--format=%ad', '--date=short', head) || '').trim(),
+  commits: commits.length, authors: authors.size, files_changed: changed.length, lines_added: changed.reduce((t, e) => t + e.added, 0), lines_removed: changed.reduce((t, e) => t + e.removed, 0), size,
+  by_kind: byKind, by_module: byModule, findings_touched: findings, flowcharts_touched: flowcharts, runbook_steps_touched: runbook,
+  rerun: [...steps], files: changed };
+const jf = path.resolve(a.json || path.join(A, 'delta', `delta-${base.slice(0, 7)}-${head.slice(0, 7)}.json`));
+fs.mkdirSync(path.dirname(jf), { recursive: true }); fs.writeFileSync(jf, JSON.stringify(out, null, 2));
+const t = (rows, cols) => rows.length ? [`| ${cols.map(c => c[0]).join(' | ')} |`, `|${cols.map(() => '---').join('|')}|`, ...rows.map(r => `| ${cols.map(c => c[1](r)).join(' | ')} |`)].join('\n') : '_None._';
+const md = [`# Changes since the assessment: ${base.slice(0, 7)} → ${head.slice(0, 7)}`, '',
+  `${out.commits} commits by ${out.authors} people between ${out.base_date} and ${out.head_date}: ${out.files_changed} files changed, +${out.lines_added} / −${out.lines_removed} lines. Size of change: **${size}**.`, '',
+  '## By kind of file', '', t(byKind, [['Kind', r => r.name], ['Files', r => r.files], ['Lines +/−', r => `+${r.added} / −${r.removed}`]]), '',
+  '## By module', '', t(byModule.slice(0, 40), [['Module', r => L.esc(r.name)], ['Files', r => r.files], ['Lines +/−', r => `+${r.added} / −${r.removed}`], ['Status', r => Object.entries(r.statuses).map(([k, v]) => `${v} ${k}`).join(', ')]]), '',
+  '## Findings that cite changed files (re-verify)', '', t(findings, [['Finding', r => r.id], ['Changed files', r => r.files.map(L.esc).join('<br>')]]), '',
+  '## Flowcharts that cite changed files (redraw or confirm)', '', t(flowcharts, [['Flowchart', r => L.esc(r.id)], ['Changed files', r => r.files.map(L.esc).join('<br>')]]), '',
+  '## Runbook steps that cite changed files', '', t(runbook, [['Step', r => L.esc(r.id)]]), '',
+  '## Steps to re-run, on the changed scope only', '', ...out.rerun.map(s => `- ${s}`), ''].join('\n');
+const mf = path.resolve(a.md || jf.replace(/\.json$/, '.md')); fs.writeFileSync(mf, md);
+console.log(`${out.commits} commits, ${out.files_changed} files, +${out.lines_added}/-${out.lines_removed} lines (${size}); ` +
+  `${findings.length} findings, ${flowcharts.length} flowcharts, ${runbook.length} runbook steps cite changed files; ${out.rerun.length} steps to re-run.`);
+console.log(`Wrote ${path.relative(process.cwd(), jf)} and ${path.relative(process.cwd(), mf)}`);

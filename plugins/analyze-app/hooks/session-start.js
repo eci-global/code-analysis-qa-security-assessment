@@ -10,7 +10,15 @@ let input = ''; process.stdin.on('data', d => input += d); process.stdin.on('end
   for (;;) { const f = path.join(d, 'analysis', 'state.json'); if (fs.existsSync(f)) { sf = f; break; } const p = path.dirname(d); if (p === d) break; d = p; }
   if (!sf) process.exit(0);
   try { st = JSON.parse(fs.readFileSync(sf, 'utf8')); } catch { process.exit(0); }
-  if (!st || st.status === 'complete') process.exit(0);
+  if (!st) process.exit(0);
+  if (st.status === 'complete') {
+    // A finished assessment: if it is more than 14 days old, point at /analyze-app:delta (shared rule 20).
+    const hist = Array.isArray(st.history) ? st.history : [];
+    const times = Object.values(st.stages || {}).map(x => x && x.finished_at).concat(hist.map(h => h && h.date)).filter(Boolean).map(t => Date.parse(t)).filter(n => !isNaN(n));
+    const last = times.length ? Math.max(...times) : NaN, days = Math.floor((Date.now() - last) / 864e5);
+    if (!isNaN(last) && days > 14) process.stdout.write(`analyze-app: the assessment in ${d} was last brought up to date ${days} days ago (commit ${String(st.commit || '?').slice(0, 7)}). If the user asks what changed or wants it current, use /analyze-app:delta, which redoes only what the change touches.\n`);
+    process.exit(0);
+  }
   const stages = st.stages || {};
   const names = { analysis: 'A analysis', security: 'S security', test: 'T testing', modernize: 'M modernization', score: 'C scorecard' };
   const done = Object.keys(stages).filter(k => stages[k].status === 'done').map(k => names[k] || k);

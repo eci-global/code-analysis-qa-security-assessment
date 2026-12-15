@@ -21,6 +21,6 @@ Read [references/procedure.md](references/procedure.md) in full and carry out ev
 ## When you finish
 1. Rebuild the master HTML so this stage's results are in it.
 2. Run the procedure's own "Check before you finish" list.
-3. Mark the stage `done` in `state.json` with outputs, headline numbers and gaps.
+3. Mark the stage `done` in `state.json` with outputs, headline numbers and gaps, and record the assessed commit in `state.json` `commit`; then run `eci-snapshot --label "test"` so the trend has a point for it (shared rule 20).
 4. Update the usage record (shared rule 16): this stage's status, minutes and counts; if run on its own, create the record first with `command: test`.
 5. Reply in the procedure's "Reply to me with" format. If you were started by `/analyze-app:start`, hand back to it for the checkpoint; if run on its own and no later stage is running, remove the marker file.

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: delta-report
+tags: [delta, tools]
+context:
+  scaffold_script: fixture.sh

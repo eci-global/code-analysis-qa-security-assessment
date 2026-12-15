@@ -114,7 +114,7 @@ Type these in the Code tab's message box (or the CLI). **All three steps are nee
 ```
 
 > [!TIP]
-> ✅ You should see **`1 plugin · 10 skills · 6 agents`** and the plugin's hooks (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **analyze-app**.
+> ✅ You should see **`1 plugin · 11 skills · 6 agents`** and the plugin's hooks (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **analyze-app**.
 >
 > 🔄 **Update later:** `/plugin marketplace update eci-code-assessment`, then `/reload-plugins`.
 
@@ -145,6 +145,14 @@ Not every question needs a full assessment. Type **`/analyze-app:ask`** followed
 
 It covers 14 areas, from fundamentals to enterprise architecture: orientation, code navigation, code quality, data and database, UI, APIs and integrations, security, testing, build and operations, performance, change impact and estimation, architecture, enterprise architecture, and delivery and people. **See [Questions you can ask](docs/questions-you-can-ask.md)** for 155 example questions by area and depth. How each kind is answered is in the [question catalog](plugins/analyze-app/skills/ask/references/question-catalog.md). Answers to L3 and L4 questions are kept in `analysis/answers/`; it never changes code, runs the application or sends anything anywhere.
 
+## Keep it current (changes since the last assessment)
+
+Code moves on after an assessment. Type **`/analyze-app:delta`** (or ask "what changed since the last assessment?") in the assessment folder. It moves the clean copy to the latest commit, lists what changed by module and kind, and names the findings, flowcharts and runbook steps that cite a changed file. Then you choose: **update now** (it redoes only that scope, in parallel), **report only**, or a **full re-run** (suggested when the change is large or the stack changed).
+
+- Findings are never deleted: one that is gone becomes **fixed** (with the commit), a new one is marked **new**.
+- Every stage, and every delta, saves a **snapshot** of the headline numbers (open findings by severity, security score, coverage, flowcharts, runbook steps), so the master gains a **Trend** view and a **Changes** view per update.
+- `/analyze-app:status` shows the assessed commit and the last trend points; a new session reminds you when a finished assessment is more than 14 days old.
+
 ## Commands
 
 | Command | What it does |
@@ -159,6 +167,7 @@ It covers 14 areas, from fundamentals to enterprise architecture: orientation, c
 | `/analyze-app:score` | 📈 Run only Stage C (scorecard, KPIs, governance) |
 | `/analyze-app:runbook` | 📘 Write or refresh the development and operations runbooks |
 | `/analyze-app:ask` | 💡 Ask any question about the code, from a quick fact to enterprise architecture |
+| `/analyze-app:delta` | 🔄 What changed since the last assessment; update only that scope |
 
 ## Built-in tools and checks
 
@@ -171,6 +180,8 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 | `eci-secret-scan` | Finds key, token, password and connection-string shapes (and emails, phone numbers, IP addresses to review) in the outputs. Prints the place and type only, never the value. |
 | `eci-security-score` | Computes the security score and grade with the fixed method, so products scored by different teams compare. |
 | `eci-check-outputs` | Final checks before sharing: right number of HTML files for the chosen format, outputs kept out of git, no secret shapes, every finding has a file and line, every runbook step has a status. |
+| `eci-delta` | What changed since the assessed commit: files by module and kind, the findings, flowcharts and runbook steps that cite them, the steps to re-run, and the size (small, medium, large). |
+| `eci-snapshot` | Saves the headline numbers for the assessed commit in `analysis/history/` and rewrites the trend across all snapshots. |
 
 Two hooks back them up: a **secret guard** blocks any write into `analysis/` that contains a secret shape while an assessment runs, and at **session start** (including after a long conversation is compacted) Claude is told which stage is next and to re-read the inputs and rules.
 
@@ -212,7 +223,7 @@ This is a **Claude Code** plugin. What matters is that Claude Code is running it
 - **ECI connectors** (Lore, Atlassian, Microsoft 365, BuildBetter): in the desktop app they come from your claude.ai organisation; in the CLI or an editor, check with `/mcp` that they're connected. If one is missing, the plugin records it as a gap and carries on.
 - **How the interview looks:** dialogs in the desktop app and editor extensions, a selection prompt in the CLI. Same questions either way.
 
-To confirm a new setup, run `/reload-plugins` after installing: it should report analyze-app with 10 skills, 6 agents and its hooks (plus anything else you have installed).
+To confirm a new setup, run `/reload-plugins` after installing: it should report analyze-app with 11 skills, 6 agents and its hooks (plus anything else you have installed).
 
 ## Usage dashboard
 

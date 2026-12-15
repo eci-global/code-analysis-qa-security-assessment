@@ -5,7 +5,7 @@
 //   confidence Confirmed 1.0, Likely 0.7, Needs check 0.4; weighted = sum(area x weight)/100;
 //   caps: open Critical (Confirmed or Likely) 39, open High 69, open Medium 89; overall = min(weighted, cap);
 //   grades A 90+ Strong, B 75+ Good, C 60+ Fair, D 40+ Weak, F Poor. Projections remove findings wave by wave.
-// findings.json: an array or {findings:[...]}, each {id, severity, verified, area?, wave?, size?}.
+// findings.json: an array or {findings:[...]}, each {id, severity, verified, area?, wave?, size?, status?}; status fixed/closed/rejected = not counted.
 // areas.json (optional): [{id, name, weight, ids:[finding ids], what?}]; otherwise each finding's "area"
 //   (an id or name below) picks one of the ten default areas.
 // waves.json (optional): {"quick_wins":[ids], "Now":[ids], "Then":[ids], "Later":[ids]}; otherwise each
@@ -47,7 +47,9 @@ let W = { quick_wins: [], Now: [], Then: [], Later: [] };
 if (a.waves) W = Object.assign(W, J(a.waves));
 else for (const f of F) { const w = String(f.wave || ''); const k = /quick/i.test(w) ? 'quick_wins' : /^now/i.test(w) ? 'Now' : /^then/i.test(w) ? 'Then' : /^later/i.test(w) ? 'Later' : null; if (k) W[k].push(f.id); }
 const last = {}; for (const k of ['quick_wins', 'Now', 'Then', 'Later']) for (const id of W[k] || []) last[id] = k;
-const ALL = new Set(F.map(f => f.id)); let open = new Set(ALL);
+// Findings marked fixed, closed or rejected (status) no longer count: the score is for the code as it stands.
+const CLOSED = /^(fixed|closed|rejected|resolved|false positive)$/i;
+const ALL = new Set(F.filter(f => !CLOSED.test(String(f.status || '').trim())).map(f => f.id)); let open = new Set(ALL);
 const now = score(ALL), steps = [{ id: 'today', name: 'Today', fixed: [], r: now }];
 for (const [k, name] of [['quick_wins', 'Wave 0: quick wins'], ['Now', 'Wave 1: Now (2 weeks)'], ['Then', 'Wave 2: Then (90 days)'], ['Later', 'Wave 3: Later']]) {
   const ids = Object.keys(last).filter(id => last[id] === k && open.has(id)); if (!ids.length) continue;
