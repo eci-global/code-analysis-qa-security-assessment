@@ -51,12 +51,6 @@
 
 <img src="docs/images/benefits.svg" alt="How it helps each team" width="100%">
 
-## What the flowcharts look like
-
-Every flowchart is drawn by the same ECI flowchart viewer ([plugins/analyze-app/templates/flowcharts/](plugins/analyze-app/templates/flowcharts/)), from data the analysis writes, so every team's reports look and work the same: nine step types with their own shapes and colours, green yes and red no arrows, full text in every box, filters by family and module, and a page per module showing all of its charts. Example with made-up data:
-
-<img src="docs/images/flowchart-viewer.png" alt="Example flowchart in the ECI flowchart viewer: order to invoice, with decisions, a credit-hold exception and database steps" width="100%">
-
 ## How it works: scripts measure, Claude understands
 
 Claude does **not** read every line of a large codebase; no model can hold millions of lines at once, and it would be slow and costly. Instead it splits the work:
