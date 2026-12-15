@@ -44,7 +44,12 @@ out=$(cd "$T/master" && node "$P/bin/eci-build-master" analysis/master.json 2>&1
 check "eci-build-master warns about a dead link in an embedded page" "$(echo "$out" | grep -c "1 link(s) in catalogs/Hub.html point to no view and no file: Gone.md")" "1"
 H="$(ls "$T/master/analysis/"*-End-to-End-Analysis.html)"
 check "embedded pages keep their folder and the master guards against nesting" "$(grep -c "data-dir=\"catalogs/\"" "$H") $([ "$(grep -o "eciReset" "$H" | wc -l)" -ge 2 ] && echo yes)" "1 yes"
-check "embedded pages hide their own header" "$(grep -c "html.embedded body>header" "$P/bin/eci-build-master")" "1"
+check "embedded pages hide their header but keep a search box in it" "$(grep -c "CTL = 'input,select,textarea'" "$P/bin/eci-build-master")" "1"
+check "embedded pages send only master routes to the master" "$(grep -c "var MR=/^#(s" "$P/bin/eci-build-master")" "1"
+printf '# Sample Orders\n\nFinding V01 is the worst; see the [overview](#overview_part).\n\n## Overview part\n\n| ID | Finding |\n|---|---|\n| V01 | SQL built from input |\n' > "$T/master/analysis/README.md"
+out=$(cd "$T/master" && node "$P/bin/eci-build-master" analysis/master.json 2>&1); H="$(ls "$T/master/analysis/"*-End-to-End-Analysis.html)"
+check "IDs in table rows become anchors and mentions link to them" "$(echo "$out" | grep -c " 1 ID links") $(grep -c 'tr id="doc-readme-id-v01"' "$H") $(grep -c 'class="idlink" href="#doc-readme-id-v01"' "$H")" "1 1 1"
+check "in-part # links get the part prefix" "$(grep -c 'href="#doc-readme-overview_part"' "$H")" "1"
 
 scaffold delta-report
 D="$T/delta-report"; SC="node $P/bin/eci-security-score --findings analysis/security/data/findings.json --out analysis/security/data/score.json"

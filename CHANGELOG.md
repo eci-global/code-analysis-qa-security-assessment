@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.2
+- Master HTML, embedded pages: a page header that holds a search box or other control keeps the control and hides only its logo, title and meta line (0.21.1 hid the whole header, search box included).
+- Embedded pages handle every # link themselves: a target on the page scrolls into view and its table row is highlighted (a bare #link used to reload the master inside the frame); only master routes (#s<n>, #view=, #doc-) go to the master; any other # stays the page's own route, so in-page routers keep working. Links handed to the master no longer also fire the page's own click handlers.
+- Reading views: an ID in the first cell of a table row (V01, K3, SP10, ABC-123) becomes the row's anchor, and mentions of that ID elsewhere link to its row (same part first, else the only part that has it); the build summary counts the ID links. In-part #heading links get the part prefix, and the router falls back to a looser match, so GitHub-style anchors and file.md#id links reach the right heading or row. #view=<id>&<anchor> now also scrolls inside an embedded page.
+- eci-render-check clicks up to 12 # links per embedded page and fails any the page does not handle, checks ID links reach their row, does not count a header row kept only for its search box as a second top bar, and reports # links with no target inside an embedded page as notes (page routes), not failures.
+
 ## 0.21.1
 - Master HTML: links inside embedded pages now work. Every local link (../part.md, catalogs/x.md, sibling .html, links back to the master, #s<n> and #view= hashes) opens the matching view; a file that is not a view opens in a new tab from its real folder; web links open in a new tab. Before, only bare name.html links worked and the rest opened a broken page inside the frame.
 - Master HTML: embedded pages no longer show a second header and logo (any page header is hidden, not only header.top), and the master can never render inside one of its own frames (it restores the frame and goes to the asked view instead of showing two top bars).
