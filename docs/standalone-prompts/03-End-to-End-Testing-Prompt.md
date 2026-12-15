@@ -20,6 +20,7 @@ what works, what fails and what you could not test, with screenshots and video.
                  email/SMS test services), or "none: mock them">
 - TIME_BOX:     <maximum hours for the whole run, e.g. 8>
 - SCOPE:        <"everything" or a list of modules/flows to start with>
+- OUTPUT_FORMAT: <both | html | md: markdown files, the master HTML, or both (see Prompt 1, "Output format")>
 
 ## Ground rules (all rules of Prompts 1 and 2 apply; these are added)
 1. ISOLATED AND LOCAL. Everything runs in RUN_ENV on this machine, bound to localhost (or a
@@ -185,6 +186,7 @@ Log the source files you read while building and fixing the run in
 analysis/coverage/reading-log.csv (see Prompt 1, Step 5h), and rebuild the reading coverage.
 
 ## Step 7. Add to the master HTML
+If OUTPUT_FORMAT is md, skip this step (Prompt 1, "Output format"): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
 Extend analysis/tools/build-end-to-end.* and rebuild the one master HTML: slides for "the
 application builds and runs (or doesn't)", test coverage, results by module, the most important
 defects, security findings confirmed at run time, performance and accessibility, a screen

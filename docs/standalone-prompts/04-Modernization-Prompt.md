@@ -26,6 +26,7 @@ traceable to measured facts or to a stated, labelled assumption.
 - CONSTRAINTS:    <fixed decisions, e.g. cloud provider, tenancy choice, dates, budget, compliance,
                    ECI platform standards that are mandatory>
 - TARGET_DATES:   <milestones leadership expects, or none>
+- OUTPUT_FORMAT: <both | html | md: markdown files, the master HTML, or both (see Prompt 1, "Output format")>
 
 ## Ground rules (all rules of Prompts 1, 2 and 3 apply; these are added)
 1. LOCAL ONLY, branded with the ECI logo and APP_NAME, outputs in WORK_DIR/analysis/modernization/.
@@ -296,6 +297,7 @@ around it) if Step 3 found it credible.
   Update the persona hub with the modernization view for each audience.
 
 ## Step 11. Add to the master HTML
+If OUTPUT_FORMAT is md, skip this step (Prompt 1, "Output format"): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
 Extend analysis/tools/build-end-to-end.* and rebuild the one master HTML: slides for the
 readiness scorecard, strategy options, the recommended target architecture, tenancy options and
 cost, capacity and infrastructure, the stack, AI integration, effort for redesign and convert

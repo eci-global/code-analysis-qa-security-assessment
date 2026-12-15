@@ -83,7 +83,7 @@ flowchart LR
 | 2 | 🧠 Claude | **Writes analysis scripts for that stack** (e.g. C# and T-SQL parsers for a .NET app, Java and TypeScript ones for a Java/React app), wrapping proven open-source tools such as cloc, lizard or jscpd where they fit. Scripts are saved in `tools/` so anyone can re-run them. |
 | 3 | ⚙️ Scripts | **Run on your machine over every file** and write CSVs: counts, cyclomatic and cognitive complexity, coupling, duplication, hotspots, every table, column, key and index, security pattern and secret hits, screen ↔ table and procedure ↔ caller maps. The numbers cover the whole repo and are reproducible. |
 | 4 | 🧠 Claude | **Reads the script results, then reads selected code itself** where judgement is needed: architecture, the code behind every flowchart, business and posting rules, every security finding, the riskiest hotspots and most complex procedures and screens. Large repos are split across sub-agents that read modules in parallel. |
-| 5 | 🧠 Claude | **Writes the reports** from both, and builds them into the one master HTML. |
+| 5 | 🧠 Claude | **Writes the reports** from both, in the format you pick: markdown files, the one master HTML, or both. |
 
 **How you know what was read.** Scripts log every file they processed and Claude logs every file and line range it read, and why. The **Reading coverage** view shows, per module, lines measured vs lines read, whether the most complex files were read, which outputs are only *inferred*, and a High / Medium / Low confidence. Security findings are reported only when their code was read; unread scanner hits are listed separately.
 
@@ -131,9 +131,9 @@ The official ECI logo ships with the plugin (`plugins/analyze-app/assets/`), so 
 |:-:|---|
 | 📁 | Open a folder in Claude Code: an empty folder for the assessment, or your checkout of the repository |
 | ⌨️ | Type **`/analyze-app:start`** (optionally followed by the repo URL) |
-| 💬 | Answer the questions: clickable options, about 2 minutes |
+| 💬 | Answer the questions: clickable options, about 2 minutes, including the report format (markdown, HTML or both) |
 | ✅ | After each stage, read the summary and click **Continue**, **Stop here** or **Re-run** |
-| 📊 | Open the master HTML it gives you at the end |
+| 📊 | Open the reports it gives you at the end: the master HTML, the markdown files, or both |
 
 Close the app any time and type `/analyze-app:start` in the same folder to carry on where you stopped.
 

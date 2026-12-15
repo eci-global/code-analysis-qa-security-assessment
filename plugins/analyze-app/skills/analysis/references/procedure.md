@@ -20,6 +20,7 @@ that works as a slide deck plus a full readable document, with every companion d
 - DB_READONLY_COPY: <optional: a non-production, read-only copy of the database you may query for
                  catalog and statistics (server/database name and sign-in method, never a password);
                  or "none" (static analysis only, plus the Stage T test database when it exists)>
+- OUTPUT_FORMAT: <both | html | md: markdown files, the master HTML, or both (shared rule 10)>
 
 ## Branding: ECI logo and application name on every report
 Every report you produce carries the ECI logo and APP_NAME:
@@ -1048,6 +1049,7 @@ Security assessment, Network vulnerabilities, Static keys in the code, Source fi
 and "Where each part meets the security findings". End with Companion files.
 
 ## Step 8. Build the master HTML (analysis/<PRODUCT_NAME>-End-to-End-Analysis.html)
+If OUTPUT_FORMAT is md, skip this step (shared rule 10): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
 This is the ONE master. Never create a second master; every later addition goes into it through
 its build script. Write analysis/tools/build-end-to-end.* and a shared deck-style.css that read
 the markdown and data files and write the HTML, so it can be rebuilt after any change; the build
@@ -1131,7 +1133,8 @@ Requirements:
 - Reading coverage: every flowchart, business rule and module explanation cites files that
   appear in coverage/reading-log.csv, or is marked "inferred"; reading-coverage.csv has a row
   for every module; modules with Low confidence are named in the README and the deck.
-- List every .html file under WORK_DIR/analysis: there must be exactly one, the master. Fold any
+- List every .html file under WORK_DIR/analysis: there must be exactly one, the master (none if
+  OUTPUT_FORMAT is md; then check every view exists as markdown and the briefing is complete). Fold any
   other into it and delete the copy.
 - Every module in 03-Functional-Modules has a module page and at least one complete flowchart
   in the master; flowchart-coverage.csv shows no gaps; open several module pages and confirm

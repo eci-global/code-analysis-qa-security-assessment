@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0
+- The interview now always asks which report format you want: markdown files, the one master HTML, or both (new input `common.output_format`, default both). Shared rule 10 says what each choice means:
+  - both: as before.
+  - html: the master HTML is the deliverable; the markdown it is built from goes under analysis/source/.
+  - md: no HTML; every view becomes a markdown document (one per functional module under analysis/modules/), the deck becomes a briefing in markdown, flowcharts and diagrams are Mermaid, screenshots are PNG files, long tables go to csv or xlsx.
+- Every stage skips or adapts its master-HTML step to the choice; the render check runs only when HTML is produced. The format can be changed later with /analyze-app:inputs.
+- Standalone prompts 01 to 05 carry the same OUTPUT_FORMAT input and rule.
+
 ## 0.11.0
 - New templates/doc-style.css for every reading view in the master (Document, module pages, reports, assessments, security pages, test report, modernization documents, scorecard): "On this page" contents list, readable spacing, tables as cards, severity shown with a coloured square and the word, light and dark following the master. deck-style.css is now for slides only.
 - New shared rule 15 (rendering), from a real run where the security pages were hard to read: no slide CSS or overflow: hidden on a page that scrolls; no sticky table header that covers the first row (it hid the Critical row); navigation that never wraps (extra views in one "More views" menu); deep links #s<n> and #view=<id>; links between reports open the other view inside the master; pages embedded as views hide their own top bar, follow the master theme and route sibling links through the master.

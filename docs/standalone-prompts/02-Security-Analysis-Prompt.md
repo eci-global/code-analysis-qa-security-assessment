@@ -19,6 +19,7 @@ no secret values anywhere.
 - HOST_SCANS:   <optional: folder with host/endpoint scanner exports (e.g. CrowdStrike,
                  Defender, Qualys, Nessus CSVs) and any server list with tickets; or "none">
 - AUDIENCE:     <who reads the findings, e.g. "Security, SRE, engineering leadership">
+- OUTPUT_FORMAT: <both | html | md: markdown files, the master HTML, or both (see Prompt 1, "Output format")>
 
 ## Ground rules (all of Prompt 1's rules, language rules, ECI-tools rules and branding apply;
 ## these are added)
@@ -255,6 +256,7 @@ For each Critical finding write a section in <PRODUCT_NAME>-Finding-Deep-Dives.m
 - What cannot be verified from the repository (compiled parts, deployed config, data held).
 
 ## Step 6. Add security to the master HTML
+If OUTPUT_FORMAT is md, skip this step (Prompt 1, "Output format"): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
 Update analysis/tools/build-end-to-end.* so the master <PRODUCT_NAME>-End-to-End-Analysis.html
 fills the security placeholders from Prompt 1, and rebuild. Slides (titles state the point):
   N findings, and how many are critical or high; the ten biggest security risks, worst first;

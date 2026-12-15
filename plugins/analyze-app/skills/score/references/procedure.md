@@ -19,6 +19,7 @@ not exist, say "not assessed", never guess.
                   vendors, who is affected by AI outputs (customers, employees, consumers)>
 - TARGETS:       <company KPI targets or benchmarks to use, or "use industry benchmarks">
 - RISK_APPETITE: <low / moderate / high, or unknown (default moderate)>
+- OUTPUT_FORMAT: <both | html | md: markdown files, the master HTML, or both (shared rule 10)>
 
 ## Ground rules (all rules of Prompts 1–4 apply; these are added)
 1. CURRENT FRAMEWORKS, VERIFIED. US AI and privacy law changes quickly. Before scoring, build a
@@ -232,6 +233,7 @@ relevant, and WCAG 2.1 AA.
   Scorecard briefing: 8–10 leadership slides in the master deck (not a separate file).
 
 ## Step 8. Add to the master HTML
+If OUTPUT_FORMAT is md, skip this step (shared rule 10): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
 Extend the build script and rebuild the one master HTML: slides for the overall and domain
 scores (with confidence), the KPI baseline vs targets, compliance coverage by framework,
 the biggest gaps and fastest gains, projected scores per modernization path, the governance
