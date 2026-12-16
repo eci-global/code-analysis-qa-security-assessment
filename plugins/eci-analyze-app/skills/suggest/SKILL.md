@@ -1,7 +1,7 @@
 ---
 name: suggest
 description: Build or refresh the suggestions register of an ECI application assessment - evidence-based improvement suggestions across code, design, architecture, database, UI/UX, accessibility, security, testing, performance, build and release, infrastructure, hosting and cloud, operations, integrations, data and privacy, dependencies, documentation, delivery process and Jira, AI and cost - each with effort, risk, priority and a draft Jira ticket the team creates themselves. Never changes the product. Use when the user types /eci-analyze-app:suggest, asks for recommendations, improvements, a backlog, Jira tickets or "what should we fix" for an application repo, or asks the plugin to fix something.
-argument-hint: "[area or module, e.g. db, ui, hosting, Billing] (optional; default: every area)"
+argument-hint: "[area or module, e.g. db, ui, hosting, <module name>] (optional; default: every area)"
 ---
 
 # Suggestions (advisory only)

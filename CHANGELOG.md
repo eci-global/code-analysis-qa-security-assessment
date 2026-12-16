@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.23.0
+Generic for any application, stack, database engine, git host and business domain.
+- **eci-build-master is a reusable tool with a documented contract** (README "Reusable tools" and the tool's header comment). New `--dir <folder>` mode builds a master from any folder of markdown, HTML, JSON and CSV with no manifest (`--print-manifest` shows the one it made). JSON arrays of objects and CSV files become sortable tables, other JSON shows as code, `{charts:[…]}` is the flowchart viewer. New optional master.json keys, with the old behaviour as the default: `name`, `title`, `subtitle`, `output`, `base_dir`, `brand` (own logos, or none), `lang`, `labels`, `id_links`, `id_pattern`, `embed` (header and control selectors of embedded pages), `repo_link_template`. Row IDs now also match longer keys such as PROJ-1234. Links from embedded pages resolve against the master's own folder, whatever it is called. With no documents, the Document button is left out. The output folder is created when missing.
+- **path:line links** detect GitHub, GitHub Enterprise, Gitea, GitLab, Bitbucket and Azure DevOps from repo_web_url; `repo_link_template` (`{repo} {commit} {path} {line} {end}`) covers any other host. Severity colouring also knows Info.
+- **eci-render-check works on any HTML file:** pass the file as an argument; for a single-page app pass `--hashes`; `--route-pattern` says which # links are routes; `--height` sets the window height. It finds the master through master.json "output", and finds the browser through CHROME_PATH, more install paths (Chromium, *-stable, snap, per-user Chrome) and PATH. The contract is documented in the README and the header comment.
+- **eci-check-outputs** follows master.json "output". **eci-delta** knows file kinds across more stacks (Python, Go and Ruby test names; COBOL, Progress ABL, Dart, Elixir, F#, Groovy, Lua, R; server templates; iOS and Android layouts; more dependency, migration and pipeline files), and `--kinds` or `analysis/delta-kinds.json` adds your own.
+- **Procedures without one product's shape:**
+  - Business-domain words are now neutral. Posting rules are now "business rules". The ERP flowchart list is replaced by core transactions named from the modules found, with examples from several domains. Modules, families and roadmap phases are named from what Stage A finds.
+  - The database parts give examples for several engines (SQL Server, Oracle, MySQL, PostgreSQL, NoSQL), including portability blockers per detected engine.
+  - Any git host and CI system is named, not only Azure DevOps and GitHub.
+  - Architecture and release parts say "not applicable" for libraries, CLIs, API-only services and batch systems.
+  - Install and upgrade are described per delivery model.
+  - Stage T seeds every entity Stage A found and tests through the API, CLI or library when there is no UI or data store.
+  - Stage M has a new `modernization.tenancy` input (multi, single or unknown; detected first). Tenancy, mobile, customer forks and migration waves are now planned only when they apply.
+  - The scorecard states that it covers the US by default and records other jurisdictions as a gap.
+  - The standalone prompts carry the same changes.
+- **Inputs:** any git clone URL, with web-URL derivation for every common host; an optional `common.repo_link_template`; the database target can be a server, a file or a cluster; the example inputs use neutral names and paths.
+- **Examples:** the flowchart example mixes TypeScript, Python (ORM plus one procedure) and Go. The suggestion, question, Jira and README examples cover several domains. The analysis output `assemblies.csv` is now `packages.csv`.
+- **Evals:** three new cases on other stacks: ask-l1-fact-python-pg and ask-l3-sqli-python-pg (a Flask booking service on PostgreSQL), and start-triggers-cli-nodb (a Go CLI with no database or UI; the run must not assume either). The smoke test adds checks for the builder and render-check contracts (folder mode, tables, options, git hosts, ID patterns, a plain page) and for eci-delta's file kinds.
+
 ## 0.22.0
 - Renamed: the plugin is now **eci-analyze-app** (commands are /eci-analyze-app:start, /eci-analyze-app:ask and so on; folder plugins/eci-analyze-app). Every name it ships starts with eci-: the bin tools (already), the agents (eci-module-reader, eci-finding-verifier, eci-step-worker, eci-stage-runner, eci-flowchart-author, eci-doc-reviewer), the hook scripts (eci-guard.sh, eci-secret-guard.js, eci-session-start.js) and the shared tool library (tools/eci-lib.js). Draft Jira tickets now carry the label eci-analyze-app.
 - Upgrading from 0.21.x: run `/plugin uninstall analyze-app@eci-code-assessment`, `/plugin marketplace update eci-code-assessment`, `/plugin install eci-analyze-app@eci-code-assessment`, then `/reload-plugins`. Work folders and analysis/ outputs from earlier runs keep working; nothing in them needs renaming.

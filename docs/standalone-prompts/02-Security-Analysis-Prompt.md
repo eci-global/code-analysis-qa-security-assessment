@@ -56,7 +56,8 @@ no secret values anywhere.
 ## Step 2. Methods (record each one's commands, coverage, limits and date)
 Start from Prompt 1's database assessment (analysis/database/out/): dynamic SQL and SQL built
 by string concatenation (sql-findings.csv, data-access.csv), database permissions and logins,
-pii-columns.csv, secrets stored in tables, xp_cmdshell and file access from SQL. Also use the
+pii-columns.csv, secrets stored in tables, OS or file access from SQL (xp_cmdshell, COPY … PROGRAM, UTL_FILE,
+LOAD DATA INFILE, …). Also use the
 Step 5c/5d outputs: api-catalog.csv (authentication per endpoint), logging.csv (personal data or
 secrets in logs), file-interfaces.csv, config-settings.csv, ui-logic-in-screens.csv (SQL built
 in screens) and licences.csv; and the Step 5e integrations outputs: integration-auth.csv,
@@ -94,8 +95,8 @@ at the end of the stage.
       wrapper down to the primitive); URL/protocol handlers; plugin/screen/module loading;
       every API and web endpoint; remote-call channels; the updater/installer; token issuing
       and validation; payment and personal-data handling; file upload/download; licence checks.
-  M4  Dependency scan (SCA): ECI Lore repo_security (Mend) first; GitHub Enterprise
-      Dependabot/code-scanning alerts; otherwise (with my OK) osv-scanner or the ecosystem's
+  M4  Dependency scan (SCA): ECI Lore repo_security (Mend) first; the git host's dependency
+      and code-scanning alerts if readable (GitHub Dependabot, GitLab dependency scanning, …); otherwise (with my OK) osv-scanner or the ecosystem's
       audit tool for every manifest. Include committed third-party binaries. Record CVE, CVSS,
       package, installed and fixed version, where used, exploit status.
   M5  Secret scan: M1 secret rules plus Lore's secret results (trufflehog) and, if allowed,
@@ -108,8 +109,10 @@ at the end of the stage.
       with which key, hash, token); counts of columns and objects touching each.
   M8  Configuration review: every app/web/settings/env/IaC file: debug, errors, CORS, cookies,
       TLS settings, inline credentials, connection-string encryption, session and key storage
-      (e.g. machine keys, data-protection keys: where stored, auto-generated or fixed).
-  M9  Pipeline review: Azure DevOps and GitHub Enterprise pipelines and settings you can read
+      (e.g. machine keys, data-protection keys or the framework's equivalent: Rails
+      secret_key_base, Django SECRET_KEY, JWT signing keys, …: where stored, auto-generated or fixed).
+  M9  Pipeline review: the CI/CD system(s) found (GitHub Actions, Azure Pipelines, GitLab CI,
+      Bitbucket Pipelines, Jenkins, CircleCI, …): pipelines and settings you can read
       (branch protection, required reviews, secret sources, security gates: secret scan, SAST,
       SCA, signing); Lore repo_pipeline for recent runs.
   M10 Threat model (STRIDE) per trust boundary from M3, and the single points of failure.
@@ -183,8 +186,11 @@ A) <PRODUCT_NAME>-Security-Assessment.md, sections:
       scan dates vs commit)
    12 Comparison with the first pass
 B) A "Security" view in the one master HTML (not a separate file): the same, with every path:line linked to the file
-   and line at COMMIT on REPO_WEB_URL (Azure DevOps: ?path=/<path>&version=GC<commit>&line=<n>
-   &lineEnd=<n>&lineStartColumn=1; GitHub Enterprise: /blob/<commit>/<path>#L<n>), sortable
+   and line at COMMIT on REPO_WEB_URL, in the format of its host (GitHub, GitHub Enterprise and
+   Gitea: /blob/<commit>/<path>#L<n>; GitLab: /-/blob/<commit>/<path>#L<n>; Bitbucket:
+   /src/<commit>/<path>#lines-<n>; Azure DevOps: ?path=/<path>&version=GC<commit>&line=<n>
+   &lineEnd=<n>&lineStartColumn=1; any other host: `repo_link_template` in master.json with
+   {path} {line} {end} {commit}; plain path:line text when the host is unknown), sortable
    tables, and anchors for every V, SP, EP, R and S id.
 C) <PRODUCT_NAME>-Static-Keys.md, also shown as a "Static keys" view in the master HTML: 1 Fixed encryption keys, salts and IVs: 1a where
    defined, 1b code that passes a fixed key straight into encrypt/decrypt (every call site, in
@@ -203,7 +209,8 @@ F) If HOST_SCANS: <PRODUCT_NAME>-Server-Scan-Correlation.md (in short; per-serve
    not in our findings; what scans can't see; first steps) and out/server-scan-cves.tsv
    (cve_or_item, cvss, exploit_status, servers, product, in_SCA, summary).
 G) tools/: read-only check scripts for SRE/IT for questions the code can't answer (e.g. where
-   session/machine/data-protection keys are stored and whether auto-generated, whether the
+   session/machine/data-protection keys, or the framework's equivalent (Rails secret_key_base,
+   Django SECRET_KEY, JWT signing keys, …), are stored and whether auto-generated, whether the
    database forces encryption, which patches are installed). They print settings and counts,
    never key values; PowerShell saved as UTF-8 with BOM, parser-checked, ASCII only; bash with
    `set -euo pipefail`. Tell me they were not run.

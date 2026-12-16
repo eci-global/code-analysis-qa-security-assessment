@@ -20,7 +20,11 @@ traceable to measured facts or to a stated, labelled assumption.
   Prompts 1 and 2
 - PROGRAMME_NAME: <the name leadership uses for this modernization, or "none"; use only this
                    name for the new platform, never invent one>
-- CUSTOMERS:      <number of customer companies/tenants today, and their size spread, or unknown>
+- TENANCY:        <multi | single | unknown: whether one deployment serves many organisations
+                   (tenants); detect from Prompt 1 (tenant ids in tables, per-customer databases
+                   or configuration) where possible, ask otherwise>
+- CUSTOMERS:      <organisations, tenants or user groups served today, if TENANCY is multi, and
+                   their size spread; otherwise sites or user groups if relevant; or unknown>
 - USERS:          <named and peak concurrent users today, by role if known, or unknown>
 - VOLUMES:        <transactions per day, database sizes, documents/files, growth per year, or unknown>
 - CURRENT_COST:   <today's annual run cost: hosting, licences, support, people; or unknown>
@@ -55,28 +59,31 @@ traceable to measured facts or to a stated, labelled assumption.
 ## Step 1. Baseline from Prompts 1, 2 and 3 (no new guessing)
 Build analysis/modernization/out/baseline.tsv with the measured size of the product:
 modules and families, screens/routes, menu functions, tables (by kind and domain), stored
-procedures/queries (by module and complexity), business and posting rules, integrations,
+procedures/queries (by module and complexity), business rules (calculations, validations,
+state transitions), integrations,
 background jobs, reports and documents, flowcharts, test scenarios, lines of code by language,
 cyclomatic and cognitive complexity distributions, duplication, dependency cycles,
-end-of-life frameworks, security findings by severity, customisations (custom menus, report
-variants, custom projects), and team signals (authors, bus factor, hotspots).
+end-of-life frameworks, security findings by severity, customisations if found (custom menus,
+report variants, per-customer code or projects), and team signals (authors, bus factor, hotspots).
 From Prompt 3 add: whether the app builds and runs from its repo and what it took, test
 results by module, defects by severity, findings confirmed at run time, measured performance
 (page and transaction timings) and accessibility results. Use the test suite, seed data and
 recorded results as the parity baseline (golden master) for both paths.
 Then a Modernization readiness scorecard: for each dimension (architecture, code quality,
 data model, security, test safety net, build and release, documentation and knowledge,
-team and ownership, customer customisation, integration surface) a score 1–5 with evidence
+team and ownership, customer customisation (n/a for single-tenant or SaaS products without
+per-customer code), integration surface) a score 1–5 with evidence
 and what it means for convert vs redesign.
 
 ## Step 2. Vision, goals and scope
 - Vision and measurable goals (e.g. time to onboard a customer, release frequency, uptime,
-  page response p95, cost per tenant, security findings closed, AI tasks automated).
-- Guiding principles (cloud-native, API-first, secure by default, multi-tenant, configurable not
-  forked, observable, accessible (WCAG 2.2 AA), internationalisation, AI-ready data).
+  page response p95, cost per tenant or per user, security findings closed, AI tasks automated).
+- Guiding principles (cloud-native, API-first, secure by default, multi-tenant if TENANCY is
+  multi, configurable not forked, observable, accessible (WCAG 2.2 AA), internationalisation, AI-ready data).
 - Scope boundaries: in, out, later; what NOT to rebuild (candidates, with usage evidence);
-  customer extension model (what customers can change without code: fields, forms, workflows,
-  documents, rules; and the escape hatch), since forks by code customisation must not return.
+  extension model, if customers or user groups need to tailor the product (what they can
+  change without code: fields, forms, workflows, documents, rules; and the escape hatch). Only
+  if Prompt 1 found customer forks or code customisations: state that they must not return.
 
 ## Step 3. Strategy options (assess every one, then recommend)
 Assess these against the baseline: Retain; Rehost (lift and shift); Replatform (e.g. move to
@@ -84,10 +91,10 @@ cloud database/containers with minimal change); CONVERT / Refactor in place (upg
 and runtimes, automated or AI-assisted code translation, UI conversion to web, keep or migrate
 the database, fix the security findings); Re-architect incrementally (strangler fig: new
 services in front of the old system, module by module, with coexistence); REDESIGN / Rebuild
-(greenfield on a modern stack, customers moved in waves); Replace (buy a SaaS/COTS product or
+(greenfield on a modern stack, users, tenants or sites moved in waves, if applicable); Replace (buy a SaaS/COTS product or
 reuse another ECI product); and Hybrid combinations. For each: what it fixes, what it leaves
 (architecture debt, security findings, data model), effort, cost, risk, time to first value,
-customer disruption. Also assess client options (web, desktop shell around web, native mobile,
+user disruption. Also assess client options (web, desktop shell around web, native mobile,
 offline) and backend options (modular monolith vs microservices; languages/frameworks).
 
 ## Step 4. Target design (for the redesign path)
@@ -97,11 +104,12 @@ Write each as its own document and add it to the blueprint:
       table; module anatomy; reusable data and business services shared by UI, API, jobs,
       integrations and AI agents; event-driven design with an outbox; API-first contracts
       (one schema source generating API docs, clients and AI tool definitions); coexistence
-      mechanics if a strangler is used; or customer waves if not; key architecture decisions as
+      mechanics if a strangler is used; or migration waves if not; key architecture decisions as
       an ADR backlog (decision, options, recommendation, owner, deadline).
-  4.2 Multi-tenancy: options (pooled with row-level security, hybrid with dedicated databases for
-      large tenants, database per tenant, cost-optimised per tenant) with isolation, compliance,
-      noisy-neighbour, migration, operations and cost per month for each; design to CONSTRAINTS.
+  4.2 Tenancy (skip with one line when TENANCY is single): options (pooled with row-level
+      security, hybrid with dedicated databases for large tenants, database per tenant,
+      cost-optimised per tenant) with isolation, compliance, noisy-neighbour, migration,
+      operations and cost per month for each; design to CONSTRAINTS.
   4.3 Identity and authorisation: SSO through ECI identity, MFA, permissions-based RBAC that
       logically covers every table (normalised roles, permissions, data scopes), enforced in the
       database (row-level security) and the services, with a CI check that no table is left
@@ -109,31 +117,34 @@ Write each as its own document and add it to the blueprint:
   4.4 Data: start from Prompt 1's database assessment (normalization and key findings,
       inferred relationships, portability-blockers.csv, logic held in procedures and triggers
       and where it moves); target data model (normalised; schemas by bounded context; conventions every table
-      follows: keys, audit columns, tenant id, soft delete, money as exact decimal, time zones);
-      key table definitions (DDL); diagrams; four kinds of store (transactional, platform shared
-      across customers, documents/files, analytics/search); volumes, partitioning and indexes;
+      follows: keys, audit columns, tenant id if multi-tenant, soft delete, money as exact decimal, time zones);
+      key table definitions (DDL); diagrams; the kinds of store needed (transactional, shared
+      platform data, documents/files, analytics/search); volumes, partitioning and indexes;
       legacy → target table mapping; feature coverage; database-engine conversion specifics
-      (types, collations, procedural code); sensitive data handled by design (tokens for cards,
-      column encryption for personal data, no reversible passwords).
-  4.5 Business logic migration: per feature, a pipeline from legacy code (procedures, posting
+      (types, collations, procedural code); sensitive data handled by design (tokens for card
+      data if held, column encryption for personal data, no reversible passwords).
+  4.5 Business logic migration: per feature, a pipeline from legacy code (procedures, rule
       engines, UI logic) to services: extract rules → write tests from the flowcharts and rules
       (golden-master/characterisation tests) → implement → prove parity on real (anonymised)
       data and against Prompt 3's recorded test results; what happens to each stored procedure (rewrite, merge, drop, keep temporarily).
-  4.6 Data migration factory: repeatable per customer: profile, cleanse, map, convert, validate
-      (counts, balances, sample comparisons), rehearse, cut over, roll back; sensitive data
-      handling during migration; customer waves and cohort selection.
+  4.6 Data migration factory: repeatable per migration unit (customer, tenant, region, or a
+      single cut-over): profile, cleanse, map, convert, validate (counts, totals, sample
+      comparisons), rehearse, cut over, roll back; sensitive data handling during migration;
+      waves and cohort selection when there is more than one unit.
   4.7 UI and experience: who we design for (personas from the persona hub), design principles,
       surfaces (web, desktop shell, mobile, customer portal, messages), information architecture,
       core journeys, screen archetypes and patterns, ECI design system and component library,
       front-end architecture, backend gaps the UI needs, research and validation plan. Start
       from Prompt 1's UI assessment: screens by complexity class, duplicates to merge, orphans
       and unused screens to retire, logic to move out of screens, reports to rebuild or drop.
-  4.8 Mobile: technician app offline-first (sync, conflict rules, camera, barcode, signature,
-      GPS, push), manager/dispatcher mobile, customer experience; relationship to existing
-      mobile assets.
+  4.8 Mobile (only if Prompt 1 found mobile or field use, or CONSTRAINTS ask for it; otherwise
+      one line saying why it is skipped): apps for the personas Prompt 1 found, offline-first
+      for those who work without a connection (sync, conflict rules, and the device features
+      they need, e.g. camera, barcode, signature, GPS, push); relationship to existing mobile
+      assets.
   4.9 Reporting and documents: operational reports, printable documents, analytics/BI, report
-      variants consolidated into templates; customers who read the database directly (give
-      them a supported data access path).
+      variants consolidated into templates; if found, customers or users who read the database
+      directly (give them a supported data access path).
   4.10 Integrations: an integration hub; every existing integration (Prompt 1's INT ids and
       health) mapped to its target (API, events, webhooks, file), API gateway and event
       platform, reliability patterns (outbox, idempotency, retries, dead-letter), partner
@@ -146,9 +157,9 @@ Write each as its own document and add it to the blueprint:
       - AI platform architecture: ECI AI gateway (model routing, keys, quotas, logging); default
         model and fallbacks; business services exposed to agents as tools through an MCP server
         generated from the same contracts, with the same permissions and audit as users;
-        retrieval (search index, embeddings) over tenant-scoped data; agent workflows for
+        retrieval (search index, embeddings) over tenant- and permission-scoped data; agent workflows for
         back-office tasks; prompt and context management; caching.
-      - Guardrails: tenant isolation in every AI call, permission checks on every tool call,
+      - Guardrails: tenant isolation (if multi-tenant) in every AI call, permission checks on every tool call,
         human approval for money and customer-facing actions, PII handling, prompt-injection
         defences (data from documents/emails treated as data), output validation, audit.
       - Evaluations: per-feature eval sets and acceptance thresholds, regression evals in CI,
@@ -157,8 +168,8 @@ Write each as its own document and add it to the blueprint:
         of the domain), and AI-assisted development of the platform itself (coding agents in the
         delivery process, with review rules).
       - AI cost model: tokens per task × tasks per user per day × users, by model, with caching;
-        expected, high and worst case (24/7, most expensive model, no caching); per-tenant token
-        budgets and alerts; how AI spend is tagged to the product.
+        expected, high and worst case (24/7, most expensive model, no caching); per-tenant or
+        per-team token budgets and alerts; how AI spend is tagged to the product.
   4.12 Security and compliance by design: map every Prompt 2 finding and principle (SP1–16,
       EP1–17) to the control in the target; compliance (COMPLIANCE from Prompt 2: e.g. PCI DSS
       scope reduction through tokenisation, SOC 2 controls, GDPR); secrets in a vault; signed
@@ -180,15 +191,16 @@ Write each as its own document and add it to the blueprint:
   4.17 Feature parity inventory: every current feature with its target, phase, and parity test.
 
 ## Step 5. Capacity, sizing, infrastructure, platform and software
-  5.1 Workload model: tenants, named and concurrent users by role, transactions per day by type,
-      peak hour and peak day patterns, batch windows (billing runs, maintenance generation,
-      period close), API and integration traffic, documents/files, data volume and growth (3 and
+  5.1 Workload model: tenants (if multi-tenant), named and concurrent users by role,
+      transactions per day by type, peak hour and peak day patterns, batch windows found in
+      Prompt 1 (e.g. nightly imports, settlement runs, report generation), API and integration
+      traffic, documents/files, data volume and growth (3 and
       5 years). From measured data first (Lore usage_metrics/telemetry, database sizes if
       provided, Jira, BuildBetter); assumptions otherwise, labelled.
   5.2 Capacity and sizing per tier, derived from the workload with formulas shown: API and web
       containers (requests/s per instance, instances at peak, autoscaling rules), background
       workers, database (instance class, vCPU/RAM, storage, IOPS, connections, read replicas,
-      per-tenant or pooled), cache, search, queues/streams, object storage and CDN, mobile sync,
+      per-tenant or pooled if multi-tenant), cache, search, queues/streams, object storage and CDN, mobile sync,
       AI calls per minute. Include headroom and the load tests that will confirm the numbers.
   5.3 Availability and resilience: SLOs, RPO/RTO per data class, multi-AZ, backups and restore
       tests, disaster recovery region, degradation modes, data residency.
@@ -205,7 +217,7 @@ Write each as its own document and add it to the blueprint:
       including non-production environments, DR, commonly missed costs (data transfer, logs,
       backups, support plans), AI/LLM, licences, contingency; 3-year view with growth;
       one-time costs (migration, parallel run, load tests); unit costs per named user and per
-      customer; how cost scales with users; comparison with CURRENT_COST. Build it as an xlsx
+      tenant or customer where that applies; how cost scales with users; comparison with CURRENT_COST. Build it as an xlsx
       with every input editable and formulas visible, plus a summary in the blueprint.
 
 ## Step 6. Effort: REDESIGN path
@@ -216,13 +228,14 @@ Write each as its own document and add it to the blueprint:
 - Productivity assumptions per unit type, with a range and source, and an explicit
   AI-assisted development factor (low/likely/high; labelled Judged until measured in Phase 0).
 - Add the non-feature work: platform and foundations, security and compliance, data migration
-  factory, customer migration waves, UI design system, testing and parity, DevOps/SRE, docs and
+  factory, migration waves (users, tenants or sites, if applicable), UI design system, testing and parity, DevOps/SRE, docs and
   training, programme management, hypercare, and parallel run of the old system.
 - Team topology (stream-aligned teams per bounded context, platform team, enabling teams),
   roles and counts, ramp-up and availability; ways of working and governance.
 - Roadmap: Phase 0 discovery and foundations (with a walking skeleton and measured velocity),
-  then phases by business value (e.g. core MVP, the core business complete, distribution,
-  financials, projects), customer waves, critical path, dependencies, milestones.
+  then phases by business value, named from Prompt 1's module families (e.g. a minimal core
+  first, then the remaining families in order of value), migration waves if applicable,
+  critical path, dependencies, milestones.
 - Output: effort by bounded context and phase in person-months (low/likely/high), T-shirt
   sizes (S ≤ 2 weeks, M 2–6 weeks, L 6 weeks–3 months, XL > 3 months), calendar duration
   for the team topology, and people cost if rates are given.
@@ -233,11 +246,12 @@ Size the in-place modernization from the same baseline:
   estimates; UI conversion (e.g. desktop forms to web) by screen complexity; automated or
   AI-assisted translation where applicable, with a review and test cost; database: keep,
   upgrade, or move engine; remove dangerous patterns (dynamic code loading, open remote
-  channels); performance and multi-tenancy retrofits; cloud hosting changes.
+  channels); performance retrofits, and multi-tenancy retrofits if TENANCY is multi; cloud
+  hosting changes.
 - All Prompt 2 findings: their fix sizes, using the shared security component where it applies.
 - Test safety net needed before converting (characterisation tests from the flowcharts and
   rules), since today's automated tests may be thin.
-- What conversion does NOT fix (architecture debt, data model, customisation by forking,
+- What conversion does NOT fix (architecture debt, data model, customer forks if found,
   scalability, AI readiness), and the cost of carrying it for 3–5 years.
 - Output in the same units and ranges as Step 6, with a roadmap.
 Also size the HYBRID path (strangler: convert/stabilise the old core while new modules are built
@@ -245,13 +259,13 @@ around it) if Step 3 found it credible.
 
 ## Step 8. Convert vs redesign comparison
 - A side-by-side table: one-time effort and cost; 3-year and 5-year total cost of ownership
-  (build + run + carry-over of legacy); time to first customer value; time to full parity;
-  delivery risk; customer disruption and migration risk; security outcome (which findings are
-  fixed by design vs patched); compliance scope; scalability and performance; multi-tenancy;
+  (build + run + carry-over of legacy); time to first user value; time to full parity;
+  delivery risk; user disruption and migration risk; security outcome (which findings are
+  fixed by design vs patched); compliance scope; scalability and performance; tenancy (if multi-tenant);
   AI readiness; maintainability and change speed after delivery; talent and hiring; ECI platform
   alignment; reversibility (what happens if we stop halfway).
 - Weighted scoring with the weights stated and agreed criteria; a sensitivity analysis (which
-  assumptions flip the answer: productivity, AI factor, customer count, parity scope).
+  assumptions flip the answer: productivity, AI factor, customer or user count, parity scope).
 - Recommendation, with KPIs and stop criteria (the measured signals in Phase 0 that would make
   us switch path), and what must be true for it to succeed.
 
@@ -305,7 +319,7 @@ around it) if Step 3 found it credible.
 If OUTPUT_FORMAT is md, skip this step (Prompt 1, "Output format"): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
 Extend analysis/tools/build-end-to-end.* and rebuild the one master HTML: slides for the
 readiness scorecard, strategy options, the recommended target architecture, tenancy options and
-cost, capacity and infrastructure, the stack, AI integration, effort for redesign and convert
+cost (if multi-tenant), capacity and infrastructure, the stack, AI integration, effort for redesign and convert
 (ranges), the comparison and recommendation, roadmap and waves, team, cost baseline, risks and
 stop criteria, decisions needed, and what we need from leadership; Document-view Parts for every
 modernization document; embedded companion views for the HTML documents and model summaries.

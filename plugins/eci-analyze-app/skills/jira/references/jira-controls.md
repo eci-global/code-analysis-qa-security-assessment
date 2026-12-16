@@ -15,7 +15,7 @@ Read tickets with the Jira connector's read-only search (JQL), with their change
   "tickets": [
     { "key": "ABC-123", "type": "Bug", "status": "Done", "status_category": "Done", "priority": "High",
       "created": "2026-10-01", "updated": "2026-11-02", "resolved": "2026-10-20", "resolution": "Fixed",
-      "labels": ["security"], "components": ["Billing"], "fix_versions": ["26.4"], "assignee": true,
+      "labels": ["security"], "components": ["API"], "fix_versions": ["26.4"], "assignee": true,
       "security_level": false, "severity": "High", "statuses_seen": ["To Do", "In Progress", "Code Review", "QA", "Done"],
       "reopened": 0, "description_len": 640, "ac": null, "repro": true,
       "sensitive": [{ "field": "description", "type": "password" }], "attachments_flagged": 0, "commits": 2 } ] }

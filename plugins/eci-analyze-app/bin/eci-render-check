@@ -1,8 +1,23 @@
 #!/usr/bin/env node
-// eci-render-check [--master file.html] [--out analysis/coverage/render] [--widths 1440,1000] [--themes light,dark]
-//                  [--no-screens] [--browser path] [--timeout 90]
-// Shared rule 15 as code. Opens the master in a headless Chromium browser (Edge or Chrome; or --browser /
-// ECI_BROWSER) once per view (#view=<id>) and for the first and last slide, at each width and theme, and checks:
+// eci-render-check — checks how an HTML file really renders, in headless Edge or Chrome. Shared rule 15 as code
+// for the assessment master, and usable on any HTML file.
+//
+// USAGE
+//   eci-render-check [file.html | --master file.html] [--out <folder>] [--widths 1440,1000] [--height 1000]
+//                    [--themes light,dark] [--hashes "#a,#b"] [--route-pattern <regex>] [--no-screens]
+//                    [--browser <path>] [--timeout 90]
+//   With no file: the master named by <work_dir>/analysis/master.json ("output"), else analysis/*-End-to-End-Analysis.html.
+//   Browser: --browser, else ECI_BROWSER or CHROME_PATH, else Edge or Chrome / Chromium in the usual places or on PATH.
+//   Exit 0 = all PASS; 1 = any FAIL; 2 = no file or no browser.
+// OUTPUT
+//   One PASS/FAIL line per target and width; <out>/render-check.json ({master, at, report:[{view, width, fails,
+//   notes, tables, ...}]}); screenshots <out>/<target>-<width>-<theme>.png (unless --no-screens).
+//   Default <out>: <file's folder>/coverage/render.
+// TARGETS
+//   A master built by eci-build-master: every view (#view=<id>) and the first and last slide. Any other page: the
+//   page itself, plus every hash in --hashes (for single-page apps with hash routes). The theme is set through
+//   localStorage "eci-theme" (masters) and the prefers-color-scheme media feature.
+// CHECKS at each width (the first theme does the DOM checks; other themes only take screenshots):
 //   - the view opens (it is the one shown);
 //   - the top bar is one line high and exactly one top bar is visible (embedded pages hide theirs; a header row
 //     kept only for its search box does not count);
@@ -17,22 +32,34 @@ const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
 const a = L.args(process.argv.slice(2));
 const W = L.findWorkDir();
 let master = a.master;
-if (!master && W) { const c = fs.readdirSync(path.join(W, 'analysis')).filter(f => /-End-to-End-Analysis\.html$/.test(f)); if (c.length) master = path.join(W, 'analysis', c[0]); }
-if (!master || !fs.existsSync(master)) { console.error('No master HTML found; pass --master.'); process.exit(2); }
+if (!master && a._[0]) master = a._[0];
+if (!master && W) { const A = path.join(W, 'analysis'); let o = null; try { o = JSON.parse(fs.readFileSync(path.join(A, 'master.json'), 'utf8')).output; } catch {}
+  if (o && fs.existsSync(path.resolve(A, o))) master = path.resolve(A, o);
+  else { const c = fs.readdirSync(A).filter(f => /-End-to-End-Analysis\.html$/.test(f)); if (c.length) master = path.join(A, c[0]); } }
+if (!master || !fs.existsSync(master)) { console.error('No HTML file found; pass one (eci-render-check file.html).'); process.exit(2); }
 master = path.resolve(master);
 const outDir = path.resolve(a.out || path.join(path.dirname(master), 'coverage', 'render'));
 fs.mkdirSync(outDir, { recursive: true });
 const widths = String(a.widths || '1440,1000').split(',').map(Number);
 const themes = String(a.themes || 'light,dark').split(',');
-const timeout = (+a.timeout || 90) * 1000;
+const timeout = (+a.timeout || 90) * 1000, HEIGHT = +a.height || 1000;
+// # links that are routes, not anchors (never reported as broken)
+const ROUTES = a['route-pattern'] || '^#(s\\d+|view=|doc-|flowchart-|module-|/|!)';
+try { new RegExp(ROUTES); } catch (e) { console.error('--route-pattern is not a valid regular expression: ' + e.message); process.exit(2); }
 
 function browser() {
-  const c = [a.browser, process.env.ECI_BROWSER,
+  const c = [a.browser, process.env.ECI_BROWSER, process.env.CHROME_PATH,
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
     'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
     '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/usr/bin/microsoft-edge', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
-  return c.find(p => fs.existsSync(p));
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/usr/bin/microsoft-edge', '/usr/bin/microsoft-edge-stable', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium',
+    '/usr/bin/chromium-browser', '/snap/bin/chromium',
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe')].filter(Boolean);
+  const found = c.find(p => fs.existsSync(p)); if (found) return found;
+  for (const n of ['msedge', 'microsoft-edge', 'google-chrome', 'chrome', 'chromium', 'chromium-browser']) {
+    try { const r = cp.execFileSync(process.platform === 'win32' ? 'where' : 'which', [n], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().split(/\r?\n/)[0].trim(); if (r && fs.existsSync(r)) return r; } catch {} }
+  return null;
 }
 const B = browser();
 if (!B) { console.error('No Edge or Chrome found; pass --browser or set ECI_BROWSER.'); process.exit(2); }
@@ -42,6 +69,7 @@ const viewIds = [...new Set([...src.matchAll(/<[a-z]+\b[^>]*\bid="v-([\w-]+)"[^>
 const nSlides = (src.match(/<section class="slide/g) || []).length;
 const targets = viewIds.filter(v => v !== 'slides').map(v => ({ name: v, hash: '#view=' + v }));
 if (!targets.length && !nSlides) targets.push({ name: 'page', hash: '', page: true });
+for (const h of String(a.hashes || '').split(',').map(x => x.trim()).filter(Boolean)) targets.push({ name: 'hash-' + (L.slug(h) || 'root'), hash: h.startsWith('#') ? h : '#' + h, page: true });
 if (nSlides) { targets.unshift({ name: 'slide-1', hash: '#s1', slide: true }); if (nSlides > 1) targets.push({ name: 'slide-' + nSlides, hash: '#s' + nSlides, slide: true }); }
 
 // probe runs inside the page; writes its findings into <pre id="eci-probe">
@@ -59,7 +87,7 @@ addEventListener('load',function(){setTimeout(function(){var r={errors:errs,fail
  var tables=0,hidden=0;docs.forEach(function(d){(d===D&&on?on:d).querySelectorAll('table').forEach(function(t){var th=t.tHead&&t.tHead.rows[0],tr=t.tBodies[0]&&t.tBodies[0].rows[0];if(!th||!tr||!vis(t))return;tables++;
    var b=tr.getBoundingClientRect();var hb=-1e9;[].forEach.call(th.cells,function(c){hb=Math.max(hb,c.getBoundingClientRect().bottom)});if(hb>b.top+2)hidden++})});
  r.tables=tables;if(hidden)r.fails.push(hidden+' of '+tables+' tables have the first row under the header');
- var broken=[],routes=[];docs.forEach(function(d,i){(d===D&&on?on:d).querySelectorAll('a[href^="#"]').forEach(function(x){var h=x.getAttribute('href');if(h==='#'||/^#(s\\d+|view=|doc-|flowchart-|module-)/.test(h))return;if(!d.getElementById(decodeURIComponent(h.slice(1))))(i?routes:broken).push(h)})});if(routes.length)r.notes.push(routes.length+' # links in the embedded page have no target there (page routes?): '+routes.slice(0,3).join(', '));
+ var broken=[],routes=[];docs.forEach(function(d,i){(d===D&&on?on:d).querySelectorAll('a[href^="#"]').forEach(function(x){var h=x.getAttribute('href');if(h==='#'||new RegExp(${JSON.stringify(ROUTES)}).test(h))return;if(!d.getElementById(decodeURIComponent(h.slice(1))))(i?routes:broken).push(h)})});if(routes.length)r.notes.push(routes.length+' # links in the embedded page have no target there (page routes?): '+routes.slice(0,3).join(', '));
  if(broken.length)r.fails.push(broken.length+' in-page links go nowhere (e.g. '+broken.slice(0,3).join(', ')+')');
  var loose=0,tried=0;docs.slice(1).forEach(function(d){[].slice.call(d.querySelectorAll('a[href^="#"]')).filter(function(x){return x.getAttribute('href').length>1}).slice(0,12).forEach(function(x){tried++;var ev=new MouseEvent('click',{bubbles:true,cancelable:true,view:d.defaultView});if(x.dispatchEvent(ev))loose++});[].forEach.call(d.querySelectorAll('.eci-hit'),function(y){y.classList.remove('eci-hit')});var se=d.scrollingElement||d.documentElement;se.scrollTop=0});
  r.clicked=tried;if(loose)r.fails.push(loose+' of '+tried+' # links in the embedded page are not handled (they would load the master inside the view)');
@@ -80,17 +108,17 @@ const inject = (hash, theme) => src.replace(/<head([^>]*)>/i, m => m + PROBE(has
 
 let fail = 0; const report = [];
 for (const t of targets) for (const w of widths) for (const th of themes) {
-  const H = 1000, html = inject(t.hash, th);
+  const H = HEIGHT, html = inject(t.hash, th);
   const probeRun = th === themes[0] || themes.length === 1; // full DOM checks once per width; dark run only screenshots
   let res = null;
   if (probeRun) {
-    const r = runOnce(html, [`--window-size=${w},${H}`, '--dump-dom']);
+    const r = runOnce(html, [`--window-size=${w},${H}`, ...(th === 'dark' ? ['--blink-settings=preferredColorScheme=0'] : []), '--dump-dom']);
     const m = r.out.match(/<pre id="eci-probe">([\s\S]*?)<\/pre>/);
     if (!m) res = { fails: [r.error ? 'browser ' + r.error : 'probe did not report (page did not finish loading)'] };
     else { try { res = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')); } catch { res = { fails: ['probe output unreadable'] }; } }
     if (!t.slide && !t.page && res.view && res.view !== 'v-' + t.name) res.fails.unshift(`opened ${res.view} instead`);
   }
-  if (!a['no-screens']) runOnce(html, [`--window-size=${w},${H}`, `--screenshot=${path.join(outDir, `${t.name}-${w}-${th}.png`)}`]);
+  if (!a['no-screens']) runOnce(html, [`--window-size=${w},${H}`, ...(th === 'dark' ? ['--blink-settings=preferredColorScheme=0'] : []), `--screenshot=${path.join(outDir, `${t.name}-${w}-${th}.png`)}`]);
   if (res) { const ok = !res.fails.length; if (!ok) fail++; report.push({ view: t.name, width: w, ...res });
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${t.name} @${w}${res.tables != null ? `  (${res.tables} tables)` : ''}${ok ? '' : '  — ' + res.fails.join('; ')}`); }
 }

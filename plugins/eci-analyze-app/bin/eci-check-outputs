@@ -19,7 +19,9 @@ const res = []; const ok = (name, pass, detail) => res.push({ name, pass, detail
 const files = L.walk(A);
 const html = files.filter(f => /\.html?$/i.test(f) && !/[\\/](coverage[\\/]render|node_modules)[\\/]/.test(f));
 if (fmt === 'md') ok('No HTML in markdown-only mode', html.length === 0, `${html.length} .html file(s)`);
-else ok('Exactly one HTML file, the master', html.length === 1 && /-End-to-End-Analysis\.html$/.test(html[0] || ''), html.map(f => path.relative(W, f)).join(', ') || 'none');
+else { let mo = null; try { mo = JSON.parse(fs.readFileSync(path.join(A, 'master.json'), 'utf8')).output; } catch {}
+  const isM = h => mo ? path.resolve(A, mo) === path.resolve(h) : /-End-to-End-Analysis\.html$/.test(h);
+  ok('Exactly one HTML file, the master', html.length === 1 && isM(html[0] || ''), html.map(f => path.relative(W, f)).join(', ') || 'none'); }
 if (fmt === 'html') { const out = files.filter(f => /\.md$/i.test(f) && !/[\\/]source[\\/]/.test(f) && !/[\\/]analysis[\\/]README\.md$/i.test(f)); ok('Markdown sources kept under analysis/source/', out.length === 0, out.slice(0, 10).map(f => path.relative(W, f)).join(', ')); }
 if (fmt === 'md') ok('Briefing in markdown', files.some(f => /-Briefing\.md$/i.test(f)), '');
 

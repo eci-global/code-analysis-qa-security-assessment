@@ -1,42 +1,135 @@
 #!/usr/bin/env node
-// eci-build-master [analysis/master.json | --manifest file] [--out file.html]
-// Builds the ONE master HTML (shared rules 10 and 15) from a manifest, the same way for every product:
-// slides from deck-style.css, reading views from doc-style.css, a top bar that never wraps (extra views in
-// a "More views" menu), deep links (#s<n>, #view=<id>, #doc-<id>), links between reports that open the
-// other view, embedded HTML pages that follow the master theme (their own header hides, a search box in it stays),
-// ID mentions linked to their table rows, sortable and filterable tables, path:line
-// links to the repository at the commit, light/dark and print. Self-contained: CSS, JS, images, data inline.
+// eci-build-master — turns markdown, HTML, JSON and CSV files into ONE self-contained HTML ("the master").
+// Used by every assessment stage (shared rules 10 and 15), and usable on its own for any folder of reports.
 //
-// Manifest (paths relative to analysis/):
-// { "product": "Acme", "app_name": "Acme ERP", "commit": "<sha>", "commit_date": "YYYY-MM-DD",
-//   "analysed": "YYYY-MM-DD", "repo_web_url": "https://...",
-//   "slides": "deck/slides.html",                       // optional: <section class="slide">… fragments
-//   "documents": [{"id": "readme", "title": "Part 1 · System overview", "file": "README.md"}],
-//   "views": [ {"id": "security", "title": "Security assessment", "file": "security/X-Security-Assessment.md", "group": "Security"},
-//              {"id": "flowcharts", "title": "Flowcharts", "type": "flowcharts", "file": "flowcharts/flowcharts.json"},
-//              {"id": "legacy", "title": "Old page", "file": "some/page.html"} ],          // .html is embedded as is
+// USAGE
+//   eci-build-master [manifest.json]            build from a manifest (default: <work_dir>/analysis/master.json)
+//   eci-build-master --dir <folder>             build from a folder with no manifest (a positional folder works too)
+//   options: --out <file.html>  --title <text>  --name <text>  --print-manifest (folder mode: print the manifest it made)
+//   Exit 0 = written (warnings are printed, e.g. missing files or dead links); 2 = no manifest or folder.
+//
+// OUTPUT
+//   One HTML file with everything inline (CSS, JS, images, data): a top bar that never wraps (name, Slides,
+//   Document, a "More views" menu, commit and date, Light/Dark), slides (deck-style.css), reading views
+//   (doc-style.css) with a contents list, sortable tables (a filter box above tables of 9+ rows), embedded HTML
+//   pages that follow the master theme (their own header hides; a search box in it stays), deep links
+//   #s<n> (slide), #view=<id>[&<anchor>] (view), #doc-<id> (document part), links between files that open the
+//   other view, IDs in the first cell of a table row turned into row anchors with every mention linked, path:line
+//   links to the repository at the commit, print styles. Prints one summary line, then any warnings.
+//
+// MANIFEST (every key optional; paths relative to base_dir)
+// { "name": "Acme App",               // shown in the top bar; aliases app_name, product
+//   "product": "Acme",                // used in the default output name
+//   "title": "…",                     // <title>; default "<name> · <subtitle>"
+//   "subtitle": "end-to-end analysis",// default "end-to-end analysis" ("" in folder mode)
+//   "output": "Acme-End-to-End-Analysis.html",   // default <product>-End-to-End-Analysis.html (folder mode: <name>-master.html)
+//   "base_dir": ".",                  // default: the manifest's folder (a manifest inside deck/ uses its parent)
+//   "commit": "<sha>", "analysed": "YYYY-MM-DD", "repo_web_url": "https://host/org/repo",
+//   "repo_link_template": "{repo}/src/{commit}/{path}#L{line}",  // only for hosts not detected (GitHub, GitHub
+//                                     // Enterprise, Gitea, GitLab, Bitbucket and Azure DevOps are); also {end}
+//   "brand": {"logo": "logo.svg", "logo_dark": "logo-dark.svg", "alt": "Acme"},  // default ECI logos; false = none
+//   "lang": "en",
+//   "labels": {"slides": "Slides", "document": "Document", "more_views": "More views…", "contents": "Contents",
+//              "on_this_page": "On this page", "filter": "Filter this table…", "theme": "Light/Dark", "empty": "No documents yet."},
+//   "id_links": true,                 // false = no row anchors or ID links
+//   "id_pattern": "[A-Z][A-Z0-9_]{0,9}-\\d{1,6}|[A-Z]{1,3}\\d{1,4}",  // regex source for IDs (default shown: V01, K3,
+//                                     // SP10, AB-12, PROJ-1234); use (?:…) for groups, no capture groups
+//   "embed": {"header_selector": "header.top,.topbar,body>header,body>.page>header:first-child",
+//             "control_selector": "input,select,textarea"},  // which header of an embedded page hides, and what stays
+//   "slides": "deck/slides.html",     // <section class="slide">… fragments, 1300×740 each
+//   "documents": [{"id": "readme", "title": "Part 1 · System overview", "file": "README.md"}],   // .md, one reading view in parts
+//   "views": [ {"id": "security", "title": "Security", "file": "security/report.md", "group": "Security"},  // .md reading view
+//              {"id": "flowcharts", "title": "Flowcharts", "file": "flowcharts/flowcharts.json"},  // {charts:[…]} = flowchart viewer (one per master)
+//              {"id": "findings", "title": "Findings", "file": "data/findings.json"},  // JSON array of objects or .csv = table
+//              {"id": "page", "title": "Old page", "file": "some/page.html"} ],        // .html embedded as is; other JSON shown as code
 //   "extra_css": "deck/extra.css", "extra_js": "deck/extra.js" }
+// Views with the same "group" get a tab row. A local link in any file that names another file of the master opens
+// that view; a link to any other file opens it in a new tab, relative to the output.
+//
+// FOLDER MODE builds this manifest from the folder (skipping hidden folders, node_modules and earlier masters):
+// README.md / index.md first and then every other .md as document parts; slides.html or deck/slides.html as slides;
+// every .html, .csv and .json as a view, grouped by top folder; name = the folder name. A master.json in the folder
+// is used instead when present.
 'use strict';
 const fs = require('fs'), path = require('path');
 const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
 const a = L.args(process.argv.slice(2));
 const W = L.findWorkDir(); const A = W ? path.join(W, 'analysis') : process.cwd();
-const manPath = path.resolve(a.manifest || a._[0] || path.join(A, 'master.json'));
-if (!fs.existsSync(manPath)) { console.error('No manifest at ' + manPath + ' (see the comment at the top of this tool).'); process.exit(2); }
-const BASE = path.dirname(manPath).replace(/[\\/]deck$/, '');
-const M = JSON.parse(fs.readFileSync(manPath, 'utf8'));
+const pos = a._[0] && path.resolve(a._[0]);
+let dirMode = a.dir ? path.resolve(a.dir) : pos && fs.existsSync(pos) && fs.statSync(pos).isDirectory() ? pos : null;
+if (dirMode && fs.existsSync(path.join(dirMode, 'master.json'))) { a.manifest = path.join(dirMode, 'master.json'); dirMode = null; }
+const isMaster = f => { try { const s = fs.readFileSync(f, 'utf8'); return s.includes('<div class="topbar">') && s.includes('const TARGET='); } catch { return false; } };
+function folderManifest(dir) {
+  const files = [];
+  (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (e.name.startsWith('.') || e.name === 'node_modules') continue; const p = path.join(d, e.name);
+    if (e.isDirectory()) walk(p); else files.push(path.relative(dir, p).replace(/\\/g, '/')); } })(dir);
+  files.sort((x, y) => (x.split('/').length - y.split('/').length) || x.localeCompare(y));
+  const name = a.name || path.basename(dir), used = {};
+  const id = f => { let s = L.slug(f.replace(/\.[^.]+$/, '')) || 'view'; if (used[s]) s += '-' + (++used[s]); else used[s] = 1; return s; };
+  const title = f => path.basename(f).replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/^\w/, c => c.toUpperCase());
+  const slides = files.find(f => /^(deck\/)?slides\.html$/i.test(f));
+  const md = files.filter(f => /\.md$/i.test(f)), first = md.filter(f => /^(readme|index)\.md$/i.test(f));
+  const documents = [...first, ...md.filter(f => !first.includes(f))].map(f => ({ id: id(f), title: title(f), file: f }));
+  const views = files.filter(f => f !== slides && /\.(html?|csv|json)$/i.test(f) && f !== 'master.json' && !(/\.html?$/i.test(f) && isMaster(path.join(dir, f))))
+    .map(f => ({ id: id(f), title: title(f), file: f, ...(f.includes('/') ? { group: f.split('/')[0] } : {}) }));
+  return { name, subtitle: '', output: `${L.slug(name) || 'site'}-master.html`, ...(slides ? { slides } : {}), documents, views };
+}
+let manPath, M;
+if (dirMode) {
+  if (!fs.existsSync(dirMode)) { console.error('No folder at ' + dirMode); process.exit(2); }
+  manPath = path.join(dirMode, 'master.json'); M = folderManifest(dirMode);
+  if (a['print-manifest']) { console.log(JSON.stringify(M, null, 1)); process.exit(0); }
+} else {
+  manPath = path.resolve(a.manifest || a._[0] || path.join(A, 'master.json'));
+  if (!fs.existsSync(manPath)) { console.error('No manifest at ' + manPath + ' (see the comment at the top of this tool, or use --dir <folder>).'); process.exit(2); }
+  M = JSON.parse(fs.readFileSync(manPath, 'utf8'));
+}
+const BASE = M.base_dir ? path.resolve(path.dirname(manPath), M.base_dir) : path.dirname(manPath).replace(/[\\/]deck$/, '');
+const NAME = a.name || M.name || M.app_name || M.product || path.basename(BASE);
+const SUB = M.subtitle != null ? M.subtitle : 'end-to-end analysis';
+const TITLE = a.title || M.title || (SUB ? `${NAME} · ${SUB}` : NAME);
+const LB = Object.assign({ slides: 'Slides', document: 'Document', more_views: 'More views…', contents: 'Contents', on_this_page: 'On this page',
+  filter: 'Filter this table…', theme: 'Light/Dark', empty: 'No documents yet.' }, M.labels || {});
 const R = f => path.resolve(BASE, f), ex = f => f && fs.existsSync(R(f)), rd = f => fs.readFileSync(R(f), 'utf8');
 const T = f => fs.readFileSync(path.join(L.PLUGIN_ROOT, 'templates', f), 'utf8');
 const b64 = p => fs.readFileSync(p).toString('base64');
-const logo = n => { for (const e of ['svg', 'png']) { const p = path.join(L.PLUGIN_ROOT, 'assets', `${n}.${e}`); if (fs.existsSync(p)) return `data:image/${e === 'svg' ? 'svg+xml' : 'png'};base64,${b64(p)}`; } return ''; };
-const LOGO = logo('eci-logo'), LOGO_DK = logo('eci-logo-dark');
-const esc = L.esc;
-const out = path.resolve(a.out || path.join(BASE, `${M.product || 'Product'}-End-to-End-Analysis.html`));
+const MIME = { svg: 'svg+xml', jpg: 'jpeg' };
+const dataUrl = p => `data:image/${MIME[path.extname(p).slice(1).toLowerCase()] || path.extname(p).slice(1).toLowerCase()};base64,${b64(p)}`;
+const logo = n => { for (const e of ['svg', 'png']) { const p = path.join(L.PLUGIN_ROOT, 'assets', `${n}.${e}`); if (fs.existsSync(p)) return dataUrl(p); } return ''; };
 const warnings = [];
+const brandLogo = f => { if (!f) return ''; if (/^(https?:|data:)/.test(f)) return f; if (ex(f)) return dataUrl(R(f)); warnings.push('brand logo not found: ' + f); return ''; };
+const BR = M.brand === false ? { alt: '' } : M.brand || {};
+const LOGO = M.brand === false ? '' : BR.logo ? brandLogo(BR.logo) : logo('eci-logo');
+const LOGO_DK = M.brand === false ? '' : BR.logo_dark ? brandLogo(BR.logo_dark) : BR.logo ? LOGO : logo('eci-logo-dark');
+const ALT = BR.alt != null ? BR.alt : M.brand ? NAME : 'ECI';
+const esc = L.esc;
+const out = path.resolve(a.out ? path.resolve(a.out) : M.output ? R(M.output) : path.join(BASE, `${M.product || 'Product'}-End-to-End-Analysis.html`));
 
 // file name -> where it opens in the master
 const docs = (M.documents || []).filter(d => { if (!ex(d.file)) { warnings.push('missing document ' + d.file); return false; } return true; });
 const views = (M.views || []).filter(v => { if (!ex(v.file)) { warnings.push('missing view ' + v.file); return false; } return true; });
+// kind of each view: md (reading view), html (embedded page), flowcharts, table (JSON array of objects or CSV), code (other JSON)
+const parseCsv = t => { const rows = []; let row = [], cell = '', q = false; t = t.replace(/^\uFEFF/, '');
+  for (let i = 0; i < t.length; i++) { const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true; else if (ch === ',') { row.push(cell); cell = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; } else cell += ch; }
+  if (cell || row.length) { row.push(cell); rows.push(row); } return rows.filter(r => r.some(c => c.trim())); };
+let fcSeen = false;
+for (const v of views) {
+  const ext = path.extname(v.file).toLowerCase();
+  if (v.type === 'flowcharts') v.kind = 'flowcharts';
+  else if (/^\.html?$/.test(ext)) v.kind = 'html';
+  else if (ext === '.csv') { const r = parseCsv(rd(v.file)); v.kind = 'table'; v.rows = r.slice(1); v.head = r[0] || []; }
+  else if (ext === '.json') { let j; try { j = JSON.parse(rd(v.file)); } catch (e) { warnings.push(`${v.file} is not valid JSON (${e.message}); shown as text`); j = undefined; }
+    const arr = Array.isArray(j) ? j : j && typeof j === 'object' && Object.keys(j).length === 1 && Array.isArray(Object.values(j)[0]) ? Object.values(j)[0] : null;
+    if (j && Array.isArray(j.charts)) v.kind = 'flowcharts';
+    else if (arr && arr.length && arr.every(x => x && typeof x === 'object' && !Array.isArray(x))) { v.kind = 'table'; v.head = [...new Set(arr.flatMap(Object.keys))]; v.rows = arr.map(x => v.head.map(k => x[k] == null ? '' : typeof x[k] === 'object' ? JSON.stringify(x[k]) : String(x[k]))); }
+    else v.kind = 'code'; }
+  else v.kind = 'md';
+  if (v.kind === 'flowcharts') { if (fcSeen) { warnings.push(`only one flowcharts view per master; ${v.file} shown as code`); v.kind = 'code'; } fcSeen = true; }
+}
+const dataTable = v => `<h1>${esc(v.title)}</h1><div class="tblwrap"><table class="sortable"><thead><tr>${v.head.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${v.rows.map(r => `<tr>${v.head.map((h, k) => { const c = r[k] == null ? '' : r[k]; return /^severity$/i.test(h) && /^(Critical|High|Medium|Low|Info)$/i.test(c) ? `<td class="sev sev-${c[0].toUpperCase() + c.slice(1).toLowerCase()}">${esc(c)}</td>` : `<td>${linkPost(esc(c))}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
 const target = {};
 for (const d of docs) target[path.basename(d.file).toLowerCase()] = '#doc-' + d.id;
 for (const v of views) { const b = path.basename(v.file).toLowerCase(); target[b] = '#view=' + v.id; target[b.replace(/\.md$/, '.html')] = '#view=' + v.id; }
@@ -53,7 +146,7 @@ const resolveLink = (file, h) => { const [p, frag] = h.split('#'); const abs = p
   return { t, frag, abs, rel: path.relative(OUTDIR, abs).replace(/\\/g, '/') + (frag ? '#' + frag : '') }; };
 const dead = {};
 const noteDead = (file, h, r) => { if (r.t || fs.existsSync(r.abs)) return; (dead[file] = dead[file] || []).push(h); };
-const linkPost = L.lineLinker(M.repo_web_url, M.commit);
+const linkPost = L.lineLinker(M.repo_web_url, M.commit, M.repo_link_template || M.repo_link);
 const ctxFor = (file, idPrefix) => ({
   idPrefix,
   link: h => { if (idPrefix && /^#(?!s\d+$|view=|doc-)./.test(h)) return '#' + idPrefix + h.slice(1); if (!isLocal(h)) return h; const r = resolveLink(file, h); noteDead(file, h, r); const t = r.t; if (t === '#') return r.frag ? '#' + r.frag : '#'; return t ? (r.frag && t.startsWith('#doc-') ? '#' + idPrefix + r.frag : t.startsWith('#view=') && r.frag ? t + '&' + r.frag : t) : r.rel; },
@@ -65,16 +158,21 @@ const ctxFor = (file, idPrefix) => ({
 // IDs (V01, K3, SP10, ABC-123 …) in the first cell of a table row become row anchors; mentions of an ID in
 // the text link to its row: the row in the same part first, else the only part that has it.
 const IDS = {}; let idLinks = 0;
-const IDW = /\b([A-Z]{1,3}-?\d{1,4})\b/g;
-const rowIds = (html, prefix, part) => html.replace(/<tr><td>((?:<(?!\/td)[^>]+>)*)([A-Z]{1,3}-?\d{1,4})((?:<\/[^>]+>)*)<\/td>/g, (m, o, id, c) => {
+// capture groups in a custom pattern become non-capturing, so the replacements below keep their arguments
+const IDP = String(M.id_pattern || '[A-Z][A-Z0-9_]{0,9}-\\d{1,6}|[A-Z]{1,3}\\d{1,4}').replace(/(^|[^\\])\((?!\?)/g, '$1(?:'), ID_ON = M.id_links !== false;
+let IDW, IDROW; try { IDW = new RegExp(`\\b(${IDP})\\b`, 'g'); IDROW = new RegExp(`<tr><td>((?:<(?!\\/td)[^>]+>)*)(${IDP})((?:<\\/[^>]+>)*)<\\/td>`, 'g'); }
+catch (e) { console.error(`id_pattern is not a valid regular expression: ${e.message}`); process.exit(2); }
+const rowIds = (html, prefix, part) => !ID_ON ? html : html.replace(IDROW, (m, o, id, c) => {
   const by = IDS[id] = IDS[id] || {}; if (by[part]) return m; const anc = prefix + 'id-' + id.toLowerCase(); by[part] = anc; return `<tr id="${anc}"><td data-eci-id>${o}${id}${c}</td>`; });
-const linkIds = (html, part) => { let skip = 0, cell = false;
+const linkIds = (html, part) => { if (!ID_ON) return html; let skip = 0, cell = false;
   return html.split(/(<[^>]+>)/).map(s => { if (s.charAt(0) === '<') { const m = s.match(/^<(\/?)([a-z0-9]+)/i); if (m) { const t = m[2].toLowerCase(); if (/^(a|code|pre|h[1-6]|script|style)$/.test(t)) skip = Math.max(0, skip + (m[1] ? -1 : 1)); if (t === 'td') cell = !m[1] && s.includes('data-eci-id'); } return s; }
     if (skip || cell || !s) return s;
     return s.replace(IDW, (w, id) => { const by = IDS[id]; if (!by) return w; const ps = Object.keys(by); const anc = by[part] || (ps.length === 1 ? by[ps[0]] : null); if (!anc) return w; idLinks++; return `<a class="idlink" href="#${anc}">${id}</a>`; }); }).join(''); };
 const docParts = docs.map(d => { const r = L.md2html(rd(d.file), ctxFor(d.file, 'doc-' + d.id + '-')); r.html = rowIds(r.html, 'doc-' + d.id + '-', 'doc:' + d.id); return { d, r }; });
 const mdViews = {};
-for (const v of views) if (v.type !== 'flowcharts' && !/\.html?$/i.test(v.file)) { const r = L.md2html(rd(v.file), ctxFor(v.file, '')); r.html = rowIds(r.html, v.id + '-', 'view:' + v.id); mdViews[v.id] = r; }
+for (const v of views) if (!['flowcharts', 'html'].includes(v.kind)) {
+  const r = v.kind === 'md' ? L.md2html(rd(v.file), ctxFor(v.file, '')) : v.kind === 'table' ? { html: dataTable(v), toc: [] } : { html: `<h1>${esc(v.title)}</h1><pre><code>${esc(rd(v.file))}</code></pre>`, toc: [] };
+  r.html = rowIds(r.html, v.id + '-', 'view:' + v.id); mdViews[v.id] = r; }
 const docToc = docParts.map(({ d }) => `<a href="#doc-${d.id}">${esc(d.title)}</a>`).join('');
 const docHtml = docParts.map(({ d, r }) => `<section class="docpart" id="doc-${d.id}"><p class="meta">${esc(d.title)} · ${esc(d.file)}</p>${linkIds(r.html, 'doc:' + d.id)}</section>`).join('\n');
 
@@ -82,24 +180,25 @@ const docHtml = docParts.map(({ d, r }) => `<section class="docpart" id="doc-${d
 const groups = {}; views.forEach(v => { if (v.group) (groups[v.group] = groups[v.group] || []).push(v); });
 const suiteNav = v => v.group && groups[v.group].length > 1 ? `<nav class="suite">${groups[v.group].map(x => `<a href="#view=${x.id}"${x.id === v.id ? ' class="on"' : ''}>${esc(x.title)}</a>`).join('')}</nav>` : '';
 // a page header that holds a search box or other control keeps the control; only its logo, title and meta line hide
-const HDR = 'header.top,.topbar,body>header,body>.page>header:first-child', CTL = 'input,select,textarea';
+const EM = M.embed || {}, HDR = EM.header_selector || 'header.top,.topbar,body>header,body>.page>header:first-child', CTL = EM.control_selector || 'input,select,textarea';
 const EMBED = `<style>${HDR.split(',').map(s => `html.embedded ${s}:not(:has(${CTL}))`).join(',')},html.embedded [data-eci-header]{display:none!important}html.embedded :is(${HDR}):has(${CTL})>:not(:has(${CTL})):not(${CTL},label){display:none!important}html.embedded body{overflow:auto;height:auto}.eci-hit,.eci-hit>td{background:rgba(255,196,0,.22)!important}</style><script>(function(){var d=document.documentElement;d.classList.add('embedded');try{var P=parent.document.documentElement;var s=function(){var t=P.dataset.theme==='dark';d.dataset.theme=t?'dark':'light';d.classList.toggle('dark',t)};s();new MutationObserver(s).observe(P,{attributes:true,attributeFilter:['data-theme']})}catch(e){}
 var MR=/^#(s\\d+|view=|doc-)/;function hit(t){var r=(t.closest&&t.closest('tr'))||t;[].forEach.call(document.querySelectorAll('.eci-hit'),function(x){x.classList.remove('eci-hit')});r.classList.add('eci-hit');t.scrollIntoView({block:'start'})}
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented)return;var h=a.getAttribute('href');if(!h)return;if(h.charAt(0)==='#'){if(h.length<2)return;e.preventDefault();var id=h.slice(1);try{id=decodeURIComponent(id)}catch(x){}var t=document.getElementById(id)||document.getElementsByName(id)[0];if(t){hit(t);return}if(MR.test(h)){e.stopImmediatePropagation();parent.postMessage({eciOpen:h},'*');return}try{location.hash=h}catch(x){}return}if(/^([a-z][\\w+.-]*:|\\/\\/)/i.test(h)&&!/^file:/i.test(h)){if(!a.target){a.target='_blank';a.rel='noopener'}return}e.preventDefault();e.stopImmediatePropagation();parent.postMessage({eciOpen:h},'*')},true)})();<\/script>`;
 let fcData = null;
 const viewHtml = views.map(v => {
-  if (v.type === 'flowcharts') { fcData = rd(v.file); return `<section class="view docview" id="v-${v.id}">${suiteNav(v)}<div class="layout notoc"><main><h1>${esc(v.title)}</h1><div class="eci-fc" id="fc-root"></div></main></div></section>`; }
-  if (/\.html?$/i.test(v.file)) { const src = rd(v.file).replace(/<head([^>]*)>/i, m => m + EMBED); const raw = rd(v.file); for (const m of raw.matchAll(/\shref="([^"]+)"/g)) if (isLocal(m[1]) && !/[${}'+]/.test(m[1])) noteDead(v.file, m[1], resolveLink(v.file, m[1]));
+  if (v.kind === 'flowcharts') { fcData = rd(v.file); return `<section class="view docview" id="v-${v.id}">${suiteNav(v)}<div class="layout notoc"><main><h1>${esc(v.title)}</h1><div class="eci-fc" id="fc-root"></div></main></div></section>`; }
+  if (v.kind === 'html') { const src = rd(v.file).replace(/<head([^>]*)>/i, m => m + EMBED); const raw = rd(v.file); for (const m of raw.matchAll(/\shref="([^"]+)"/g)) if (isLocal(m[1]) && !/[${}'+]/.test(m[1])) noteDead(v.file, m[1], resolveLink(v.file, m[1]));
   return `<section class="view" id="v-${v.id}"><iframe title="${esc(v.title)}" data-dir="${esc(path.dirname(relOf(R(v.file))) === '.' ? '' : path.dirname(relOf(R(v.file))) + '/')}" data-src="${Buffer.from(src, 'utf8').toString('base64')}"></iframe></section>`; }
   const r = mdViews[v.id]; r.html = linkIds(r.html, 'view:' + v.id);
   const toc = r.toc.filter(t => t.n === 2 || (t.n === 3 && r.toc.filter(x => x.n === 2).length < 4));
-  return `<section class="view docview" id="v-${v.id}">${suiteNav(v)}<div class="layout${toc.length > 2 ? '' : ' notoc'}">${toc.length > 2 ? `<aside class="toc"><b>On this page</b>${toc.map(t => `<a href="#${t.id}" data-in="${v.id}">${esc(t.t.replace(/[*`]/g, ''))}</a>`).join('')}</aside>` : ''}<main>${r.html}</main></div></section>`;
+  return `<section class="view docview" id="v-${v.id}">${suiteNav(v)}<div class="layout${toc.length > 2 ? '' : ' notoc'}">${toc.length > 2 ? `<aside class="toc"><b>${esc(LB.on_this_page)}</b>${toc.map(t => `<a href="#${t.id}" data-in="${v.id}">${esc(t.t.replace(/[*`]/g, ''))}</a>`).join('')}</aside>` : ''}<main>${r.html}</main></div></section>`;
 }).join('\n');
 
 const slides = M.slides && ex(M.slides) ? rd(M.slides) : '';
 const nSlides = (slides.match(/<section class="slide/g) || []).length;
 const fcJs = fcData ? T('flowcharts/eci-flowcharts.js') : '', fcCss = fcData ? T('flowcharts/eci-flowcharts.css') : '';
-const menu = views.length ? `<select id="views" aria-label="More views"><option value="">More views…</option>${views.map(v => `<option value="${v.id}">${esc(v.title)}</option>`).join('')}</select>` : '';
+const HAS_DOC = docs.length > 0 || (!views.length && !nSlides), DEFAULT = nSlides ? 'slides' : HAS_DOC ? 'doc' : views[0].id;
+const menu = views.length ? `<select id="views" aria-label="${esc(LB.more_views)}"><option value="">${esc(LB.more_views)}</option>${views.map(v => `<option value="${v.id}">${esc(v.title)}</option>`).join('')}</select>` : '';
 
 const CSS = T('deck-style.css') + '\n' + T('doc-style.css') + '\n' + fcCss + '\n' + `
 .topbar{position:fixed;top:0;left:0;right:0;height:46px;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--hair);z-index:50;white-space:nowrap;overflow:hidden}
@@ -152,7 +251,7 @@ const norm=p=>{const o=[];for(const x of p.split('/')){if(x==='..')o.pop();else 
 addEventListener('message',e=>{const d=e.data||{};const fr=srcFrame(e.source);
  if(typeof d.eciReset==='string'){if(fr)loadFrame(fr);if(d.eciReset)go(d.eciReset);return}
  const h=d.eciOpen;if(typeof h!=='string')return;if(h.charAt(0)==='#'){go(h);return}
- const i=h.indexOf('#'),p=decodeURI(i<0?h:h.slice(0,i)).replace(/^file:\\/+[^#]*?\\/analysis\\//i,''),frag=i<0?'':h.slice(i+1);const rel=norm((fr&&fr.dataset.dir||'')+p);
+ const i=h.indexOf('#'),p=decodeURI(i<0?h:h.slice(0,i)).replace(BASEF,''),frag=i<0?'':h.slice(i+1);const rel=norm((fr&&fr.dataset.dir||'')+p);
  const t=TARGET['/'+rel.toLowerCase()]||TARGET['/'+rel.toLowerCase().replace(/\\.html$/,'.md')]||TARGET[rel.toLowerCase().split('/').pop()];
  if(t==='#'){if(frag)go('#'+frag);return}if(t){go(t.startsWith('#view=')&&frag?t+'&'+frag:t);return}
  window.open(new URL(rel+(frag?'#'+frag:''),location.href).href,'_blank','noopener')});
@@ -160,26 +259,26 @@ addEventListener('hashchange',()=>go(location.hash));
 addEventListener('keydown',e=>{if(curView!=='slides'||/input|select|textarea/i.test(e.target.tagName))return;if(['ArrowRight','PageDown',' '].includes(e.key)){show(cur+1);e.preventDefault()}if(['ArrowLeft','PageUp'].includes(e.key)){show(cur-1);e.preventDefault()}if(e.key==='Home')show(0);if(e.key==='End')show(slides.length-1)});
 $$('#prev,#next').forEach(b=>b.onclick=()=>show(cur+(b.id==='next'?1:-1)));
 addEventListener('resize',fit);
-$$('.docview table.sortable').forEach(t=>{const w=t.closest('.tblwrap');if(t.tBodies[0]&&t.tBodies[0].rows.length>8){const f=document.createElement('input');f.className='tfilter';f.placeholder='Filter this table…';f.oninput=()=>{const q=f.value.toLowerCase();[...t.tBodies[0].rows].forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')};w.insertBefore(f,t)}
+$$('.docview table.sortable').forEach(t=>{const w=t.closest('.tblwrap');if(t.tBodies[0]&&t.tBodies[0].rows.length>8){const f=document.createElement('input');f.className='tfilter';f.placeholder=LBF;f.oninput=()=>{const q=f.value.toLowerCase();[...t.tBodies[0].rows].forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')};w.insertBefore(f,t)}
  [...t.tHead.rows[0].cells].forEach((th,i)=>{let asc=true;th.title='Sort';th.onclick=()=>{const rows=[...t.tBodies[0].rows];const n=s=>parseFloat(String(s).replace(/[,%]/g,''));rows.sort((x,y)=>{const A=x.cells[i]?x.cells[i].textContent.trim():'',B=y.cells[i]?y.cells[i].textContent.trim():'';const r=!isNaN(n(A))&&!isNaN(n(B))?n(A)-n(B):A.localeCompare(B);return asc?r:-r});asc=!asc;rows.forEach(r=>t.tBodies[0].appendChild(r))}})});
-show(0);if(!go(H0))view(slides.length?'slides':'doc');
+show(0);if(!go(H0))view(DEFV);
 })();`;
 
 const html = `<!DOCTYPE html>
-<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(M.app_name || M.product)} · end-to-end analysis</title><style>${CSS}</style></head><body>
-<div class="topbar"><img class="lg-lt" src="${LOGO}" alt="ECI"><img class="lg-dk" src="${LOGO_DK || LOGO}" alt="ECI"><span class="app">${esc(M.app_name || M.product)}</span>
-${nSlides ? '<button data-view="slides">Slides</button>' : ''}<button data-view="doc">Document</button>${menu}<span class="sp"></span>
-<span class="meta2">${M.commit ? 'commit ' + esc(String(M.commit).slice(0, 8)) : ''}${M.analysed ? ' · ' + esc(M.analysed) : ''}</span><button id="theme">Light/Dark</button></div>
+<html lang="${esc(M.lang || 'en')}" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(TITLE)}</title><style>${CSS}</style></head><body>
+<div class="topbar">${LOGO ? `<img class="lg-lt" src="${LOGO}" alt="${esc(ALT)}"><img class="lg-dk" src="${LOGO_DK || LOGO}" alt="${esc(ALT)}">` : ''}<span class="app">${esc(NAME)}</span>
+${nSlides ? `<button data-view="slides">${esc(LB.slides)}</button>` : ''}${HAS_DOC ? `<button data-view="doc">${esc(LB.document)}</button>` : ''}${menu}<span class="sp"></span>
+<span class="meta2">${M.commit ? 'commit ' + esc(String(M.commit).slice(0, 8)) : ''}${M.analysed ? ' · ' + esc(M.analysed) : ''}</span><button id="theme">${esc(LB.theme)}</button></div>
 ${nSlides ? `<section class="view" id="v-slides"><div class="stage">${slides}</div><div class="nav"><button id="prev" aria-label="Previous slide">◀</button><span id="count"></span><button id="next" aria-label="Next slide">▶</button></div></section>` : ''}
-<section class="view docview" id="v-doc"><div class="layout"><aside class="toc"><b>Contents</b>${docToc}</aside><main>${docHtml || '<p>No documents yet.</p>'}</main></div></section>
+${HAS_DOC ? `<section class="view docview" id="v-doc"><div class="layout"><aside class="toc"><b>${esc(LB.contents)}</b>${docToc}</aside><main>${docHtml || `<p>${esc(LB.empty)}</p>`}</main></div></section>` : ''}
 ${viewHtml}
-<script>const TARGET=${JSON.stringify(target).replace(/</g, '\\u003c')};const FC=${fcData ? fcData.replace(/</g, '\\u003c') : 'null'};</script>
+<script>const TARGET=${JSON.stringify(target).replace(/</g, '\\u003c')};const BASEF=new RegExp(${JSON.stringify('^file:/+[^#]*?/' + path.basename(BASE).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/').replace(/</g, '\\u003c')},'i');const LBF=${JSON.stringify(LB.filter).replace(/</g, '\\u003c')};const DEFV=${JSON.stringify(DEFAULT)};const FC=${fcData ? fcData.replace(/</g, '\\u003c') : 'null'};</script>
 ${fcJs ? `<script>${fcJs.replace(/<\/script/gi, '<\\/script')}</script>` : ''}
 <script>${JS}</script>
 ${M.extra_js && ex(M.extra_js) ? `<script>${rd(M.extra_js)}</script>` : ''}
 </body></html>`;
-fs.writeFileSync(out, html);
+fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html);
 console.log(`master written: ${path.relative(process.cwd(), out) || out} — ${nSlides} slides, ${docs.length} documents, ${views.length} views, ${idLinks} ID links, ${(html.length / 1048576).toFixed(1)} MB`);
 for (const [f, hs] of Object.entries(dead)) warnings.push(`${hs.length} link(s) in ${f} point to no view and no file: ${[...new Set(hs)].slice(0, 5).join(', ')}${hs.length > 5 ? ', …' : ''}`);
 for (const w of warnings) console.log('warning: ' + w);

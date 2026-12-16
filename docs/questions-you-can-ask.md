@@ -42,16 +42,16 @@ The method behind each kind of question is in the [question catalog](../plugins/
 | Depth | Question |
 |---|---|
 | L1 | Where is login handled? |
-| L1 | Where is the invoice total calculated? |
+| L1 | Where is the claim payout amount calculated? |
 | L1 | Where is this error message defined? |
 | L1 | Which code reads the setting `PaymentTimeout`? |
 | L1 | Who calls this method or stored procedure? |
 | L1 | What does this function call? |
 | L1 | Where is this API endpoint implemented? |
-| L2 | What happens, step by step, when a user saves an order? |
+| L2 | What happens, step by step, when a user books an appointment? |
 | L2 | What does this class do, and why is it written this way? |
 | L2 | Trace a request from the screen to the database and back. |
-| L2 | How does month-end close work in the code? |
+| L2 | How does the nightly inventory reorder work in the code? |
 | L2 | How are background jobs scheduled and run? |
 | L3 | Which code is dead or never called? |
 | L3 | Which features look unused? |
@@ -66,7 +66,7 @@ The method behind each kind of question is in the [question catalog](../plugins/
 | L2 | How is error handling done across the code? |
 | L2 | Is logging consistent? |
 | L2 | Which design patterns does this code use? |
-| L3 | Does the billing module follow SOLID principles? |
+| L3 | Does the scheduling module follow SOLID principles? |
 | L3 | How much duplicated code is there, and where? |
 | L3 | How should I refactor this class safely? |
 | L3 | Is this module well designed? What would you change? |
@@ -80,11 +80,11 @@ The method behind each kind of question is in the [question catalog](../plugins/
 | Depth | Question |
 |---|---|
 | L1 | How many tables, views and stored procedures are there? |
-| L1 | Which tables hold customer data? |
-| L1 | Which code reads or writes the Orders table? |
+| L1 | Which tables hold personal data? |
+| L1 | Which code reads or writes the Tickets table? |
 | L1 | Which tables have no primary key? |
 | L1 | Which foreign keys are missing an index? |
-| L2 | Draw the data model for orders and billing. |
+| L2 | Draw the data model for the bookings module. |
 | L2 | Where does this field come from, and where does it go? |
 | L2 | How is data changed by triggers? |
 | L2 | How does the application connect to the database? |
@@ -100,9 +100,9 @@ The method behind each kind of question is in the [question catalog](../plugins/
 | Depth | Question |
 |---|---|
 | L1 | How many screens are there, and what are they? |
-| L1 | Which screens use the Customers table? |
+| L1 | Which screens use the Inventory table? |
 | L1 | Which reports does the application produce? |
-| L2 | How do I get to the order entry screen? |
+| L2 | How do I get to the new booking screen? |
 | L2 | What happens behind the Save button on this screen? |
 | L2 | Draw the navigation map of the application. |
 | L3 | How much business logic is inside the screens? |
@@ -116,8 +116,8 @@ The method behind each kind of question is in the [question catalog](../plugins/
 |---|---|
 | L1 | What APIs does the application expose? |
 | L1 | Which external systems does it call? |
-| L1 | Are there hidden integrations (file drops, email, linked servers, scheduled jobs)? |
-| L2 | How does the integration with the tax service work? |
+| L1 | Are there hidden integrations (file drops, email, database links (linked servers, DB links, FDW), scheduled jobs)? |
+| L2 | How does the integration with the identity provider work? |
 | L2 | What data do we send to partners, and how? |
 | L2 | How are the APIs authenticated? |
 | L3 | What breaks if the payment gateway is down or slow? |
@@ -139,7 +139,7 @@ The method behind each kind of question is in the [question catalog](../plugins/
 | L3 | Is this application open to SQL injection? |
 | L3 | Is it open to cross-site scripting or command injection? |
 | L3 | Is this scanner finding real or a false positive? |
-| L3 | Threat-model the payment feature. |
+| L3 | Threat-model the file upload feature. |
 | L3 | What is the security score, and what would raise it fastest? |
 | L3 | Is user input validated on this screen or endpoint? |
 | L4 | How secure is the whole application, and what do we fix first? |
@@ -180,7 +180,7 @@ The method behind each kind of question is in the [question catalog](../plugins/
 
 | Depth | Question |
 |---|---|
-| L2 | Why might this screen or endpoint be slow? |
+| L2 | Why might this screen, endpoint or CLI command be slow? |
 | L2 | Where are queries run inside loops? |
 | L2 | Which operations are the heaviest? |
 | L3 | Is caching used correctly? |
@@ -245,12 +245,12 @@ The method behind each kind of question is in the [question catalog](../plugins/
 | L3 | What do the open Jira bugs say about the weak spots? |
 | L3 | Is our Jira content compliant with our process and audit needs? |
 | L3 | Are all our commits traced to Jira tickets? |
-| L2 | Which Jira tickets touched the billing module, and which commits and files did they change? |
+| L2 | Which Jira tickets touched the claims module, and which commits and files did they change? |
 | L3 | What is our lead time, cycle time and throughput by ticket type, and is the bug inflow rising? |
 | L3 | Which Jira tickets look stale or duplicated, and which epics have no stories? |
 | L3 | What shipped in release 26.4? Draft the release notes. |
 | L3 | Are security tickets fixed within their deadlines? |
-| L3 | Do any Jira tickets contain passwords, keys or customer data? (keys and types only, never values) |
+| L3 | Do any Jira tickets contain passwords, keys or personal data? (keys and types only, never values) |
 
 ## 15. Suggestions and Jira drafts
 
@@ -265,11 +265,11 @@ eci-analyze-app never changes the product. Questions like these get evidence-bas
 | L2 | What is the evidence behind this suggestion? |
 | L2 | Which suggestions did the last update mark as done? |
 | L3 | What should we improve in the database? |
-| L3 | What would you change in the UI and user experience of the order screens? |
+| L3 | What would you change in the UI and user experience of the ticket screens? |
 | L3 | What should we change in our build and release pipeline? |
-| L3 | Give me the suggestions for the Billing module. |
+| L3 | Give me the suggestions for the <module> module. |
 | L3 | Write the Jira tickets for the security suggestions. |
-| L3 | Fix the SQL injection in the orders route. (you get the suggestion and a ticket; the code is not changed) |
+| L3 | Fix the SQL injection in the bookings route. (you get the suggestion and a ticket; the code is not changed) |
 | L4 | What should we do in the next 90 days, in order? |
 | L4 | Where should we host it, and what would moving cost? |
 | L4 | Turn the whole assessment into a prioritised backlog with epics. |

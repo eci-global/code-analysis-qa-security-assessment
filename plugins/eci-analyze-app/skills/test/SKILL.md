@@ -1,6 +1,6 @@
 ---
 name: test
-description: Stage T of the ECI application assessment - install dependencies, build and run the existing application locally, create its database with synthetic seed data and test logins, test everything with Playwright (plus a desktop driver for non-web UIs), and report findings with screenshots, per-test videos and a full test-cycle video. Use when the user types /eci-analyze-app:test or asks to run and test an application end to end.
+description: Stage T of the ECI application assessment - install dependencies, build and run the existing application locally, create its data stores (if any) with synthetic seed data and test logins, test everything with Playwright (plus a desktop driver for non-web UIs; API, CLI or library interfaces when there is no UI), and report findings with screenshots, per-test videos and a full test-cycle video. Use when the user types /eci-analyze-app:test or asks to run and test an application end to end.
 ---
 
 # Stage: End-to-end testing
@@ -12,7 +12,7 @@ Run this stage of the ECI application assessment, on its own (`/eci-analyze-app:
 ## Before you start
 1. Read [the shared rules](${CLAUDE_PLUGIN_ROOT}/references/shared-rules.md) and follow them throughout.
 2. Find `<work_dir>/analysis/inputs.yaml` (current folder or parents). If it is missing or lacks the common and testing inputs, follow `${CLAUDE_PLUGIN_ROOT}/skills/inputs/SKILL.md` for just those.
-3. Stages A and S should be done (check state.json); Stage T uses their flowcharts, test scenarios, screen-to-table map and security findings. If missing, tell the user and offer to run them first.
+3. Stages A and S should be done (check state.json); Stage T uses their flowcharts, test scenarios, screen-to-table map (if the app has screens) and security findings. If missing, tell the user and offer to run them first.
 4. Make sure the safety marker `<work_dir>/.eci-assessment/active` exists (create it if not), and mark this stage `running` in `<work_dir>/analysis/state.json` (create it from `${CLAUDE_PLUGIN_ROOT}/templates/state.example.json` if missing).
 
 ## Do the work

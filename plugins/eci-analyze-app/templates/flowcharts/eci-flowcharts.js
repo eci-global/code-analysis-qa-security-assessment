@@ -9,9 +9,9 @@
  *
  * data = {
  *   groups:  { key: ['Label', '--c1'], ... }            families, each with a colour variable --c1..--c9
- *   modules: [ { id: 'SD', name: 'Service Dispatch' }, ... ]   every functional module, in display order
+ *   modules: [ { id: 'ORD', name: 'Orders' }, ... ]      every functional module, in display order
  *   charts:  [ { g: 'groupKey', t: 'Title', d: 'One sentence', ref: 'files · classes · procedures',
- *                m: ['SD', 'WO'],                        modules it belongs to ([] = cross-module)
+ *                m: ['ORD', 'INV'],                      modules it belongs to ([] = cross-module)
  *                n: [ [id, type, label, row, col], ... ],
  *                e: [ [fromId, toId, 'optional edge label'], ... ] }, ... ]
  * }

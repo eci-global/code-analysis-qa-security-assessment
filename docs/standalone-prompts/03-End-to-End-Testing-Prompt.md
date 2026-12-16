@@ -9,8 +9,11 @@ Run this after Prompts 1 and 2 and before Prompt 4 (modernization), in the same 
 ```text
 You are testing an existing application end to end, from its committed source code, on this
 machine (or an isolated environment on it). Install what it needs, build it, run it, create its
-database with seed data and test logins, then test every function with Playwright, and report
-what works, what fails and what you could not test, with screenshots and video.
+data stores (if any) with seed data and test logins (if it has users), then test every function
+with Playwright, and report what works, what fails and what you could not test, with
+screenshots and video. If the product has no UI (an API, CLI, library or service), test it
+through its API, command line or public interface instead and say so; if it has no data
+store, skip the database steps and say so.
 
 ## Inputs (fill these in)
 - PRODUCT_NAME, APP_NAME, ECI_LOGO, WORK_DIR, LORE_REPO, JIRA_PROJECTS: as in Prompts 1 and 2
@@ -46,8 +49,8 @@ what works, what fails and what you could not test, with screenshots and video.
    card numbers (from SANDBOXES), or a local mock; email through a local mail catcher (e.g.
    MailHog/Mailpit); SMS, telephony, tax, maps, e-commerce and partner APIs through local mocks
    (e.g. WireMock/Prism) built from the integration inventory. Nothing leaves the machine.
-5. SEED DATA IS SYNTHETIC. Generate realistic but fictitious companies, people, addresses,
-   items and transactions; no real names, emails, phone numbers or card data. Mark the seed
+5. SEED DATA IS SYNTHETIC. Generate realistic but fictitious records of every entity the app
+   holds; no real names, emails, phone numbers or card data. Mark the seed
    as test data. Seed enough to exercise every flow (and a larger volume set for performance).
 6. DON'T FIX THE APP. Testing only: do not change application code. Configuration changes
    needed to run locally (connection strings to the local database, mock URLs, debug logging)
@@ -76,18 +79,24 @@ what works, what fails and what you could not test, with screenshots and video.
       Playwright report
     mobile: Appium/Maestro on an emulator, recorded
     background jobs: trigger them and assert on database/file/mail-catcher results
-- Write testing/RUNBOOK.md: prerequisites with versions, install, build, configure, database
-  creation, seeding, start, stop, teardown, known problems.
+    CLI tools and libraries: the command line or the public API, through Playwright's test
+      runner (or the repo's own test runner), asserting on output, exit codes and data changed
+- Write testing/RUNBOOK.md: prerequisites with versions, install, build, configure, data store
+  creation (if any), seeding, start, stop, teardown, known problems.
 
 ## Step 2. Install, build and run
 - Install the approved dependency list (in containers where possible). Restore packages, build
-  every solution/project that is part of the product; record warnings and failures per project.
+  every build unit (solution, project, module, package) that is part of the product; record
+  warnings and failures per build unit.
   Compare with Prompt 1's delivery assessment (build order, reproducibility, checked-in
   binaries, machine-installed components) and write back what a clean build really needed.
 - Start the parts in the right order; health-check each (port open, page loads, API responds,
   service logs "started"). Capture logs to testing/logs/.
 
-## Step 3. Database and seed data
+## Step 3. Data stores and seed data
+If the product has no data store, skip to the test users (if it has users) and say so. For
+stores other than a relational database (documents, key-value, files, event streams), use the
+same steps with that store's own schema, migration or fixture files.
 - Create the database(s) from the repo's schema scripts/migrations in the documented order
   (baseline, then change scripts/patches up to COMMIT); record object counts and compare with
   Prompt 1's numbers; record scripts that fail.
@@ -97,10 +106,9 @@ what works, what fails and what you could not test, with screenshots and video.
   live/, mark those numbers "live (test database)", and rebuild the database assessment.
 - Load required reference/configuration data (control tables, menus, settings) from the repo's
   own data scripts; then synthetic seed data from testing/seed/ generators covering every flow
-  in Prompt 1's flowcharts and test scenarios: companies/divisions, users and roles (an admin,
-  and one user per role/persona with different permissions, plus a locked and an expired
-  user), customers, sites, equipment, items, vendors, prices, agreements, orders and every
-  status, invoices, payments (test mode), jobs, payroll basics, documents.
+  in Prompt 1's flowcharts and test scenarios: every entity in Prompt 1's data catalog and
+  domain model, records in every lifecycle status, and users for every role (an admin, one
+  user per role/persona with different permissions, plus a locked and an expired user).
 - Login credentials: create the test users through the app's own user set-up or its seed
   procedures; record usernames and roles in testing/seed/test-users.md (git-ignored),
   passwords generated and stored only there.
@@ -115,7 +123,9 @@ Build testing/TEST-PLAN.md and a traceability matrix from Prompt 1 and Prompt 2:
   branch; every test scenario from Prompt 1 → a test; every screen in Prompt 1's UI assessment
   (analysis/ui/out/ui-screens.csv, same screen ids; Very complex screens get deeper tests) and
   every route/menu function from the screen ↔ table traceability → a "opens, loads, saves, validates, closes" smoke test, checking
-  the expected tables changed; every report → runs and produces output; every integration in Prompt 1's
+  the expected data changed (tables, documents, files, events); with no UI, every API
+  endpoint or command → a call with valid and invalid input, checking the result and the data
+  changed; every report → runs and produces output; every integration in Prompt 1's
   integrations assessment (same INT ids; sandbox where SANDBOXES allows, else a mock built from
   its contract and mappings, including its failure paths: timeout, error, duplicate) →
   against its mock; every background job → triggered and asserted; every role → can do what it
@@ -151,8 +161,8 @@ Build testing/TEST-PLAN.md and a traceability matrix from Prompt 1 and Prompt 2:
   (never a separate HTML file):
   1 Summary: what was run, environment, commit, date, totals (passed, failed, flaky, blocked,
     not testable) by module and by priority; the 10 most important findings in plain words.
-  2 How it was run: install list with versions, build results per project, local overrides,
-    database creation results, seed data summary (counts per entity, test users by role,
+  2 How it was run: install list with versions, build results per build unit, local overrides,
+    data store creation results (if any), seed data summary (counts per entity, test users by role,
     no passwords), mocks used.
   3 Coverage: flowcharts, scenarios, screens, reports, integrations, jobs and roles covered vs
     total, from the traceability matrix; what could not be tested and why (licences, hardware,

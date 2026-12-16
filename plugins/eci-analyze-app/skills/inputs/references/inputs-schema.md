@@ -10,8 +10,9 @@ Never ask for passwords, keys or tokens. Never store one in `inputs.yaml`.
 |---|---|---|---|---|
 | `product_name` | A S T M | Repo name, README title, Lore `product_catalog` / `product_context` | "What short name should the reports use for this product? (used in file names)" | Repo name |
 | `app_name` | A S T M | Same as product_name | "What display name should appear next to the ECI logo on every report?" | product_name |
-| `repo_url` | A S T M | `git remote get-url origin` in the current folder, or a URL the user pasted | "Which repository should I analyse? Paste the Azure DevOps or GitHub clone URL." | none: required |
-| `repo_web_url` | A S | Derive from repo_url (strip `.git`; for Azure DevOps keep `/_git/<repo>`) | — | derived |
+| `repo_url` | A S T M | `git remote get-url origin` in the current folder, or a URL the user pasted | "Which repository should I analyse? Paste its git clone URL (any host)." | none: required |
+| `repo_web_url` | A S | Derive from repo_url: convert ssh forms to https first (`git@host:org/repo.git` and `ssh://git@host/org/repo.git` become `https://host/org/repo.git`), then drop a trailing `.git`. GitHub, GitLab, Bitbucket, Gitea and other hosts: that is the web URL. Azure DevOps: keep `/_git/<repo>` (ssh `git@ssh.dev.azure.com:v3/<org>/<project>/<repo>` becomes `https://dev.azure.com/<org>/<project>/_git/<repo>`) | "I could not work out the web address of this repository; what is it? (or skip: reports cite paths without links)" | derived |
+| `repo_link_template` | A S | Not needed for GitHub (incl. Enterprise), GitLab, Bitbucket, Azure DevOps or Gitea, whose line-link forms the plugin knows | Optional; only for a host the plugin cannot detect: "What does a link to a file line look like on your git host?" Placeholders: `{repo}` (repo_web_url) `{path}` `{line}` `{end}` `{commit}`, e.g. `{repo}/src/{commit}/{path}#L{line}`; copied into master.json | none |
 | `branch` | A S T M | `git symbolic-ref refs/remotes/origin/HEAD`, or the remote's default branch | "Which branch? (usually the default branch)" | default branch |
 | `work_dir` | A S T M | The current folder if it is empty or already holds `analysis/`; otherwise suggest a new sibling folder | "Where should I keep the clean copy and the reports? Pick a folder you own; it stays local." | `<current folder>/<product_name>-assessment` |
 | `local_checkout` | A | The current folder if it is a git checkout of repo_url | — | `none` |
@@ -19,7 +20,7 @@ Never ask for passwords, keys or tokens. Never store one in `inputs.yaml`.
 | `lore_repo` | A S T M | Lore `list_repos` / `product_catalog` matching the repo name or URL | "Is this repo indexed in Lore under a different name?" | `find it` |
 | `jira_projects` | A S T M | Lore `repo_jira`, or Jira project search by product name | "Which Jira project keys belong to this product? (comma separated)" | `find them` |
 | `product_line` | A M | Lore `product_context`, Confluence space | "Which ECI division or product line is this?" | `unknown` |
-| `db_readonly_copy` | A T | A database named in the repo's local config as a non-production copy (never assume) | "Is there a non-production, read-only copy of the database I may query for structure and statistics? Give server and database name and how you sign in (never a password), or skip." | `none` |
+| `db_readonly_copy` | A T | A database named in the repo's local config as a non-production copy (never assume) | "Is there a non-production, read-only copy of the data store I may query for structure and statistics? Give the connection target (server and database; the file path for SQLite; the cluster and database or collection for NoSQL) and the sign-in method only (e.g. Windows sign-in, managed identity; never a password), or skip." | `none` |
 | `output_format` | A S T M | Never detect: it is the user's choice | "Which report formats do you want?" options: Both: markdown files and the one master HTML (Recommended) / HTML only: the master HTML; markdown kept as its source under analysis/source/ / Markdown only: no HTML; diagrams as Mermaid, the deck as a briefing document | `both` |
 | `runbook_audience` | A S T M | — | "Which runbooks should the assessment write?" options: Both: development, and operations and maintenance (Recommended) / Development only / Operations and maintenance only / None | `both` |
 | `parallel` | A S T M C | Not asked; default | Shown in the confirm table: "Run independent steps at the same time with sub-agents?" auto / off | `auto` |
@@ -51,7 +52,8 @@ Write `unknown` rather than guessing; Stage M records every unknown as an assump
 | Key | Ask | Default |
 |---|---|---|
 | `programme_name` | "Does leadership have a name for this modernization? I'll use only that name for the new platform." | `none` |
-| `customers` | "How many customer companies (tenants) use it today, and how big are they?" | `unknown` |
+| `tenancy` | Detect first from Stage A (tenant or company ids on most tables, per-customer databases or configuration); ask only if unclear: "Does one installation serve many separate organisations (multi-tenant), or one (single)?" options: multi / single / unknown | detected, else `unknown` |
+| `customers` | Only when tenancy is multi: "How many organisations, tenants or user groups use it today, and how big are they?" | `unknown` |
 | `users` | "Named and peak concurrent users today, by role if known?" | `unknown` |
 | `volumes` | "Transactions per day, database sizes, documents, growth per year?" | `unknown` |
 | `current_cost` | "Today's yearly run cost (hosting, licences, support, people)? Who can supply it if you don't know?" | `unknown` |

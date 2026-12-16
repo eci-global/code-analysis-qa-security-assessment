@@ -1,6 +1,6 @@
 ---
 name: modernize
-description: Stage M of the ECI application assessment - plan the modernization of an application as a modern enterprise platform: readiness scorecard, strategy options, target architecture, multi-tenancy, data, UI, mobile, AI integration, capacity and sizing, infrastructure, platform and software stack, cost model, effort for redesign and for convert, and a convert-vs-redesign comparison with a recommendation. Use when the user types /eci-analyze-app:modernize or asks for a modernization plan or convert vs rebuild estimate.
+description: Stage M of the ECI application assessment - plan the modernization of an application as a modern enterprise platform: readiness scorecard, strategy options, target architecture, tenancy (when multi-tenant), data, UI, mobile (when used), AI integration, capacity and sizing, infrastructure, platform and software stack, cost model, effort for redesign and for convert, and a convert-vs-redesign comparison with a recommendation. Use when the user types /eci-analyze-app:modernize or asks for a modernization plan or convert vs rebuild estimate.
 ---
 
 # Stage: Modernization planning

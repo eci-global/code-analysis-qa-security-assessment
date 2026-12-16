@@ -46,7 +46,7 @@ Use any time, with or without the other prompts. Paste it, fill in the inputs, a
      a flow when it helps;
    - confidence: High, Medium or Low, what you read and what you did not;
    - one "go deeper" offer naming the exact next step (for example "Prompt 1, Step 5b database
-     deep dive, on the billing tables").
+     deep dive, on the tables of module X").
 4. For L3 and L4, also save the answer as REPO/analysis/answers/<yyyymmdd>-<slug>.md (branded
    with the ECI logo and APP_NAME; the question, answer, evidence, confidence and commit) and add
    a row to REPO/analysis/answers/index.csv (date, slug, category, level, commit, confidence,

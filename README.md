@@ -80,7 +80,7 @@ flowchart LR
 | 1 | 🧠 Claude | **Detects the tech stack** from file types, project and build files: languages, frameworks, database, UI technology. |
 | 2 | 🧠 Claude | **Writes analysis scripts for that stack** (e.g. C# and T-SQL parsers for a .NET app, Java and TypeScript ones for a Java/React app), wrapping proven open-source tools such as cloc, lizard or jscpd where they fit. Scripts are saved in `tools/` so anyone can re-run them. |
 | 3 | ⚙️ Scripts | **Run on your machine over every file** and write CSVs: counts, cyclomatic and cognitive complexity, coupling, duplication, hotspots, every table, column, key and index, security pattern and secret hits, screen ↔ table and procedure ↔ caller maps. The numbers cover the whole repo and are reproducible. |
-| 4 | 🧠 Claude | **Reads the script results, then reads selected code itself** where judgement is needed: architecture, the code behind every flowchart, business and posting rules, every security finding, the riskiest hotspots and most complex procedures and screens. Large repos are split across sub-agents that read modules in parallel. |
+| 4 | 🧠 Claude | **Reads the script results, then reads selected code itself** where judgement is needed: architecture, the code behind every flowchart, business rules, every security finding, the riskiest hotspots and most complex procedures and screens. Large repos are split across sub-agents that read modules in parallel. |
 | 5 | 🧠 Claude | **Writes the reports** from both, in the format you pick: markdown files, the one master HTML, or both. |
 
 **How you know what was read.** Scripts log every file they processed and Claude logs every file and line range it read, and why. The **Reading coverage** view shows, per module, lines measured vs lines read, whether the most complex files were read, which outputs are only *inferred*, and a High / Medium / Low confidence. Security findings are reported only when their code was read; unread scanner hits are listed separately.
@@ -144,15 +144,15 @@ Not every question needs a full assessment. Type **`/eci-analyze-app:ask`** foll
 | Depth | Example questions | Typical time |
 |---|---|---|
 | **L1 Fact** | Which database does it use? How many screens are there? Where is login handled? Who calls this procedure? | seconds to 2 min |
-| **L2 Explain** | What happens when an order is saved? How does the integration with the tax service work? Draw the data model for billing. | 2 to 10 min |
+| **L2 Explain** | What happens when an appointment is booked? How does the integration with the identity provider work? Draw the data model for the claims module. | 2 to 10 min |
 | **L3 Assess one area** | Is this app open to SQL injection? What is wrong with the database design? Which critical paths have no tests? What breaks if the payment gateway is down? | 10 to 40 min |
 | **L4 Enterprise** | How cloud-ready is it? Could it be multi-tenant? Where are the seams for services? Build, buy or modernize? | 30 min or more; it asks before starting |
 
-It covers 15 areas, from fundamentals to enterprise architecture and suggestions: orientation, code navigation, code quality, data and database, UI, APIs and integrations, security, testing, build and operations, performance, change impact and estimation, architecture, enterprise architecture, delivery and people, and suggestions and Jira drafts. **See [Questions you can ask](docs/questions-you-can-ask.md)** for 174 example questions by area and depth. How each kind is answered is in the [question catalog](plugins/eci-analyze-app/skills/ask/references/question-catalog.md). Answers to L3 and L4 questions are kept in `analysis/answers/`; it never changes code, runs the application or sends anything anywhere.
+It covers 15 areas, from fundamentals to enterprise architecture and suggestions: orientation, code navigation, code quality, data and database, UI, APIs and integrations, security, testing, build and operations, performance, change impact and estimation, architecture, enterprise architecture, delivery and people, and suggestions and Jira drafts. **See [Questions you can ask](docs/questions-you-can-ask.md)** for 178 example questions by area and depth. How each kind is answered is in the [question catalog](plugins/eci-analyze-app/skills/ask/references/question-catalog.md). Answers to L3 and L4 questions are kept in `analysis/answers/`; it never changes code, runs the application or sends anything anywhere.
 
 ## Suggestions and Jira drafts
 
-Everything the assessment finds ends up as one ranked list of suggestions in `analysis/suggestions/`. Every stage adds to it, and **`/eci-analyze-app:suggest`** builds or refreshes it at any time, for every area or just one (`/eci-analyze-app:suggest db`, `/eci-analyze-app:suggest ui`, `/eci-analyze-app:suggest hosting`, `/eci-analyze-app:suggest Billing`).
+Everything the assessment finds ends up as one ranked list of suggestions in `analysis/suggestions/`. Every stage adds to it, and **`/eci-analyze-app:suggest`** builds or refreshes it at any time, for every area or just one (`/eci-analyze-app:suggest db`, `/eci-analyze-app:suggest ui`, `/eci-analyze-app:suggest hosting`, `/eci-analyze-app:suggest <module>`).
 
 | Each suggestion has | |
 |---|---|
@@ -171,7 +171,7 @@ Outputs: `<Product>-Suggestions.md` (also a Suggestions view in the master HTML)
 
 | Mode | Ask, for example | You get |
 |---|---|---|
-| `ask` | "What tickets touch billing?", "status of epic ABC-10?" | The answer with ticket keys as evidence |
+| `ask` | "What tickets touch the import module?", "status of epic ABC-10?" | The answer with ticket keys as evidence |
 | `metrics` | "How fast do we deliver?" | Lead and cycle time, throughput per week, work in progress, ageing, reopen rate |
 | `defects` | "Where do our bugs come from?" | Bugs by component and by code module (through the commits that name them), recurring themes |
 | `trace` | "Which commits have no ticket?" | `trace.csv`: ticket, commits, files, modules; done work with no code; commits with no ticket |
@@ -229,8 +229,8 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 
 | Tool | What it does |
 |---|---|
-| `eci-build-master` | Builds the one master HTML from `analysis/master.json`: slides, reading views, the views menu, deep links, light and dark. Embedded pages follow the master's theme, hide their own logo bar (a search box in it stays) and open every link in the right view; IDs like V01 or K3 link to their table rows. |
-| `eci-render-check` | Opens every view in headless Edge or Chrome, light and dark, at two widths; checks each scrolls to its end, the first table row is visible, there is one top bar and links work (it clicks the `#` links inside embedded pages and checks ID links reach their rows); saves screenshots. |
+| `eci-build-master` | Builds the one master HTML from `analysis/master.json`, or from any folder with `--dir`: slides, reading views, the views menu, deep links, light and dark, JSON and CSV as sortable tables. Embedded pages follow the master's theme, hide their own logo bar (a search box in it stays) and open every link in the right view; IDs like V01, K3 or PROJ-1234 link to their table rows; path:line links open the code on GitHub, GitLab, Bitbucket, Gitea or Azure DevOps. See [the contract](#reusable-tools-master-builder-and-render-check). |
+| `eci-render-check` | Opens every view (or any HTML page) in headless Edge or Chrome, light and dark, at two widths; checks each scrolls to its end, the first table row is visible, there is one top bar and links work (it clicks the `#` links inside embedded pages and checks ID links reach their rows); saves screenshots. |
 | `eci-secret-scan` | Finds key, token, password and connection-string shapes (and emails, phone numbers, IP addresses to review) in the outputs. Prints the place and type only, never the value. |
 | `eci-security-score` | Computes the security score and grade with the fixed method, so products scored by different teams compare. |
 | `eci-check-outputs` | Final checks before sharing: right number of HTML files for the chosen format, outputs kept out of git, no secret shapes, every finding has a file and line, every runbook step has a status, the product left untouched, and a valid suggestions register. |
@@ -243,6 +243,29 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 Two hooks back them up: a **secret guard** blocks any write into `analysis/` that contains a secret shape and any edit inside the product's code while an assessment runs (the safety guard also blocks patches and in-place edits from the shell), and at **session start** (including after a long conversation is compacted) Claude is told which stage is next and to re-read the inputs and rules.
 
 **For maintainers:** `bash plugins/eci-analyze-app/tests/tools-smoke.sh` tests the tools and hooks in seconds, with no model calls. `claude plugin eval .` (from `plugins/eci-analyze-app`, with `--scaffold`) runs the eval cases in `evals/`: the right skill starts, the tools are used, a planted key never reaches a report. The GitHub workflow `plugin-eval` runs the smoke test on every change and the evals on pull requests when an API key is configured.
+
+### Reusable tools: master builder and render check
+
+`eci-build-master` and `eci-render-check` work outside an assessment too, on any folder of reports or any HTML file. They need only Node.js 18+ (and Edge, Chrome or Chromium for the render check); from outside Claude Code run them as `node plugins/eci-analyze-app/bin/<tool>`. Both tools' header comments carry the full contract, and the smoke test checks it.
+
+**`eci-build-master`: many files in, one self-contained HTML out**
+
+| | |
+|---|---|
+| **Run** | `eci-build-master [master.json]` (default `<work_dir>/analysis/master.json`), or `eci-build-master --dir <folder>` with no manifest. Options: `--out file.html`, `--title`, `--name`, `--print-manifest` (folder mode: print the manifest it made, to edit and keep). |
+| **Inputs** | `.md` (document parts and reading views), `.html` (embedded as is), JSON (`{charts:[…]}` = the flowchart viewer; an array of objects = a sortable table; anything else is shown as code), `.csv` (a sortable table), a slides fragment (`<section class="slide">`, 1300×740), images (inlined). |
+| **Folder mode** | `README.md` or `index.md` first, then every other `.md` as document parts; `slides.html` or `deck/slides.html` as slides; every `.html`, `.csv` and `.json` as a view, grouped by top folder; hidden folders, `node_modules` and earlier masters skipped; a `master.json` in the folder wins. |
+| **Manifest keys** (all optional) | `name`, `product`, `title`, `subtitle`, `output`, `base_dir`, `commit`, `analysed`, `repo_web_url`, `repo_link_template` (`{repo} {commit} {path} {line} {end}`, only for hosts not detected), `brand` (`{logo, logo_dark, alt}`, or `false` for no logo; default the ECI logos), `lang`, `labels` (button and heading texts), `id_links`, `id_pattern` (the regex for row IDs), `embed` (`header_selector`, `control_selector`), `slides`, `documents[]`, `views[]` (`id`, `title`, `file`, `group`, `type`), `extra_css`, `extra_js`. |
+| **Output** | One HTML file, all CSS, JS, images and data inline, working offline: deep links `#s<n>`, `#view=<id>[&<anchor>]`, `#doc-<id>`; links between files open the right view; a summary line (slides, documents, views, ID links, size) and warnings for missing files and dead links. Exit 0 = written, 2 = no manifest or folder. |
+
+**`eci-render-check`: does the HTML really render?**
+
+| | |
+|---|---|
+| **Run** | `eci-render-check [file.html]` (default: the master named in `master.json`). Options: `--widths 1440,1000`, `--height 1000`, `--themes light,dark`, `--hashes "#/a,#/b"` (extra pages of a single-page app), `--route-pattern <regex>` (# links that are routes, not anchors), `--out <folder>`, `--no-screens`, `--browser <path>` (or `ECI_BROWSER` / `CHROME_PATH`), `--timeout 90`. |
+| **Targets** | A master: every view and the first and last slide. Any other page: the page, plus each `--hashes` entry. |
+| **Checks** | The view opens; one top bar, one line high; reading views scroll to their end; the first table row is not under its header; no script errors; every `#` link resolves; ID links reach their rows; `#` links inside embedded pages are handled by the page. |
+| **Output** | PASS or FAIL per target and width, `render-check.json` and screenshots in `--out` (default `<file's folder>/coverage/render`). Exit 0 = all pass, 1 = a failure, 2 = no file or no browser. |
 
 ## Parallel work with sub-agents
 

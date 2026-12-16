@@ -70,7 +70,7 @@
 .docview td.sev{font-weight:650;white-space:nowrap}
 .docview td.sev::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:currentColor}
 .docview .sev-Critical{color:var(--d-crit)}.docview .sev-High{color:var(--d-high)}
-.docview .sev-Medium{color:var(--d-med)}.docview .sev-Low{color:var(--d-low)}
+.docview .sev-Medium{color:var(--d-med)}.docview .sev-Low{color:var(--d-low)}.docview .sev-Info{color:var(--ink-2)}
 
 .docview footer.f{margin-top:48px;padding-top:14px;border-top:1px solid var(--d-line);font-size:12.5px;color:var(--d-ink2);display:flex;gap:10px;align-items:center}
 .docview footer.f img{height:18px}

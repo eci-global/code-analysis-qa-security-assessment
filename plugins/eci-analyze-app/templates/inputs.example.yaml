@@ -1,15 +1,16 @@
 # Assessment inputs (filled by the interview; edit by hand or run /eci-analyze-app:inputs again)
 # Never put passwords, keys or tokens in this file.
-plugin_version: 0.22.0
+plugin_version: 0.23.0
 updated: 2026-01-01
 
 common:
-  product_name: Acme-ERP
-  app_name: Acme ERP
-  repo_url: https://github.com/eci-global/acme-erp.git
-  repo_web_url: https://github.com/eci-global/acme-erp
+  product_name: Acme-App
+  app_name: Acme App
+  repo_url: https://github.com/eci-global/acme-app.git   # any git clone URL (https or ssh)
+  repo_web_url: https://github.com/eci-global/acme-app   # derived: clone URL without .git
+  # repo_link_template: "{repo}/src/{commit}/{path}#L{line}"   # only for hosts the plugin cannot detect; also {end}
   branch: main
-  work_dir: C:/Users/me/assessments/acme-erp
+  work_dir: ~/assessments/acme-app   # on Windows e.g. C:/Users/<you>/assessments/acme-app
   local_checkout: none
   audience: Engineering leadership and product owner
   lore_repo: find it
@@ -19,7 +20,7 @@ common:
   runbook_audience: both         # both | developers | operations | none
   parallel: auto                 # auto | off  (run independent steps at the same time with sub-agents; shared rule 18)
   max_parallel: 8                # most sub-agents running at once
-  db_readonly_copy: none          # non-production, read-only copy only; never a password
+  db_readonly_copy: none          # non-production, read-only copy only: connection target and sign-in method; never a password
   eci_logo: ${CLAUDE_PLUGIN_ROOT}/assets   # eci-logo.png (light), eci-logo-dark.png (dark); shipped with the plugin
 
 security:
@@ -36,7 +37,8 @@ testing:
 
 modernization:
   programme_name: none
-  customers: unknown
+  tenancy: unknown               # multi | single | unknown  (detected from Stage A where possible)
+  customers: unknown             # organisations, tenants or user groups served; only when tenancy is multi
   users: unknown
   volumes: unknown
   current_cost: unknown

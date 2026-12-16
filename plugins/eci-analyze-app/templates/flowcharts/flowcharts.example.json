@@ -1,5 +1,5 @@
 {
-  "_note": "Illustrative example of the data format only (a made-up order-processing app). Real charts come from the repository's code, with a code reference behind every node.",
+  "_note": "Illustrative example of the data format only (a made-up order-processing app whose parts use different languages and data-access styles: TypeScript, Python with an ORM and one stored procedure, Go). Real charts come from the repository's code, with a code reference behind every node.",
   "groups": {
     "plat": ["Platform & core", "--c1"],
     "sales": ["Sales", "--c4"],
@@ -14,13 +14,13 @@
     {
       "g": "plat", "t": "Sign in", "m": ["AUTH"],
       "d": "From opening the app to the home screen: credentials or single sign-on, lockout and licence checks.",
-      "ref": "src/auth/LoginController.cs · AuthService.ValidateUser · sp_ValidateLogin · users",
+      "ref": "src/auth/session.ts · validateUser · users",
       "n": [
         ["s1", "s", "User opens the app", 0, 1],
         ["u1", "u", "Enter user name and password, or choose single sign-on", 1, 1],
         ["d1", "d", "Single sign-on chosen?", 2, 1],
         ["x1", "x", "Identity provider sign-in (OpenID Connect)", 2, 2],
-        ["b1", "b", "Check password hash and status (sp_ValidateLogin → users)", 3, 1],
+        ["b1", "b", "Check password hash and status (validateUser → users)", 3, 1],
         ["d2", "d", "Credentials valid and account active?", 4, 1],
         ["r1", "r", "Show error; lock account after 5 failed attempts", 4, 2],
         ["p1", "p", "Load roles and permissions into the session", 5, 1],
@@ -32,7 +32,7 @@
     {
       "g": "sales", "t": "Order to invoice", "m": ["ORD", "INV"],
       "d": "A sales order from entry through stock check and approval to an invoice posted to receivables.",
-      "ref": "src/orders/OrderService.cs · sp_SaveOrder · sp_PostInvoice · orders, order_lines, invoices",
+      "ref": "orders/service.py · OrderRepository.save (ORM) · post_invoice · orders, order_lines, invoices",
       "n": [
         ["s1", "s", "Customer places an order", 0, 1],
         ["u1", "u", "Enter order lines, prices and delivery date", 1, 1],
@@ -40,9 +40,9 @@
         ["p2", "p", "Create back-order for missing lines", 2, 2],
         ["d2", "d", "Over the customer's credit limit?", 3, 1],
         ["r1", "r", "Hold order for credit approval", 3, 0],
-        ["b1", "b", "Save order (sp_SaveOrder → orders, order_lines)", 4, 1],
+        ["b1", "b", "Save order (OrderRepository.save → orders, order_lines)", 4, 1],
         ["p1", "p", "Pick, pack and ship", 5, 1],
-        ["b2", "b", "Post invoice (sp_PostInvoice → invoices, receivables)", 6, 1],
+        ["b2", "b", "Post invoice (stored procedure post_invoice → invoices, receivables)", 6, 1],
         ["o1", "o", "Invoice PDF emailed to the customer", 7, 1],
         ["s2", "s", "Order closed", 8, 1]
       ],
@@ -52,7 +52,7 @@
     {
       "g": "fin", "t": "Nightly invoice export to accounting", "m": [],
       "d": "A scheduled job that sends the day's posted invoices to the accounting system and retries failures.",
-      "ref": "jobs/ExportInvoicesJob.cs · AccountingClient.Send · export_queue",
+      "ref": "jobs/export_job.go · AccountingClient.Send · export_queue",
       "n": [
         ["s1", "s", "Scheduler starts the job at 02:00", 0, 1],
         ["b1", "b", "Read unsent invoices (export_queue)", 1, 1],

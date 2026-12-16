@@ -9,6 +9,8 @@ description: Stage C (scorecard, final stage) of the ECI application assessment 
 
 Run this stage of the ECI application assessment, on its own (`/eci-analyze-app:score`) or as part of `/eci-analyze-app:start`.
 
+The scorecard is US-focused by design: the jurisdiction is the US by default. If the inputs say the product serves other jurisdictions (e.g. GDPR, UK GDPR), record them as out of scope and as a gap; do not score them.
+
 ## Before you start
 1. Read [the shared rules](${CLAUDE_PLUGIN_ROOT}/references/shared-rules.md) and follow them throughout.
 2. Find `<work_dir>/analysis/inputs.yaml` (current folder or parents). If it is missing or lacks the common and scorecard inputs, follow `${CLAUDE_PLUGIN_ROOT}/skills/inputs/SKILL.md` for just those.

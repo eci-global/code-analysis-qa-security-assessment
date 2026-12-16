@@ -12,6 +12,7 @@ These apply to every stage, on top of each procedure's own rules.
    | APP_NAME | common.app_name |
    | REPO_URL | common.repo_url |
    | REPO_WEB_URL | common.repo_web_url |
+   | REPO_LINK_TEMPLATE | common.repo_link_template (optional; only for git hosts the builder cannot detect) |
    | BRANCH | common.branch |
    | WORK_DIR | common.work_dir |
    | LOCAL_CHECKOUT | common.local_checkout |
@@ -31,7 +32,7 @@ These apply to every stage, on top of each procedure's own rules.
    | SANDBOXES | testing.sandboxes |
    | TIME_BOX | testing.time_box_hours |
    | SCOPE | testing.test_scope |
-   | PROGRAMME_NAME, CUSTOMERS, USERS, VOLUMES, CURRENT_COST, TEAM, CONSTRAINTS, TARGET_DATES | modernization.* (same names, lower case) |
+   | PROGRAMME_NAME, TENANCY, CUSTOMERS, USERS, VOLUMES, CURRENT_COST, TEAM, CONSTRAINTS, TARGET_DATES | modernization.* (same names, lower case) |
    | SECTORS, DATA_TYPES, GEOGRAPHY, GOV_CUSTOMERS, AI_USE, TARGETS, RISK_APPETITE | scorecard.* (same names, lower case) |
 
 2. **Local only** (one exception: the usage record of rule 16). Never commit, push, open pull requests, publish, share, upload, or write to Jira, Confluence, GitHub, Azure DevOps, Teams, Outlook or any ECI tool. The plugin's hook enforces this while `<work_dir>/.eci-assessment/active` exists; don't try to work around it. Outputs inside a git checkout must be listed in that checkout's `.git/info/exclude`. Jira tickets are drafted as files (`analysis/suggestions/jira-import.csv`, `jira-drafts.md`) for the team to create themselves; Jira, Confluence and the other ECI tools are read-only.
@@ -40,7 +41,7 @@ These apply to every stage, on top of each procedure's own rules.
 5. **Evidence.** path:line or a reproducible count for every claim; "(inferred)" or "not verified" where that applies; Measured / Derived / Assumed / Judged labels in Stage M.
 6. **Ask before** installing anything, downloading, signing in, running the product's code, or contacting any external system. Stage T asks once for an approved install list.
 7. **Language-agnostic.** Detect the stack first; map concepts to it; drop sections that don't apply and say so.
-8. **ECI tools first, read-only:** Lore, Atlassian (Jira, Confluence), GitHub Enterprise, Azure DevOps, BuildBetter, Microsoft 365, and any other ECI MCP server present. Record missing access as a gap.
+8. **ECI tools first, read-only:** Lore, Atlassian (Jira, Confluence), the git host in use (GitHub Enterprise, Azure DevOps, GitLab, Bitbucket, …), BuildBetter, Microsoft 365, and any other ECI MCP server present. Record missing access as a gap.
 9. **Branding.** Every report carries the official ECI logo and `common.app_name`. The logo ships with the plugin: `${CLAUDE_PLUGIN_ROOT}/assets/eci-logo.png` on light backgrounds and `eci-logo-dark.png` on dark ones. Prefer `eci-logo.svg` / `eci-logo-dark.svg` if present, otherwise the PNGs. Embed the file itself (base64), unchanged: never redraw, recolour, crop or stretch it, and never ask the user for a logo. Use `${CLAUDE_PLUGIN_ROOT}/templates/deck-style.css` for slides only and `${CLAUDE_PLUGIN_ROOT}/templates/doc-style.css` for every reading view (rule 15), and `${CLAUDE_PLUGIN_ROOT}/templates/flowcharts/` (the ECI flowchart viewer) for every flowchart, so all teams' outputs look the same; add the logo to the header, title slide and footers.
 10. **Output format: markdown, HTML or both (`common.output_format`).** The interview always asks; never assume it.
     - `both` (default): the markdown documents where each procedure names them, plus the one master HTML.

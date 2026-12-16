@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// eci-delta [work_dir] [--base <commit>] [--head <rev>] [--repo <path>] [--json file] [--md file]
+// eci-delta [work_dir] [--base <commit>] [--head <rev>] [--repo <path>] [--json file] [--md file] [--kinds kinds.json]
 // What changed in the repository since the assessed commit, and what that touches in the assessment:
 // files by status, module and kind; findings, flowcharts and runbook steps that cite changed files;
 // and which procedure steps to re-run. Read-only: runs git diff/log on the clean copy, changes nothing.
 // Defaults: work_dir = the folder holding analysis/state.json; repo = <work_dir>/repo (the clean copy);
 // base = state.json "commit"; head = HEAD of the repo. Exit 0 = report written, 2 = cannot run.
+// --kinds (or analysis/delta-kinds.json when present): extra file kinds checked before the built-in ones, as
+// [{"kind": "ui", "pattern": "\\.myext$", "steps": ["A 5c UI screens"]}] (pattern = case-insensitive regex on the path).
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
@@ -40,15 +42,19 @@ const authors = new Set(commits.map(c => c.split('\t')[2]));
 
 // Kind of each file, and the procedure steps a change of that kind affects.
 const KINDS = [
-  ['tests', /(^|\/)(tests?|spec|__tests__|e2e)(\/|$)|\.(test|spec)\.[a-z]+$|Tests?\.(cs|java|kt|py)$/i, ['A 5g testing and QA', 'T test plan']],
-  ['pipeline', /(^|\/)(\.github\/workflows|\.gitlab-ci|azure-pipelines|Jenkinsfile|\.circleci|buildspec|deploy|helm|k8s|terraform|\.pipelines)|\.(tf|bicep)$|Dockerfile$/i, ['A 5f delivery', 'S M9 pipelines', 'R operations runbook']],
-  ['dependencies', /(^|\/)(package(-lock)?\.json|yarn\.lock|pnpm-lock\.yaml|packages\.config|.*\.csproj|.*\.vbproj|Directory\.Packages\.props|pom\.xml|build\.gradle(\.kts)?|requirements.*\.txt|Pipfile(\.lock)?|poetry\.lock|go\.(mod|sum)|Gemfile(\.lock)?|composer\.(json|lock)|Cargo\.(toml|lock))$/i, ['A Step 2 inventory', 'S M4 dependencies (SCA)', 'C supply-chain KPIs']],
-  ['database', /\.(sql|ddl|dacpac|sqlproj)$|(^|\/)(migrations?|db|database|schema)(\/|$)/i, ['A 5b database', 'S M1 SQL rules', 'S M7 data classification']],
+  ['tests', /(^|\/)(tests?|spec|specs|__tests__|e2e|testing)(\/|$)|\.(test|spec)\.[a-z]+$|Tests?\.(cs|vb|fs|java|kt|scala|groovy|py)$|(^|\/)test_[^/]+\.py$|_test\.(go|py|exs?)$|_spec\.rb$|Spec\.(groovy|scala)$/i, ['A 5g testing and QA', 'T test plan']],
+  ['pipeline', /(^|\/)(\.github\/workflows|\.gitlab-ci|azure-pipelines|Jenkinsfile|\.circleci|buildspec|bitbucket-pipelines|\.drone|\.travis|deploy|helm|k8s|kubernetes|terraform|ansible|\.pipelines)|\.(tf|bicep)$|Dockerfile$|docker-compose[^/]*\.ya?ml$/i, ['A 5f delivery', 'S M9 pipelines', 'R operations runbook']],
+  ['dependencies', /(^|\/)(package(-lock)?\.json|yarn\.lock|pnpm-lock\.yaml|packages\.config|.*\.csproj|.*\.vbproj|.*\.fsproj|Directory\.Packages\.props|pom\.xml|build\.gradle(\.kts)?|build\.sbt|requirements.*\.txt|Pipfile(\.lock)?|poetry\.lock|pyproject\.toml|uv\.lock|go\.(mod|sum)|Gemfile(\.lock)?|composer\.(json|lock)|Cargo\.(toml|lock)|Podfile(\.lock)?|Package\.swift|pubspec\.(yaml|lock)|mix\.(exs|lock)|vcpkg\.json|conanfile\.(txt|py))$/i, ['A Step 2 inventory', 'S M4 dependencies (SCA)', 'C supply-chain KPIs']],
+  ['database', /\.(sql|psql|plsql|pks|pkb|ddl|dacpac|sqlproj|prisma|cql)$|(^|\/)(migrations?|db|database|schema|liquibase|flyway|alembic)(\/|$)/i, ['A 5b database', 'S M1 SQL rules', 'S M7 data classification']],
+  ['ui', /(^|\/)res\/layout[^/]*\/[^/]+\.xml$/i, ['A 5c UI screens']],
   ['config', /\.(config|json|ya?ml|ini|env|properties|toml|xml)$|(^|\/)appsettings/i, ['A 5d cross-cutting (configuration)', 'S M8 configuration', 'S M5 secrets']],
-  ['ui', /\.(aspx|ascx|cshtml|razor|xaml|resx|designer\.cs|vue|svelte|jsx|tsx|html?|css|scss|less|frm|dfm)$/i, ['A 5c UI screens']],
+  ['ui', /\.(aspx|ascx|cshtml|vbhtml|razor|xaml|axaml|resx|designer\.(cs|vb)|vue|svelte|jsx|tsx|html?|css|scss|sass|less|frm|dfm|fmx|jsp|jspx|erb|haml|slim|twig|hbs|handlebars|mustache|ejs|pug|blade\.php|storyboard|xib|w)$/i, ['A 5c UI screens']],
   ['docs', /\.(md|txt|rst|adoc|docx?|pdf)$/i, []],
-  ['code', /\.(cs|vb|java|kt|scala|py|rb|php|go|rs|js|mjs|cjs|ts|c|cc|cpp|h|hpp|m|swift|pl|ps1|psm1|sh|bas|cls|pas)$/i, ['A 5 code metrics', 'A module pages and flowcharts', 'S M1 static scan', 'S M3 trust boundaries']],
+  ['code', /\.(cs|vb|fs|java|kt|kts|scala|groovy|clj|py|rb|php|go|rs|js|mjs|cjs|ts|c|cc|cpp|cxx|h|hpp|m|mm|swift|dart|ex|exs|erl|lua|r|jl|pl|pm|ps1|psm1|sh|bash|bat|cmd|bas|cls|pas|dpr|p|i|cbl|cob|cpy|abap|rpg|f90|vbs)$/i, ['A 5 code metrics', 'A module pages and flowcharts', 'S M1 static scan', 'S M3 trust boundaries']],
 ];
+const kindsFile = a.kinds ? path.resolve(a.kinds) : path.join(A, 'delta-kinds.json');
+if (fs.existsSync(kindsFile)) { try { const extra = JSON.parse(fs.readFileSync(kindsFile, 'utf8')); KINDS.unshift(...extra.map(k => [k.kind, new RegExp(k.pattern, 'i'), k.steps || []])); }
+  catch (e) { console.error(`${kindsFile}: ${e.message}`); process.exit(2); } }
 const kindOf = f => (KINDS.find(k => k[1].test(f)) || ['other'])[0];
 
 // Module of each file from the scan log (file,module,...), else the top folder.

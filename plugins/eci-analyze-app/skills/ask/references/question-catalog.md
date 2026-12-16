@@ -1,6 +1,6 @@
 # Question catalog: what `ask` can answer, and how
 
-Fourteen categories, from software fundamentals to enterprise architecture. Each row gives example questions at one depth level, the method (cheapest reliable first), the evidence to cite, and what to reuse. "Reuse" names an earlier assessment output to read first, or the procedure step to run on the scope asked about when going deeper. Procedures: A = `skills/analysis/references/procedure.md`, S = security, T = test, M = modernize, C = score, R = runbook.
+Fifteen categories, from software fundamentals to enterprise architecture. Each row gives example questions at one depth level, the method (cheapest reliable first), the evidence to cite, and what to reuse. "Reuse" names an earlier assessment output to read first, or the procedure step to run on the scope asked about when going deeper. Procedures: A = `skills/analysis/references/procedure.md`, S = security, T = test, M = modernize, C = score, R = runbook.
 
 A plain-language list of example questions for users is in `docs/questions-you-can-ask.md` at the repository root; keep the two in step when adding a category.
 
@@ -9,7 +9,7 @@ Levels: **L1** fact (seconds to 2 min) · **L2** explain or trace (2 to 10 min) 
 General methods that apply everywhere:
 - **Locate**: Glob for file types and names, Grep for symbols, strings, table names and config keys; then read the hits that matter.
 - **Trace**: start at the entry point (route, event handler, menu item, job, stored procedure) and follow calls, data access and external calls to the end, including error paths.
-- **Count**: count with a command and quote it (for example `git ls-files '*.cs' | wc -l`), never by eye.
+- **Count**: count with a command and quote it (for example `git ls-files '*.<ext>' | wc -l`), never by eye.
 - **Judge**: state the standard you judge against (OWASP, SOLID, normal forms, 12-factor, C4, DORA, NIST and so on) and the evidence for each point.
 
 ## 1. Orientation
@@ -25,7 +25,7 @@ General methods that apply everywhere:
 |---|---|---|---|
 | L1 | Where is X implemented? Where is this message or setting defined? | Grep symbol, string or key; list path:line hits, name the defining one | A code-analysis tables |
 | L1 | Who calls this method / procedure / endpoint? What does it call? | Grep the name across code, SQL and config (reflection, string-built names); list callers with path:line; flag dynamic calls as "(possible)" | A Step 5b procedure ↔ caller map |
-| L2 | What happens when a user does X (saves an order, posts an invoice, logs in)? | Trace from UI or route to data and back; numbered steps with path:line; Mermaid flow | A flowcharts.json, module pages |
+| L2 | What happens when a user does X (saves the main business record, logs in)? | Trace from UI or route to data and back; numbered steps with path:line; Mermaid flow | A flowcharts.json, module pages |
 | L2 | What does this function / class do, and why is it written this way? | Read it and its callers; summarise inputs, outputs, side effects, rules; git blame for the history of odd parts | A module page |
 | L3 | Is this code dead? Which features are unused? | No callers (static), not in menus or routes, not in config; for usage, Lore telemetry or logs if available; "(static only)" otherwise | A Step 5 dead-code list; A Step 5c usage |
 
@@ -42,12 +42,12 @@ General methods that apply everywhere:
 ## 4. Data and database
 | Level | Example questions | Method and evidence | Reuse |
 |---|---|---|---|
-| L1 | How many tables / procedures / views? Which tables hold customers? | Count from schema scripts, migrations or ORM models; Grep names | A Step 5b inventory |
+| L1 | How many tables / procedures / views? Which tables hold personal data? | Count from schema scripts, migrations or ORM models; Grep names | A Step 5b inventory |
 | L1 | Which code reads or writes table T? | Grep the table name in code, SQL, ORM mappings, reports; list readers and writers with path:line | A Step 5b data-access map |
-| L2 | Draw the data model for orders / billing | Tables, keys, relations from scripts or models; Mermaid erDiagram | A Step 5b ERD |
+| L2 | Draw the data model for module X | Tables, keys, relations from scripts or models; Mermaid erDiagram | A Step 5b ERD |
 | L2 | Where does field F come from and where does it go? | Trace writes and reads of the column through procedures, code and reports (lineage) | A Step 5b |
 | L3 | What is wrong with the database design? Are indexes and keys right? | Normal forms, missing primary and foreign keys, unindexed foreign keys and filters, wide tables, nullable keys; read-only catalog queries only on an approved non-production copy | A Step 5b scoped to the tables asked |
-| L3 | Which procedures or triggers are risky? | Dynamic SQL, cursors, nested triggers, xp_cmdshell, long procedures; complexity per procedure | A Step 5b; S M1 SQL rules |
+| L3 | Which procedures or triggers are risky? | Dynamic SQL, cursors, nested triggers, OS or file access from SQL (xp_cmdshell, COPY … PROGRAM), database links (linked servers, DB links, foreign data wrappers), long procedures; complexity per procedure | A Step 5b; S M1 SQL rules |
 | L3 | Where is personal or payment data stored? | Column names and types, code that writes them; names only, never values | S M7 data classification |
 | L4 | Can we move from this database engine to another (or to a managed cloud database)? | Engine-specific features in use (counts), data access style, size; effort and risk ranges | A Step 5b portability; M Step 4 data |
 
@@ -62,7 +62,7 @@ General methods that apply everywhere:
 ## 6. APIs and integrations
 | Level | Example questions | Method and evidence | Reuse |
 |---|---|---|---|
-| L1 | What APIs does it expose? What external systems does it call? | Routes, controllers, service contracts; HTTP clients, SDKs, queues, file drops, SMTP, hidden calls in config and SQL (linked servers) | A Step 5d api-catalog; A Step 5e integrations |
+| L1 | What APIs does it expose? What external systems does it call? | Routes, controllers, service contracts; HTTP clients, SDKs, queues, file drops, SMTP, hidden calls in config and SQL (linked servers, DB links, foreign data wrappers, COPY … PROGRAM) | A Step 5d api-catalog; A Step 5e integrations |
 | L2 | How does integration with X work (contract, mapping, auth)? | Trace the client code, mapping, credentials by location, schedule; sequence diagram | A Step 5e per-integration page |
 | L3 | What breaks if system X is down or slow? Are there timeouts and retries? | Callers of X, timeout and retry settings, fallbacks, user-facing effect (blast radius) | A Step 5e reliability and blast radius |
 | L3 | Is endpoint E secured? | Auth attributes or middleware, authorisation checks, input validation, rate limits | S M3 trust boundaries |

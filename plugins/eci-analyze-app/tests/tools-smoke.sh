@@ -44,17 +44,56 @@ out=$(cd "$T/master" && node "$P/bin/eci-build-master" analysis/master.json 2>&1
 check "eci-build-master warns about a dead link in an embedded page" "$(echo "$out" | grep -c "1 link(s) in catalogs/Hub.html point to no view and no file: Gone.md")" "1"
 H="$(ls "$T/master/analysis/"*-End-to-End-Analysis.html)"
 check "embedded pages keep their folder and the master guards against nesting" "$(grep -c "data-dir=\"catalogs/\"" "$H") $([ "$(grep -o "eciReset" "$H" | wc -l)" -ge 2 ] && echo yes)" "1 yes"
-check "embedded pages hide their header but keep a search box in it" "$(grep -c "CTL = 'input,select,textarea'" "$P/bin/eci-build-master")" "1"
+check "embedded pages hide their header but keep a search box in it" "$(node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const b=s.match(/data-src="([^"]+)"/)[1];console.log(Buffer.from(b,"base64").toString().includes(":has(input,select,textarea)")?1:0)' "$(cd "$(dirname "$H")" && (pwd -W 2>/dev/null || pwd))/$(basename "$H")")" "1"
 check "embedded pages send only master routes to the master" "$(grep -c "var MR=/^#(s" "$P/bin/eci-build-master")" "1"
 printf '# Sample Orders\n\nFinding V01 is the worst; see the [overview](#overview_part).\n\n## Overview part\n\n| ID | Finding |\n|---|---|\n| V01 | SQL built from input |\n' > "$T/master/analysis/README.md"
 out=$(cd "$T/master" && node "$P/bin/eci-build-master" analysis/master.json 2>&1); H="$(ls "$T/master/analysis/"*-End-to-End-Analysis.html)"
 check "IDs in table rows become anchors and mentions link to them" "$(echo "$out" | grep -c " 1 ID links") $(grep -c 'tr id="doc-readme-id-v01"' "$H") $(grep -c 'class="idlink" href="#doc-readme-id-v01"' "$H")" "1 1 1"
 check "in-part # links get the part prefix" "$(grep -c 'href="#doc-readme-overview_part"' "$H")" "1"
 
+# eci-build-master contract: folder mode, JSON/CSV tables, options, git hosts, ID patterns
+F="$T/folder/site"; mkdir -p "$F/data" "$F/pages"
+printf '# Handbook\n\nSee PROJ-1234, V01 and src/app/main.py:12.\n\n| ID | Item |\n|---|---|\n| PROJ-1234 | Ticket |\n| V01 | Finding |\n' > "$F/README.md"
+printf '# Notes\n\nBack to [the handbook](README.md).\n' > "$F/notes.md"
+printf '[{"id":"K3","severity":"High","where":"a.py:3"},{"id":"K4","severity":"Low"}]' > "$F/data/findings.json"
+printf 'name,count\n"a, b",3\nc,4\n' > "$F/data/counts.csv"
+printf '{"a":{"b":1}}' > "$F/data/config.json"
+printf '<!DOCTYPE html><html><head></head><body><header>Logo</header><a href="../notes.md">n</a></body></html>' > "$F/pages/hub.html"
+out=$(cd "$F" && node "$P/bin/eci-build-master" --dir . 2>&1)
+check "folder mode: 2 documents, 4 views, 2 ID links (incl. a PROJ-1234 key)" "$(echo "$out" | grep -c '2 documents, 4 views, 2 ID links')" "1"
+FH="$F/site-master.html"
+check "folder mode: CSV and JSON arrays become tables, other JSON shows as code" "$(grep -c '<th>count</th>' "$FH") $(grep -c '<td class="sev sev-High">High</td>' "$FH") $(grep -c '&quot;b&quot;: *1\|&quot;b&quot;:1' "$FH")" "1 1 1"
+check "folder mode: a rebuild skips the earlier master" "$(cd "$F" && node "$P/bin/eci-build-master" --dir . 2>&1 | grep -c '4 views')" "1"
+cat > "$F/m.json" <<'J'
+{ "name": "Docs", "title": "Docs site", "output": "out/docs.html", "brand": false, "lang": "fr", "labels": { "document": "Lire" },
+  "commit": "abc1234", "repo_web_url": "https://gitlab.example.com/g/r", "documents": [ { "id": "r", "title": "R", "file": "README.md" } ] }
+J
+(cd "$F" && node "$P/bin/eci-build-master" m.json >/dev/null 2>&1); OH="$F/out/docs.html"
+check "manifest options: output, title, lang, labels, no logo" "$(grep -c '<title>Docs site</title>' "$OH") $(grep -c 'lang="fr"' "$OH") $(grep -c '>Lire<' "$OH") $(grep -c '<img class="lg' "$OH")" "1 1 1 0"
+check "GitLab path:line links" "$(grep -c 'gitlab.example.com/g/r/-/blob/abc1234/src/app/main.py#L12' "$OH")" "1"
+check "Bitbucket, Azure DevOps and template links" "$(node -e 'const L=require(process.argv[1]);console.log([L.lineUrl("https://bitbucket.org/o/r","c","a.py",3,5),L.lineUrl("https://dev.azure.com/o/p/_git/r","c","a.py",3).includes("version=GCc&line=3"),L.lineUrl("https://x","c","a.py",3,0,"{repo}/v/{commit}/{path}?l={line}-{end}")].join(" "))' "$(cd "$P/tools" && (pwd -W 2>/dev/null || pwd))/eci-lib.js")" "https://bitbucket.org/o/r/src/c/a.py#lines-3:5 true https://x/v/c/a.py?l=3-3"
+printf '{"documents":[{"id":"r","title":"R","file":"README.md"}],"id_pattern":"(V|PROJ-)[0-9]+","output":"p.html"}' > "$F/p.json"
+check "a custom id_pattern (capture groups allowed) links IDs" "$(cd "$F" && node "$P/bin/eci-build-master" p.json 2>&1 | grep -c ' 2 ID links')" "1"
+printf '{"documents":[{"id":"r","title":"R","file":"README.md"}],"id_links":false,"output":"q.html"}' > "$F/q.json"
+check "id_links false turns ID links off" "$(cd "$F" && node "$P/bin/eci-build-master" q.json 2>&1 | grep -c ' 0 ID links')" "1"
+(cd "$F" && node "$P/bin/eci-build-master" --dir "$T/none-here" >/dev/null 2>&1); check "eci-build-master exits 2 without a manifest or folder" "$?" "2"
+# eci-render-check contract (needs Edge or Chrome; skipped without one)
+if node -e 'process.exit(0)' && node "$P/bin/eci-render-check" --widths 900 --themes light --no-screens "$T/none.html" >/dev/null 2>&1; [ $? -eq 2 ] && [ -n "${ECI_SKIP_BROWSER:-}" ]; then echo "SKIP  eci-render-check (ECI_SKIP_BROWSER set)"; else
+  printf '<!DOCTYPE html><html><head></head><body><h1 id="top">Plain</h1><a href="#top">ok</a> <a href="#/route">route</a> <a href="#nowhere">bad</a></body></html>' > "$T/plain.html"
+  PW="$(cd "$P" && (pwd -W 2>/dev/null || pwd))"; TW="$(cd "$T" && (pwd -W 2>/dev/null || pwd))"; FW="$(cd "$F" && (pwd -W 2>/dev/null || pwd))"
+  MSYS_NO_PATHCONV=1 node "$PW/bin/eci-render-check" "$TW/plain.html" --widths 900 --themes light --no-screens --hashes "#/route" > "$T/rc.txt" 2>&1; rc=$?
+  if [ $rc -eq 2 ]; then echo "SKIP  eci-render-check (no Edge or Chrome found)"; else
+    check "eci-render-check fails a plain page with a dead # link (route links ignored)" "$rc $(grep -c '^FAIL  page .*go nowhere (e.g. #nowhere)' "$T/rc.txt") $(grep -c 'hash-route' "$T/rc.txt") $(grep -c '#/route' "$T/rc.txt")" "1 1 1 0"
+    MSYS_NO_PATHCONV=1 node "$PW/bin/eci-render-check" "$FW/site-master.html" --widths 1100 --themes light --no-screens > "$T/rc2.txt" 2>&1
+    check "eci-render-check passes the folder-mode master (5 views)" "$?$(grep -c '^PASS' "$T/rc2.txt")" "05"
+  fi
+fi
+
 scaffold delta-report
 D="$T/delta-report"; SC="node $P/bin/eci-security-score --findings analysis/security/data/findings.json --out analysis/security/data/score.json"
 J="$(cd "$D" && $SC >/dev/null 2>&1; node "$P/bin/eci-snapshot" --label before >/dev/null 2>&1; node "$P/bin/eci-delta" --json d.json >/dev/null 2>&1; node -e 'const d=require("./d.json");console.log(d.files_changed+" "+d.findings_touched.map(x=>x.id).join(",")+" "+d.flowcharts_touched.length+" "+d.runbook_steps_touched.length+" "+d.size)')"
 check "eci-delta: 3 files, V01 touched, 1 flowchart, 1 runbook step, small" "$J" "3 V01 1 1 small"
+check "eci-delta knows file kinds across stacks" "$(node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const K=eval(s.match(/const KINDS = (\[[\s\S]*?\n\]);/)[1]);const k=f=>(K.find(x=>x[1].test(f))||["other"])[0];console.log(["app/res/layout/main.xml","tests/test_a.py","pkg/x_test.go","src/a.cbl","views/a.erb","pyproject.toml","src/Main.dart"].map(k).join(","))' "$(cd "$P/bin" && (pwd -W 2>/dev/null || pwd))/eci-delta")" "ui,tests,tests,code,ui,dependencies,code"
 (cd "$D" && node -e 'const f="analysis/security/data/findings.json",a=require("./"+f);a[0].status="fixed";require("fs").writeFileSync(f,JSON.stringify(a))' && git -C repo rev-parse HEAD > head.txt && node -e 'const f="analysis/state.json",s=require("./"+f);s.commit=require("fs").readFileSync("head.txt","utf8").trim();require("fs").writeFileSync(f,JSON.stringify(s))' && $SC >/dev/null 2>&1 && node "$P/bin/eci-snapshot" --label after >/dev/null 2>&1)
 check "eci-snapshot: trend has two points, score 39 then 100" "$(cd "$D" && node -e 'const t=require("./analysis/history/trend.json");const p=t.points||t;console.log(p.length+" "+p.map(x=>x.security_score).join(","))')" "2 39,100"
 

@@ -125,7 +125,7 @@ function md2html(src, ctx = {}) {
       const head = row(l); i += 2; const body = [];
       while (i < lines.length && /^\s*\|/.test(lines[i])) body.push(row(lines[i++]));
       const sevCol = head.findIndex(c => /^severity$/i.test(c));
-      out.push(`<div class="tblwrap"><table class="sortable"><thead><tr>${head.map(c => `<th>${mdInline(c, ctx)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map((c, k) => k === sevCol && /^(Critical|High|Medium|Low)$/i.test(c) ? `<td class="sev sev-${c[0].toUpperCase() + c.slice(1).toLowerCase()}">${esc(c)}</td>` : `<td>${mdInline(c, ctx)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      out.push(`<div class="tblwrap"><table class="sortable"><thead><tr>${head.map(c => `<th>${mdInline(c, ctx)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map((c, k) => k === sevCol && /^(Critical|High|Medium|Low|Info)$/i.test(c) ? `<td class="sev sev-${c[0].toUpperCase() + c.slice(1).toLowerCase()}">${esc(c)}</td>` : `<td>${mdInline(c, ctx)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
       continue;
     }
     if (/^>\s?/.test(l)) { const buf = []; while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, '')); out.push(`<blockquote>${md2html(buf.join('\n'), { ...ctx, idPrefix: prefix + 'q-' }).html}</blockquote>`); continue; }
@@ -147,17 +147,35 @@ function md2html(src, ctx = {}) {
   return { html: out.join('\n'), toc };
 }
 
-// Link "path/to/file.ext:12" or ":12-20" to the repository at a commit (GitHub or Azure DevOps).
-function lineLinker(repoWebUrl, commit) {
-  if (!repoWebUrl || !commit) return s => s;
-  const ado = /dev\.azure\.com|visualstudio\.com/.test(repoWebUrl);
-  const url = (p, a, b) => ado
-    ? `${repoWebUrl}?path=/${encodeURI(p)}&version=GC${commit}&line=${a}&lineEnd=${b || a}&lineStartColumn=1`
-    : `${repoWebUrl.replace(/\/$/, '')}/blob/${commit}/${encodeURI(p)}#L${a}${b ? '-L' + b : ''}`;
+// The web host kind of a repository URL: azure, gitlab, bitbucket or github (GitHub, GitHub Enterprise, Gitea,
+// Forgejo and anything else that uses /blob/<commit>/<path>#L<n>).
+function repoHost(repoWebUrl) {
+  const u = String(repoWebUrl || '');
+  if (/dev\.azure\.com|visualstudio\.com|\/_git\//i.test(u)) return 'azure';
+  if (/gitlab/i.test(u)) return 'gitlab';
+  if (/bitbucket/i.test(u)) return 'bitbucket';
+  return 'github';
+}
+// URL of path:line (or a line range) at a commit. template (optional) overrides the detected host:
+// placeholders {repo} {commit} {path} {line} {end}, e.g. "{repo}/src/{commit}/{path}#L{line}".
+function lineUrl(repoWebUrl, commit, p, a, b, template) {
+  const repo = String(repoWebUrl || '').replace(/\/$/, ''), ep = encodeURI(p);
+  if (template) return template.replace(/\{repo\}/g, repo).replace(/\{commit\}/g, commit).replace(/\{path\}/g, ep).replace(/\{line\}/g, a).replace(/\{end\}/g, b || a);
+  switch (repoHost(repo)) {
+    case 'azure': return `${repo}?path=/${ep}&version=GC${commit}&line=${a}&lineEnd=${b || a}&lineStartColumn=1`;
+    case 'gitlab': return `${repo}/-/blob/${commit}/${ep}#L${a}${b ? '-' + b : ''}`;
+    case 'bitbucket': return `${repo}/src/${commit}/${ep}#lines-${a}${b ? ':' + b : ''}`;
+    default: return `${repo}/blob/${commit}/${ep}#L${a}${b ? '-L' + b : ''}`;
+  }
+}
+// Link "path/to/file.ext:12" or ":12-20" to the repository at a commit (host detected from the URL, or a template).
+function lineLinker(repoWebUrl, commit, template) {
+  if (!commit || (!repoWebUrl && !template)) return s => s;
+  const url = (p, a, b) => lineUrl(repoWebUrl, commit, p, a, b, template);
   const re = /(?<![\w/.-])((?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.[A-Za-z0-9]{1,8}):(\d+)(?:[-–](\d+))?(?![\w])/g;
   // only outside tags and existing links
   return html => html.split(/(<a\b[^>]*>.*?<\/a>|<[^>]+>)/s).map(part => part.startsWith('<') ? part
     : part.replace(re, (m, p, a, b) => `<a class="ref" href="${esc(url(p, a, b))}" target="_blank" rel="noopener">${m}</a>`)).join('');
 }
 
-module.exports = { esc, slug, args, findWorkDir, readInputs, scanText, scanPaths, walk, md2html, mdInline, lineLinker, PLUGIN_ROOT };
+module.exports = { esc, slug, args, findWorkDir, readInputs, scanText, scanPaths, walk, md2html, mdInline, lineLinker, lineUrl, repoHost, PLUGIN_ROOT };

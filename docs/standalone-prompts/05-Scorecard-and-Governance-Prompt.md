@@ -12,12 +12,14 @@ the evidence already gathered in WORK_DIR/analysis/ (Prompts 1–4), assessed ag
 enterprise software development, data governance and AI governance frameworks and laws. Every
 score must be traceable to evidence and to a named control or practice. Where the evidence does
 not exist, say "not assessed", never guess.
+The jurisdiction is the US by default. If the inputs say the product serves other jurisdictions
+(e.g. GDPR, UK GDPR), record those laws in the register as out of scope and as a gap; do not score them.
 
 ## Inputs (fill these in)
 - PRODUCT_NAME, APP_NAME, ECI_LOGO, WORK_DIR, LORE_REPO, JIRA_PROJECTS, PRODUCT_LINE, COMMIT:
   as in Prompts 1–4
-- SECTORS:       <industries the product's customers are in, e.g. "construction, field service,
-                  manufacturing, distribution, healthcare, government"; or unknown>
+- SECTORS:       <industries the product's customers are in, e.g. "healthcare, financial services,
+                  retail, education, manufacturing, government"; or unknown>
 - DATA_TYPES:    <regulated data the product holds: cardholder data, SSNs, bank accounts,
                   health information, children's data, biometrics, precise location, employee
                   data, financial reporting data; Stage A's data classification fills this>

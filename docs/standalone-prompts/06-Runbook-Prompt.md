@@ -69,20 +69,21 @@ Record every input you used in `runbook/sources.csv` (document, section, used fo
   2  Prerequisites: tools and exact versions, licences, access to request (feeds, databases,
      repositories), operating system notes
   3  Set up a machine from scratch: clone, restore packages, configure (which settings, where
-     they live, safe local values), create a local database with seed data, first build
-  4  Build: each solution or project, the order, the outputs, common build errors and fixes
+     they live, safe local values), create local data stores (if any) with seed data, first build
+  4  Build: each build unit (solution, project, module, package), the order, the outputs, common build errors and fixes
   5  Run locally: start each part (UI, services, jobs), the URLs or entry points, test logins
      created for local use only, how to tell it is working
   6  Debug: attach a debugger, logs and where they go locally, tracing a screen or request
-     through the layers (link the flowcharts), the database calls behind a screen
+     through the layers (link the flowcharts), the data calls behind a screen or request
   7  Test: run every suite (unit, integration, UI, database), how long each takes, known flaky
      tests, how to add a test for a change, the safety-net gaps to be careful around
   8  Code map: each functional module, where its code, tables, screens and reports live, its
      owner placeholder, complexity and confidence; links to the module pages
   9  Making common changes safely, as recipes with the files to touch, the tests to add and the
-     traps: add a field end to end (table, data access, logic, screen, report), add a screen,
-     add a report, add or change an API or integration call, add a scheduled job, change a
-     database procedure, change a setting
+     traps, only for the layers this app actually has: add a field end to end (data model, data
+     access, logic, API, screen, report, as present), add a screen, add a report, add or change
+     an API endpoint, command or integration call, add a scheduled job, change a stored
+     procedure (only if the app uses them), change a setting
   10 Branching, versioning and release: the branch model, pull request rules and quality gates,
      how to cut a release and a hotfix, forward-porting, how version numbers are set
   11 Known traps: hotspots, fragile or hidden side effects, global state, areas with one

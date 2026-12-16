@@ -24,7 +24,7 @@ Run `eci-suggestions` after every change to `suggestions.json`; it validates the
 |---|---|---|
 | `id` | yes | `SG-<AREA>-<nnn>`, stable forever (never renumber; a dropped suggestion keeps its id with status `rejected` or `superseded`). |
 | `area` | yes | One of the area codes in section 2. |
-| `title` | yes | The change, as an imperative under 90 characters: "Parameterise the order lookup query". |
+| `title` | yes | The change, as an imperative under 90 characters: "Parameterise the booking search query". |
 | `problem` | yes | What is wrong or missing today, in plain words, and who it hurts. Observed, not assumed. |
 | `evidence` | yes | At least one: `path:line` at the assessed commit, a count with the command or tool that produced it, a finding or test id (`V07`, `T12`), a screenshot path, or a document section. Never a secret value (shared rule 3). |
 | `suggestion` | yes | What to change and how, specific enough to estimate: the target state, the steps, and the recommended option. |
@@ -81,7 +81,7 @@ Area codes are fixed; use the closest one and put the rest in `related`.
 
 - **One change per suggestion.** If it needs several teams or more than six weeks, make an epic (section 6) of several suggestions.
 - **Problem, evidence, suggestion, benefit, in that order**, each in plain words a product owner understands; technical depth goes in `suggestion` and `acceptance`.
-- **Specific:** name the file, table, screen, endpoint, job or pipeline. "Improve error handling" is not a suggestion; "Replace the 14 empty `catch` blocks in `Billing/*.cs` (list) with logging and a user message; start with `InvoicePost.cs:212`" is.
+- **Specific:** name the file, table, screen, endpoint, job or pipeline. "Improve error handling" is not a suggestion; "Replace the 14 empty `catch` / `except` blocks in `src/payments/` (list) with logging and a user message; start with `src/payments/refund.py:212` (or `src/payments/Refund.java:212` in a Java code base)" is.
 - **Honest:** state confidence and what was not read. Never present a guess as a finding. If it depends on a fact only the team knows (traffic, contracts, customer commitments), say so.
 - **Illustrations only:** a short code, SQL or configuration sketch may show the idea, labelled `Suggested change (not applied)`, in the repo's own language, with no secrets and no full rewrites. The plugin never writes it into the product.
 - **Respect constraints:** decisions recorded in `inputs.yaml` (`modernization.constraints`) stay fixed; a suggestion that challenges one says so and gives the reason.

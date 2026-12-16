@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: start-triggers-cli-nodb
+tags: [trigger, stack-go, no-db, no-ui]
+context:
+  scaffold_script: fixture.sh

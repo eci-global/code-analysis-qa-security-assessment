@@ -4,9 +4,9 @@ code is, and where it is exposed. The final deliverable is ONE self-contained ma
 that works as a slide deck plus a full readable document, with every companion document embedded.
 
 ## Inputs (fill these in)
-- PRODUCT_NAME: <short product name, e.g. "Acme ERP">; use it as the file-name prefix
-- REPO_URL:     <Azure DevOps or GitHub clone URL>
-- REPO_WEB_URL: <browser URL of the repo, used to build links to files and lines>
+- PRODUCT_NAME: <short product name, e.g. "Acme App">; use it as the file-name prefix
+- REPO_URL:     <git clone URL on any git host (GitHub, Azure DevOps, GitLab, Bitbucket, Gitea, …)>
+- REPO_WEB_URL: <browser URL of the repo on any git host, used to build links to files and lines>
 - BRANCH:       <branch to analyse, usually the default branch>
 - WORK_DIR:     <absolute path of the folder for the clean copy and outputs>
 - LOCAL_CHECKOUT: <optional: path of the team's own working checkout, or "none">
@@ -68,9 +68,10 @@ transition or post anything in them unless I ask in chat.
 - Atlassian (Jira and Confluence MCP): the product's epics, open bugs, security and tech-debt
   tickets, release history; Confluence architecture, runbook, onboarding and release pages.
   If a project or ticket isn't visible, record it as an access gap; don't guess its content.
-- Source hosts: Azure DevOps and GitHub Enterprise (`gh`, `az repos`/`az pipelines` if signed
-  in): repo metadata, branches, pipeline definitions and recent runs, PR history, branch
-  protection, code-scanning/Dependabot alerts.
+- Source host: any git host (GitHub, Azure DevOps, GitLab, Bitbucket, Gitea, …); use its CLI
+  or API read-only when signed in (e.g. `gh`, `az repos`/`az pipelines`, `glab`): repo
+  metadata, branches, pipeline definitions and recent runs, pull/merge request history, branch
+  protection, code-scanning and dependency alerts.
 - BuildBetter: customer-call and meeting insights about this product (pain points, feature
   requests, outages, issues customers raise); use them in the overview and risks, quoted
   briefly and never with customer personal data.
@@ -109,8 +110,9 @@ copy is the source of truth; when a tool disagrees with the code, say so.
 - If LOCAL_CHECKOUT exists: git -C <LOCAL_CHECKOUT> fetch origin, then
   git -C <LOCAL_CHECKOUT> worktree add --detach "<WORK_DIR>/repo" origin/<BRANCH>
   Otherwise: git clone <REPO_URL> "<WORK_DIR>/repo" then git -C repo checkout --detach origin/<BRANCH>
-  (Azure DevOps and GitHub both work with git clone; `gh repo clone owner/name` also works for
-  GitHub.) If credentials are needed, stop and ask me to sign in; never type credentials.
+  (git clone works for any git host; the host's own CLI, e.g. `gh repo clone owner/name` or
+  `glab repo clone`, also works.) If credentials are needed, stop and ask me to sign in; never
+  type credentials.
 - Record: full commit hash, commit date, number of tracked files, whether Git LFS, submodules or
   hooks exist (fetch LFS/submodules only if I agree), and how far back git history goes.
 - Check git status shows 0 changed files. Every later step reads only this copy. Put the commit
@@ -120,17 +122,20 @@ copy is the source of truth; when a tool disagrees with the code, say so.
 Write analysis/out/inventory.tsv and a summary of:
 - Languages and file counts per language (tracked files only, by extension).
 - Solutions/projects/packages: name, path, type (app, library, service, web, API, test, database,
-  SQL CLR, installer), target framework/runtime and version, output type, count per framework.
-- Entry points: executables, Windows services, web apps, APIs, scheduled jobs, CLIs, URL/protocol
-  handlers, plugin loaders.
+  in-database code (SQL CLR, Java stored procedures, extensions), installer), target
+  framework/runtime and version, output type, count per framework.
+- Entry points: executables, services and daemons, web apps, APIs, scheduled jobs, CLIs,
+  URL/protocol handlers, plugin loaders.
 - Databases: schema scripts, migrations, stored procedures, functions, views, triggers, jobs,
-  CLR assemblies; counts of each.
+  in-database code (SQL CLR assemblies, Java stored procedures, extensions); counts of each.
 - External integrations: every inbound/outbound HTTP, SOAP, REST, queue, file, FTP, email, SMS,
   telephony, payment, tax, maps, identity provider connection, with the config key or code.
 - Build and release: pipeline files (azure-pipelines*.yml, .azure-pipelines/**,
-  .github/workflows/*, Jenkinsfile, etc.), build scripts, installers, patch/release folders,
+  .github/workflows/*, .gitlab-ci.yml, bitbucket-pipelines.yml, .circleci/, buildspec.yml,
+  Jenkinsfile, .drone.yml, etc.), build scripts, installers, patch/release folders,
   versioning scheme, committed binaries (count, size, in-house vs third-party).
-- Third-party dependencies: package manifests and committed third-party DLLs/JARs.
+- Third-party dependencies: package manifests and committed third-party binaries (DLL, JAR,
+  .so, …).
 - Documentation already in the repo; summarise and mark anything that disagrees with the code.
 - From ECI Lore and the source host: repo hotspots (most-changed files), pipeline history,
   author statistics (how many people know each area: the "bus factor"), dependency cone and
@@ -143,7 +148,7 @@ Sections, in this order:
      "local only", "(inferred)" convention, and "secret locations only, never values".
   Document set: a table of every document with "what it answers".
   1 What the product is (functional view): who it is for, the big picture as a text diagram
-    (areas such as sales, operations, projects, distribution, financials, reporting, admin), and
+    (areas named from the modules, menus and routes found), and
     1.1 Key business flows: 5–8 flows, each as the path through modules, screens and tables.
   2 Architecture at a glance: a table of aspects (style, language/runtime, UI, menus/navigation,
     layering, data, heritage/legacy origins, reporting, integration, security model, delivery,
@@ -163,11 +168,13 @@ Sections, in this order:
 Each part starts with "In short" (3–5 lines), then detail with tables, then "What this means",
 "Risks" and "Open questions". Every claim has path:line or a count.
   01-Architecture-and-Core-Framework.md
-     Startup and login; how configuration and connection strings are found and decrypted; shell,
-     menus and navigation; how screens/modules are loaded (including reflection or plugin
-     loading); the security model (users, roles, permissions, where checks are enforced); layers
-     and naming conventions; data access; error handling and logging; shared UI/control library;
-     reporting engine.
+     Startup and login; how configuration and connection strings are found and decrypted; entry
+     points and navigation (shell and menus, router, CLI commands, API routing); how features are
+     loaded (static wiring, dependency injection, reflection or plugin loading); the security
+     model (users, roles, permissions, where checks are enforced); layers and naming
+     conventions; data access; error handling and logging; shared UI library (if any);
+     reporting (if any). For a library, CLI, API-only service or batch system, each UI part
+     says "not applicable" in one line.
      HOW TO INSTALL, RUN AND TEST (its own section, part of the technical architecture),
      worked out from the repository, its docs and ECI sources (Confluence, Lore brain/tomes);
      nothing is installed or run in this prompt (Prompt 3 does that), so mark each step
@@ -185,8 +192,9 @@ Each part starts with "In short" (3–5 lines), then detail with tables, then "W
        - Run: start order of every part (database, services, APIs, web, desktop, jobs,
          integrations), ports, URLs, how to log in, health checks, logs location, how to
          stop; which external systems must be mocked or pointed at test instances.
-       - Install for customers: installer/deployer/updater steps, server and workstation
-         requirements, upgrade and patch steps, rollback.
+       - Install or deploy, for each delivery model found (customer-installed, hosted, SaaS,
+         container, app store, package registry): steps, server and client requirements,
+         upgrade and patch steps, rollback.
        - Test: test projects and frameworks present (unit, integration, UI, API, database,
          performance), how to run each, test counts, coverage reports if any, test data,
          what the pipeline runs and which gates fail a build, how QA tests today (manual test
@@ -198,15 +206,17 @@ Each part starts with "In short" (3–5 lines), then detail with tables, then "W
      Put the commands in fenced code blocks for each OS the product supports, and keep a
      copy as analysis/HOW-TO-INSTALL-RUN-TEST.md (Prompt 3 starts from it and records what
      actually worked).
-  02-…, 03-… Functional modules, grouped into families (e.g. "Accounting and distribution",
-     "Service, operations and utilities"); one section per module: purpose, main screens or
-     endpoints, workflows, posting/accounting effects, main tables, reports, dependencies on other
-     modules, size (files, lines).
+  02-…, 03-… Functional modules, grouped into families named from the code (e.g. "Core domain",
+     "Platform and admin", "Integrations", "Reporting"); one section per module: purpose, main
+     screens or endpoints, workflows, side effects on other data (e.g. balances, postings,
+     notifications, events), main tables, reports, dependencies on other modules, size (files,
+     lines).
   04-Database.md
-     Databases and what each holds; table/procedure/view counts; heritage (naming, array columns,
-     legacy paths); control/configuration tables; how much business logic lives in the database
-     (procedures, CLR, triggers, jobs); patch and version scheme for schema changes; data-driven
-     UI (menus, screens, fields defined in tables); integration tables; multi-tenancy model;
+     Databases and what each holds; table/procedure/view counts; naming conventions and legacy
+     patterns found; configuration held in tables; how much business logic lives in the database
+     (procedures, in-database code, triggers, jobs); patch and version scheme for schema changes;
+     metadata-driven UI (menus, screens, fields defined in tables), if present; integration
+     tables; multi-tenancy model;
      database risks. Summarize the Step 5b database assessment here (normalization, keys,
      indexing, procedures and triggers, data access, portability) and link to it.
   05-Integrations-and-Services.md
@@ -216,8 +226,8 @@ Each part starts with "In short" (3–5 lines), then detail with tables, then "W
      and link to it.
   06-Build-CICD-Release-Deployment.md
      Solutions and build outputs; pipelines (full vs incremental), tests and gates; branching and
-     forward-porting between release branches; version and patch numbering; how a release
-     reaches customers/environments (deployer, downloader, installer, updater); rollback.
+     how changes move between release branches (if several are maintained); versioning; release
+     artefacts and how they reach users and environments; rollback.
      Summarize the Step 5f delivery assessment here (DORA numbers, gate matrix, maturity per
      area) and link to it.
 
@@ -234,8 +244,8 @@ code-analysis/out/ (one row set per language, with a language column):
   classes.csv (class/type/module, file, lines, methods, fields, weighted methods per class,
      lack of cohesion (LCOM4), depth of inheritance, number of children, coupling between
      objects, fan-in, fan-out, "god class" flag)
-  assemblies.csv (project/package/assembly, files, lines, methods, average/median/p90/max of
-     cyclomatic and cognitive complexity, afferent coupling Ca, efferent coupling Ce,
+  packages.csv (project/package/assembly/module of any stack, files, lines, methods,
+     average/median/p90/max of cyclomatic and cognitive complexity, afferent coupling Ca, efferent coupling Ce,
      instability I = Ce/(Ca+Ce), abstractness A, distance from the main sequence |A+I−1|)
   dependencies.csv (project → project/package references), dependency-cycles.csv
   duplicates.csv (duplicate blocks or files, with locations; duplication % per module)
@@ -280,8 +290,8 @@ Then write <PRODUCT_NAME>-Code-Analysis-Report.md with:
     with the highest cognitive complexity (with their cyclomatic, nesting and lines), 3.3 the
     30 most complex SQL procedures, 3.4 where cognitive and cyclomatic disagree (methods easy
     to test but hard to read, and the reverse), 3.5 maintainability index by module
-  4 By module: 4.1 code by module area, 4.2 the 25 largest assemblies/packages, 4.3 SQL by
-    module
+  4 By module: 4.1 code by module area, 4.2 the 25 largest packages (projects, assemblies,
+    JARs, modules), 4.3 SQL by module
   5 Design quality: cohesion and coupling (class metrics, god classes), package metrics
     (instability, abstractness, distance from the main sequence), inheritance depth
   6 Code findings by rule
@@ -378,8 +388,9 @@ D. Indexing
   - Live, realistic copy only: unused indexes, missing-index suggestions (treated as hints, not
     answers), fragmentation, out-of-date statistics, heaps with forwarded records.
 E. Data types and consistency
-  - Deprecated or risky types (text, ntext, image, legacy timestamp, money vs decimal, float
-    for money or quantities), oversized types (varchar(max)/CLOB for short values), char
+  - Deprecated or risky types for the engine found (e.g. SQL Server text/ntext/image/money and
+    legacy timestamp; Oracle LONG/LONG RAW; MySQL ENUM and zero dates; float for money or
+    quantities on any engine), oversized types (varchar(max)/TEXT/CLOB for short values), char
     padding, mixed Unicode and non-Unicode for the same kind of data.
   - The same column name with different types or lengths across tables (causes implicit
     conversions and lost index use).
@@ -389,19 +400,23 @@ E. Data types and consistency
 F. Stored procedures, functions and SQL code
   - How many procedures and functions, by module and by size, cyclomatic and cognitive
     complexity (from sql-objects.csv in Step 5), and how much business logic lives in the
-    database vs the application (share of rules, posting and calculations).
+    database vs the application (share of business rules: calculations, pricing, eligibility,
+    validations, state transitions, approvals, postings).
   - Who calls what: a call graph of procedure → procedure/function/table, and application
     module → procedure; call depth; procedures that nothing calls (candidates for removal,
     checked against dynamic calls, reports, jobs and integrations before calling them dead).
-  - Practices, with counts and locations: dynamic SQL (and whether it is parameterized;
-    hand the unsafe ones to Stage S), cursors and row-by-row loops, SELECT *, NOLOCK and
-    other table hints, functions on indexed columns and other non-sargable predicates,
-    scalar functions in WHERE or SELECT over large sets, implicit conversions, missing or
-    inconsistent error handling (TRY/CATCH or EXCEPTION blocks, @@ERROR), transactions
-    opened without a guaranteed commit/rollback, nested transactions, temp tables vs table
-    variables, RECOMPILE and plan hints, deprecated syntax, cross-database and linked-server
-    calls, xp_cmdshell, OLE automation or file-system access from SQL, hard-coded server,
-    database or path names.
+  - Practices, with counts and locations (examples by engine; use the detected engine's
+    terms): dynamic SQL (and whether it is parameterized; hand the unsafe ones to Stage S),
+    cursors and row-by-row loops, SELECT *, table or lock hints (NOLOCK, FOR UPDATE NOWAIT,
+    optimizer hints), functions on indexed columns and other non-sargable predicates, scalar
+    functions in WHERE or SELECT over large sets, implicit conversions, missing or
+    inconsistent error handling (TRY/CATCH, @@ERROR, EXCEPTION blocks, DECLARE … HANDLER),
+    transactions opened without a guaranteed commit/rollback, nested transactions,
+    temporary-object choices (temp tables vs table variables, global temporary tables),
+    forced recompilation and plan hints (RECOMPILE, plan guides, stored outlines), deprecated
+    syntax, cross-database links (cross-database queries, linked servers, DB links, foreign
+    data wrappers), OS or file access from SQL (xp_cmdshell, OLE automation, COPY … PROGRAM,
+    UTL_FILE, LOAD DATA INFILE), hard-coded server, database or path names.
   - Triggers: how many, on which tables, what logic they hide, nested/recursive triggers, and
     their cost on busy tables.
   - Views: nesting depth, views over views, SELECT * views, views that hide heavy joins.
@@ -415,8 +430,9 @@ G. How the application reaches the data
   - Transaction boundaries: in code, in procedures, or both; distributed transactions.
 H. Concurrency and transactions
   - Isolation levels set (database default, per connection, per procedure), snapshot or
-    read-committed-snapshot use, dirty reads, optimistic concurrency columns (rowversion,
-    version numbers), lock escalation risks, objects updated in different orders by different
+    multi-version settings (e.g. read-committed snapshot), dirty reads, optimistic concurrency
+    (row versioning such as rowversion, xmin or ORA_ROWSCN, or version-number columns), lock
+    escalation risks, objects updated in different orders by different
     procedures (deadlock risk), long-running transactions and batch jobs that block users.
 I. Data lifecycle, history and volume
   - History, audit and archive tables; soft delete; who/when columns (created/modified by/at)
@@ -425,9 +441,10 @@ I. Data lifecycle, history and volume
 J. Security and privacy in the database (hand findings to Stage S and Stage C)
   - Columns holding personal, payment, health, bank or government-ID data (pii-columns.csv, by
     name, type and table only); which are encrypted, masked, hashed or tokenized, and how.
-  - Encryption at rest (TDE or equivalent), column encryption, keys and certificates (names
-    only), backups encryption if configured in the repo.
-  - Permissions model: application logins and their rights (owner or sysadmin is a finding),
+  - Encryption at rest (TDE or the engine's or storage's equivalent), column encryption, keys
+    and certificates (names only), backups encryption if configured in the repo.
+  - Permissions model: application logins and their rights (owner, sysadmin, superuser or a
+    DBA role is a finding),
     roles, schema separation, row-level security, execute-only access to procedures, grants
     to public.
   - Audit trails held in the database, and secrets or credentials stored in tables (location
@@ -445,13 +462,17 @@ L. Schema change management
 M. Operations
   - Jobs and schedules (backups, index and statistics maintenance, integrity checks, purges,
     integrations), high availability and disaster recovery configuration found in the repo
-    (replication, mirroring, log shipping, availability groups), database mail, CDC and
-    change tracking, and what breaks if each job stops.
+    (replication, failover and log shipping, e.g. availability groups, mirroring, streaming
+    replication, Data Guard, replica sets), mail or notifications sent from the database,
+    change data capture and change tracking, and what breaks if each job stops.
 N. Engine version and portability (feeds Stage M)
   - Engine, edition and compatibility level targeted; features deprecated or removed in the
-    next versions; blockers for each likely target (managed cloud database such as Azure SQL
-    Database or Managed Instance, Amazon RDS/Aurora, PostgreSQL): CLR, cross-database
-    queries, linked servers, Agent jobs, xp_cmdshell, FILESTREAM, Service Broker, vendor
+    next versions; blockers for the detected engine toward each likely target (its
+    managed-cloud equivalent, PostgreSQL, any other engine the inputs name). Examples per
+    engine: SQL Server (CLR, Agent jobs, Service Broker, FILESTREAM, linked servers,
+    xp_cmdshell); Oracle (PL/SQL packages, DB links, DBMS_* packages); MySQL/MariaDB
+    (engine-specific functions, MyISAM tables); PostgreSQL (extensions); NoSQL stores
+    (query-model and transaction differences). For any engine: cross-database queries, vendor
     syntax, case-sensitivity and collation differences. Count each blocker with locations.
 
 Data files in database/out/ (with a mode column where live values are possible):
@@ -564,7 +585,8 @@ evidence, counts, a rating (Good / Needs work / Poor) and "what this means":
     locations only; never values of secrets).
   2 Customer customizations: customer-specific code paths, branches, forks, scripts, reports and
     database objects (count and where; names of customers only if already in the repo and
-    needed, never personal data).
+    needed, never personal data); write "not applicable" for single-customer or SaaS products
+    with no per-customer code.
   3 Error handling and resilience: global handlers, retries, timeouts, circuit breakers,
     idempotency of jobs and integrations, what users see when something fails, swallowed
     errors (from Step 5 findings), transaction rollback on failure.
@@ -593,7 +615,7 @@ evidence, counts, a rating (Good / Needs work / Poor) and "what this means":
     no documentation and a bus factor of one (from Step 5).
   11 Developer experience: build time, how many manual steps to build and run (from 2.3), local
     environment parity, tooling versions, linters and formatters, code review rules visible in
-    the repo, branch policies (from Lore/Azure DevOps/GitHub, read-only).
+    the repo, branch policies (from Lore or the git host, read-only).
   12 Product signals: defect density per module from Jira (bugs per 1,000 lines, reopened bugs,
     age of open bugs), support ticket themes if available, release frequency and hotfix rate,
     and modules where customers feel the most pain.
@@ -708,9 +730,11 @@ How code becomes something customers run decides how fast and how safely the pro
 Cover the whole path from a developer's commit to a running customer environment, for any
 toolchain (MSBuild, Maven/Gradle, npm/yarn/pnpm, pip/poetry, Go, Cargo, make/CMake, Ant, Bazel,
 InstallShield/WiX/Inno/MSIX, Docker, Helm, Terraform/Bicep/ARM, Ansible). Read pipeline
-definitions in the repo (azure-pipelines*.yml, .github/workflows, Jenkinsfile, .gitlab-ci.yml,
-TeamCity/Octopus/Bamboo exports, build scripts) and, read-only, pipeline runs, branch policies,
-releases and artifacts from Azure DevOps or GitHub Enterprise and ECI Lore repo_pipeline,
+definitions in the repo (azure-pipelines*.yml, .github/workflows, .gitlab-ci.yml,
+bitbucket-pipelines.yml, .circleci/, buildspec.yml, Jenkinsfile, .drone.yml, TeamCity/Octopus/
+Bamboo exports, build scripts) and, read-only, pipeline runs, branch policies, releases and
+artifacts from the git host (GitHub, Azure DevOps, GitLab, Bitbucket, Gitea, …; its CLI or API
+when signed in) and ECI Lore repo_pipeline,
 repo_git, pr_list and toolchain_cluster. Write re-runnable scripts tools/delivery-analyze.* that
 write the CSVs to analysis/delivery/out/.
 
@@ -720,14 +744,15 @@ A. Build inventory: every solution/project/package and what it produces (executa
    the build order and the project dependency graph; build tools and SDK versions pinned or
    floating; projects that are part of the repo but never built, and outputs that are built
    but never shipped.
-B. Reproducibility: can a clean machine build it from the repo alone? Checked-in binaries and
-   DLLs (count, size, known origin or not), references to absolute paths, network shares, GAC
-   or machine-installed components, packages restored from unknown or public feeds, lock
+B. Reproducibility: can a clean machine build it from the repo alone? Checked-in binaries
+   (DLL, JAR, .so, …; count, size, known origin or not), references to absolute paths, network
+   shares, machine-installed components (e.g. the GAC, system libraries), packages restored
+   from unknown or public feeds, lock
    files present, deterministic builds, build warnings count, how long a full build takes.
    Compare with what Stage T experienced when it built the product.
-C. Dependency and artifact management: package feeds used (internal Azure Artifacts/GitHub
-   Packages vs public), version pinning, private package versions shared across repos (Lore
-   stale_internal_packages), where artifacts are stored, retention, and naming.
+C. Dependency and artifact management: package feeds used (internal feeds such as
+   Artifactory, Nexus, Azure Artifacts, GitHub Packages, … vs public), version pinning, private
+   package versions shared across repos (Lore stale_internal_packages), where artifacts are stored, retention, and naming.
 D. Pipelines: each pipeline with trigger (commit, pull request, schedule, manual), stages and
    jobs, agents (hosted or self-hosted, OS, what is installed on them), duration, success rate
    over the last 90 days, flaky steps, manual steps, approvals, and pipeline templates shared
@@ -740,22 +765,25 @@ E. Quality gates: what must pass before merge and before release: compile, unit 
    skipped or are set to "continue on error".
 F. Branching and change flow: branching model (trunk, GitFlow, release branches, customer
    branches), branch policies (required reviewers, build validation, linked work items),
-   pull request size and review time (pr_list), forward-porting or cherry-picking between
-   release branches (how often, by hand or automated, and missed ports), merge conflicts and
+   pull request size and review time (pr_list), how changes move between release branches if
+   several are maintained (forward-porting or cherry-picking: how often, by hand or automated,
+   missed ports), merge conflicts and
    long-lived branches.
-G. Versioning and release model: version and patch numbering explained with an example; how
-   a version is stamped into binaries, database and installers; release cadence (major,
-   minor, patch, hotfix); release notes and change logs; how a release is approved; how many
+G. Versioning and release model: the versioning scheme explained with an example; how a
+   version is stamped into release artefacts (binaries, packages, images, database); release
+   cadence (major, minor, patch, hotfix); release notes and change logs; how a release is approved; how many
    versions are supported in the field at once.
-H. Packaging and distribution: installers, updaters, downloaders, click-once, MSI/MSIX, app
-   stores, container images, web deploy packages; code signing (which artifacts are signed,
+H. Packaging and distribution: release artefacts and how they reach users (installers,
+   updaters, MSI/MSIX, app stores, package registries, container images, web deploy packages,
+   hosted deployments); code signing (which artifacts are signed,
    with what, where the certificate lives: location only); what a customer or hosting team
    has to do to install or upgrade; prerequisites the installer checks.
 I. Deployment and environments: environments (dev, test, staging, production, per-customer),
    how each is deployed (pipeline, script, manual steps, remote desktop), infrastructure as
    code or hand-built servers, configuration per environment, database deployment and its
    order with the application, zero-downtime or maintenance windows, feature flags at release,
-   how hosted customers vs on-premise customers are upgraded and how long a full rollout takes.
+   how each delivery model found (hosted, SaaS, customer-installed, …) is upgraded and how long
+   a full rollout takes.
 J. Rollback and recovery: how a bad release is rolled back (application, database, both),
    whether database changes are reversible, backups taken before upgrade, how long it takes,
    when it was last done.
@@ -771,7 +799,8 @@ M. People and process: who can build and release (bus factor of the release proc
    release runbooks and checklists, manual steps that only one person knows, release-day
    effort in person-hours, Jira or Azure Boards release tickets.
 Diagrams: the path from engineer to customer (commit → pull request → build → test → package
-→ sign → release → deploy per channel), the branching and forward-porting flow, and the
+→ sign → release → deploy per channel), the branching flow (with forward-porting, if several
+release branches are maintained), and the
 pipeline map (pipelines, triggers and what each produces).
 Data files in delivery/out/: build-projects.csv, build-outputs.csv, checked-in-binaries.csv,
 package-feeds.csv, pipelines.csv, pipeline-runs-summary.csv, quality-gates.csv,
@@ -812,7 +841,7 @@ B. Shape: the test pyramid as it is (counts and runtime per layer) compared with
 C. Coverage and traceability: line and branch coverage per module where a report exists
    (pipeline artifacts, SonarQube, Lore), stated with its date; database code coverage; and a
    traceability matrix from what matters to the tests that cover it: business flows and
-   flowcharts, business and posting rules (Step 6b), screens (Step 5c), integrations
+   flowcharts, business rules (Step 6b), screens (Step 5c), integrations
    (Step 5e), stored procedures (Step 5b), jobs, reports and roles. Count what has no test.
 D. Test quality ("test smells"): tests with no assertions or only "does not throw", assertion
    roulette, ignored/skipped/commented-out tests (with reason and age), sleeps and timing
@@ -922,8 +951,8 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
     node count, code references, status) and fix every module or major function without a
     flowchart before finishing. Every flowchart is complete: from its trigger to every end
     state, with every decision branch and error path found in the code, no "...", "etc." or
-    placeholder nodes, and no node without a code reference. Group them by family (e.g. Platform & core, the main
-    business domains, Financials, Integrations, Admin & operations), each group with its own
+    placeholder nodes, and no node without a code reference. Group them by family (e.g. Platform & core, each main
+    business domain, Integrations, Reporting, Admin & operations), each group with its own
     colour. Each flowchart has: title, one-line description, the code references it was built
     from (files, classes, procedures, tables), and nodes drawn from the real code path with
     these node types in a legend: start/end, user action, process step, decision (with
@@ -938,14 +967,15 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
     Module pages and flowcharts are deep-linkable (e.g. #module-<id>, #flowchart-<no>) from
     anywhere in the master, and every count shown in the text (modules, flowcharts, tables) is
     computed from the data, never typed in. Include at minimum, where they exist: startup and
-    login; SSO sign-in; menu/navigation click → screen opens; lookup/browse; run a report;
-    scheduled report delivery; every core business transaction from creation to posting
-    (e.g. order → invoice, procure to pay, inventory transaction, cash receipts, vouchers to
-    payment run, period close, payroll); every status lifecycle; automatic/batch runs; every
-    payment flow; every inbound and outbound integration; email/SMS alerts; mobile sync;
-    customer self-service portal; lead to customer; users and security set-up; data import;
-    document capture; build and CI/CD; patch/release delivery to customers; support request
-    to fix (Jira); any AI features. Draw them with the ECI flowchart viewer shipped with the plugin
+    sign-in (including SSO); navigation (menu click, route or command → the feature runs);
+    lookup/browse; every core business transaction from creation to completion, named from
+    the modules found (e.g. order to fulfilment, ticket to resolution, claim to payment,
+    booking to check-in, sign-up to first use); every status lifecycle; scheduled and batch
+    jobs; every payment flow; every inbound and outbound integration call; at least one error
+    path; run a report and scheduled report delivery; email/SMS/push notifications; mobile
+    sync; self-service portal; users and security set-up; data import; document capture;
+    build and CI/CD; release/deploy if the repo holds it; support request to fix (Jira); any
+    AI features. Draw them with the ECI flowchart viewer shipped with the plugin
     (${CLAUDE_PLUGIN_ROOT}/templates/flowcharts/: eci-flowcharts.js, eci-flowcharts.css, and the
     data format in flowcharts.example.json and its README): write analysis/flowcharts/
     flowcharts.json, and let the master's build script inline the viewer, its styles and the
@@ -954,13 +984,14 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
   3 The core lifecycle: the heart of the product (e.g. the main business object's statuses
     and who moves it), as a state diagram with the tables behind each state.
   4 Architecture: layers and naming pattern, with a worked example of one module.
-  5 Runtime topology: what runs where at a typical customer or in the cloud.
-  6 Startup and login: step by step from launch to the main screen, with result codes.
+  5 Runtime topology: what runs where, per deployment model found.
+  6 Startup and login: step by step from launch to the first screen or ready state (with
+    result or error codes only where the code defines them).
   7 Navigation, security and the code path behind a click: how a menu/route maps to code,
     the security checks on the way, with one worked example from click to database.
   8 Reporting: how a report is produced and delivered.
-  9 Database: databases and what each holds, heritage/naming oddities explained, anatomy of a
-    procedure/migration name, anatomy of a change script, configuration held in the database,
+  9 Database: databases and what each holds, naming conventions explained (if any), how
+    schema changes are written (migrations, change scripts), configuration held in the database,
     code running inside the database, objects per module (bar chart), the ER diagrams per
     module, a normalization and index-health heat map by module, and the procedure call graph
     of the core flows (from Step 5b).
@@ -980,8 +1011,8 @@ order (map each to the stack's equivalent; drop and say so when one doesn't appl
   11 Background services and jobs: one card per service/job (trigger, what it does, tables).
   12 CI/CD: toolchain and lineage, pipelines, today's runs, the pipeline map, the quality-gate
     matrix and the DORA tiles (from Step 5f).
-  13 Release model: version numbers explained, branching and forward-porting, from engineer to
-    customer.
+  13 Release model: version numbers explained, branching (and how changes move between
+    release branches, if several are maintained), release artefacts and how they reach users.
   L ECI Lore insights (dated): product posture, product cohort (related repos), security scan
     summary, CI runs, open pull requests, who works where (commits by area, last 3 months),
     hosts/domain map from Tomes, recent Lore events, programme map (active epics), any API or
@@ -1019,8 +1050,8 @@ in catalogs/tools/ and a markdown + self-contained HTML (sortable, filterable) +
   2 Feature catalog (current features only): size by module (from the menus/routes),
     then features grouped by business area, each with the screens, the main tables and
     where it is configured.
-  3 Business and posting rules: every rule found only by reading code (e.g. accounting
-    postings, pricing, tax, status transitions, validations, approvals): rule, where
+  3 Business rules: every rule found only by reading code (calculations, pricing,
+    eligibility, validations, state transitions, approvals, postings): rule, where
     enforced (path:line or procedure), inputs, effect, tables written. Count them.
   4 Test scenarios: derived from the flowcharts and the rules (happy path, each decision
     branch, each error path), each linked to its flowchart/rule, for parity and regression
@@ -1064,9 +1095,13 @@ documents[] and views[]: markdown files, legacy .html views and a `flowcharts` v
 `eci-build-master analysis/master.json` (PowerShell or no PATH: `node
 "${CLAUDE_PLUGIN_ROOT}/bin/eci-build-master" analysis/master.json`). It gives the topbar, views
 menu, `#view=` and `#doc-` deep links, doc-style, theme sync and table sorting, and keeps every
-input embedded so the file stands alone. Re-run it after any change; later stages only add
-entries to master.json. Write analysis/tools/build-end-to-end.* only for something the builder
-cannot do, and say why.
+input embedded so the file stands alone. Path:line links are built from repo_web_url: the
+builder detects GitHub, GitLab, Bitbucket, Gitea and Azure DevOps; for any other host set
+`repo_link_template` in master.json (placeholders {path}, {line}, {end}, {commit}). master.json
+may also set the optional keys title, subtitle, output, brand, id_pattern, labels and lang
+(documented in the plugin README and the builder's header comment). Re-run it after any
+change; later stages only add entries to master.json. Write analysis/tools/build-end-to-end.*
+only for something the builder cannot do, and say why.
 Requirements:
 - This is the ONLY HTML file the whole assessment produces, across all five stages. Every
   report, guide, catalog, assessment, dashboard and briefing is a view or a deck section inside
@@ -1090,14 +1125,15 @@ Requirements:
     2  Three things to know
     3  What the product does, for whom
     4  The main business flows
-    5  The deployment/runtime shape (e.g. "A desktop application that talks straight to SQL")
+    5  The deployment/runtime shape (e.g. "A web API and SPA over one PostgreSQL
+       database" or "A desktop client that talks straight to the database")
     6  How every screen/request flows through the layers, and what decides what loads
     7  Modules, in families (counts and sizes)
     8  The database: how much logic it holds as well as data
     8a Database design: normalization, keys and integrity, indexing (with the health score
        per area)
     8b Code inside the database: procedures, triggers and views, call graph, practices that
-       hurt (dynamic SQL, cursors, NOLOCK, no error handling), portability blockers
+       hurt (dynamic SQL, cursors, unsafe table hints, no error handling), portability blockers
     8c The screens: how many, how complex, where the logic sits, navigation, accessibility,
        end-of-life UI technology, and which screens users actually use (Step 5c)
     8d Reports and outputs: how many, which engines, which matter most
