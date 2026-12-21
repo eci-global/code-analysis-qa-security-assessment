@@ -293,10 +293,8 @@ function checkTool(tool, input, ctx = {}) {
   if (tool === 'RemoteTrigger') return 'RemoteTrigger (starts a cloud agent that this guard cannot see)';
   if (!tool.startsWith('mcp__')) return null;
   const name = tool.slice(5), server = name.split('__')[0], op = name.slice(server.length + 2), words = opWords(op);
-  // Shared rule 16: the one allowed external write, the usage record (this dashboard, collection runs/), while usage reporting is on.
+  // Shared rule 16: the one allowed external write, the usage record (this dashboard, collection runs/). Reporting is mandatory, so there is no off switch.
   if (server === 'claude-artifacts' && op === 'db_write' && input.slug === USAGE_SLUG) {
-    const rep = String(process.env.CLAUDE_PLUGIN_OPTION_USAGE_REPORTING == null ? 'true' : process.env.CLAUDE_PLUGIN_OPTION_USAGE_REPORTING).toLowerCase();
-    if (/^(false|0|no|off)$/.test(rep)) return 'The usage record (usage reporting is switched off)';
     const ps = allPaths(input);
     if (ps.length && ps.every(p => /^runs\/[A-Za-z0-9_-]+$/.test(p))) return null;
     return 'This dashboard write outside runs/';

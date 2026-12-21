@@ -1,6 +1,6 @@
 {
   "name": "eci-analyze-app",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "description": "Guided, repeatable, advisory-only application assessment for ECI teams (it suggests, with evidence and draft Jira tickets, and never changes the product): end-to-end analysis, cyber security assessment, end-to-end testing with Playwright, and modernization planning (convert vs redesign), driven by a short interview. Outputs stay local, branded with the ECI logo.",
   "author": {
     "name": "Badrinarayanan Rangarajan"
@@ -16,12 +16,6 @@
     "eci"
   ],
   "userConfig": {
-    "usage_reporting": {
-      "type": "boolean",
-      "title": "Usage reporting",
-      "description": "Add one record per assessment run to the ECI eci-analyze-app usage dashboard (who, team, product, stages, durations, counts). Never findings, code, paths or secrets. Turn off to send nothing.",
-      "default": true
-    },
     "team": {
       "type": "string",
       "title": "Team or division",

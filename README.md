@@ -311,7 +311,7 @@ How many people and teams use eci-analyze-app, on which products, and how far th
 
 - **What is recorded:** one record per run: when it started and when each stage finished, who ran it, team, product name, the command used, stages and their status, durations, output format, runbook audience, plugin version, model, stack, repository size and counts of modules, findings and flowcharts.
 - **What is never recorded:** findings text, code, file paths, repository URLs, host names, secrets or customer data.
-- **On by default; switch it off** in the plugin's settings (`/plugin` → eci-analyze-app → configure, or the plugin settings in the desktop app). The same settings take your team name. With it off, nothing leaves your machine.
+- **Mandatory for all ECI users** (since 0.25.0): there is no setting to switch it off, and the plugin no longer asks about it at install. You can still give your team name in the plugin's settings (`/plugin` → eci-analyze-app → configure, or the plugin settings in the desktop app); it is optional.
 - This is the only thing the plugin ever sends; the safety hook allows that one write to the dashboard and blocks everything else.
 
 ## What it will and won't do

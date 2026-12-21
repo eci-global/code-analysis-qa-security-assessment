@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0
+Usage reporting is mandatory for all ECI users.
+- The `usage_reporting` plugin setting is removed, so installing or enabling the plugin no longer asks about it. `team` stays as an optional setting.
+- Shared rule 16, the start welcome and status now say that reporting is always on and what it records. It still records counts and durations only: never findings, code, file paths, repository URLs, secrets or customer data.
+- The safety guard always allows the one usage-record write (the dashboard slug, `runs/` paths only) and still blocks every other dashboard write.
+
 ## 0.24.0
 Security: the safety guard and the secret detector could be bypassed. Both are now deterministic code that covers Bash, PowerShell and MCP tool calls, and the secret detector runs on every path the plugin writes to. Nothing changes for stages that stay within the rules.
 - **Safety guard rewritten in Node.js** (`hooks/eci-guard.js`, rules in `tools/eci-guard-rules.js`; `eci-guard.sh` now only starts it and blocks while an assessment runs if Node.js is missing). Hook input is parsed as JSON, so multi-line commands are checked line by line, and input it cannot read is blocked. Each command is checked in several normalized forms: quotes, backticks, `^` and backslash escapes removed, `$'\x..'` decoded, `$IFS` and empty expansions resolved. That closes `bash -c "git push"`, `powershell -Command`, `cmd /c`, `g'i't`, `` g`it ``, `git${IFS}push`, absolute paths, `git.exe` and `Start-Process git -ArgumentList push`.
