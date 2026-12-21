@@ -87,13 +87,13 @@ while (moved) { moved = false; for (const s of S) for (const d of arr(s.depends_
 const live = S.filter(s => s.status === 'open' || s.status === 'accepted');
 const order = (x, y) => WAVES.indexOf(x.priority) - WAVES.indexOf(y.priority) || IMPACT.indexOf(x.impact) - IMPACT.indexOf(y.impact) || EFFORT.indexOf(x.effort) - EFFORT.indexOf(y.effort) || x.id.localeCompare(y.id);
 live.sort(order);
-fs.writeFileSync(file, JSON.stringify(S, null, 2));
+L.writeFileSafe(file, JSON.stringify(S, null, 2));
 
 // ---------- write ----------
 const dir = path.dirname(file);
 const csvq = v => { const t = Array.isArray(v) ? v.join('; ') : v == null ? '' : String(v); return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 const cols = ['id', 'priority', 'area', 'title', 'impact', 'effort', 'effort_days', 'risk_of_change', 'confidence', 'owner_role', 'module', 'status', 'quick_win', 'depends_on', 'related', 'evidence', 'existing_ticket', 'source', 'found_in'];
-fs.writeFileSync(path.join(dir, 'suggestions.csv'), [cols.join(','), ...S.slice().sort(order).map(s => cols.map(c => csvq(s[c])).join(','))].join('\n') + '\n');
+L.writeFileSafe(path.join(dir, 'suggestions.csv'), [cols.join(','), ...S.slice().sort(order).map(s => cols.map(c => csvq(s[c])).join(','))].join('\n') + '\n');
 
 const jPri = s => s.priority === 'Now' ? (crit(s) ? 'Highest' : 'High') : s.priority === 'Next' ? 'Medium' : 'Low';
 const pts = { S: 2, M: 5, L: 13, XL: '' };
@@ -111,7 +111,7 @@ for (const s of live.filter(s => !s.existing_ticket)) {
   const labels = ['eci-analyze-app', s.area.toLowerCase(), s.quick_win ? 'quick-win' : '', ...arr(j.labels)].filter(Boolean);
   jr.push([(j.summary || s.title).slice(0, 255), j.type || 'Task', jPri(s), [...new Set(labels)].join(' '), arr(j.components || s.module).join(','), '', j.epic || AREAS[s.area], j.description || desc(s), arr(j.acceptance || s.acceptance).map(x => `- ${x}`).join('\n'), j.story_points || pts[s.effort], s.id]);
 }
-fs.writeFileSync(path.join(dir, 'jira-import.csv'), jr.map(r => r.map(csvq).join(',')).join('\n') + '\n');
+L.writeFileSafe(path.join(dir, 'jira-import.csv'), jr.map(r => r.map(csvq).join(',')).join('\n') + '\n');
 
 const md = [];
 const t = (rows, head) => rows.length ? [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map(r => `| ${r.map(c => String(c == null ? '' : c).replace(/\|/g, '\\|').replace(/\n/g, ' ')).join(' | ')} |`)].join('\n') : '_None._';
@@ -137,7 +137,7 @@ for (const s of live) {
 const closed = S.filter(s => !live.includes(s));
 if (closed.length) md.push('## Closed', '', t(closed.map(s => [s.id, s.title, s.status, s.status_reason || s.superseded_by || s.done_in || '']), ['ID', 'Suggestion', 'Status', 'Why / when']), '');
 const mdName = `${product}-Suggestions.md`;
-fs.writeFileSync(path.join(dir, mdName), md.join('\n'));
+L.writeFileSafe(path.join(dir, mdName), md.join('\n'));
 
 const jd = [`# ${product}: Jira drafts`, '', 'Drafts only. Nothing was created in Jira. Review, edit and create them in your project, or import `jira-import.csv` with Jira\'s CSV importer.', ''];
 for (const e of epics) {
@@ -149,7 +149,7 @@ for (const e of epics) {
 }
 const ex = live.filter(s => s.existing_ticket);
 if (ex.length) jd.push('## Already covered by existing tickets', '', t(ex.map(s => [s.existing_ticket, s.id, s.title]), ['Ticket', 'Suggestion', 'Suggested comment topic']), '');
-fs.writeFileSync(path.join(dir, 'jira-drafts.md'), jd.join('\n'));
+L.writeFileSafe(path.join(dir, 'jira-drafts.md'), jd.join('\n'));
 
 console.log(`${live.length} open suggestions (${WAVES.map(w => `${w} ${count('priority', w)}`).join(', ')}; ${live.filter(s => s.quick_win).length} quick wins) in ${Object.keys(AREAS).filter(k => count('area', k)).length} areas; ${jr.length - 1 - epics.length} Jira drafts in ${epics.length} epics.`);
 console.log(`Wrote ${path.relative(process.cwd(), path.join(dir, mdName))}, suggestions.csv, jira-import.csv, jira-drafts.md`);

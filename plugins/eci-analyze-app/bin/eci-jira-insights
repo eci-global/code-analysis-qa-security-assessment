@@ -77,8 +77,8 @@ const defects = { total: bugs.length, open: bugs.filter(t => !done(t)).length, b
 
 const result = { schema: 1, product, made_at: new Date().toISOString(), projects, meta, tickets: T.length, commits_checked: commits ? commits.length : null, flow, per_week: perWeek, wip: backlog.in_progress, open_ageing: ageB, defects, trace_summary: { tickets_with_code: trace.filter(r => r.commits > 0).length, commits_without_key: noKey, done_without_code: doneNoCode.length, keys_in_commits_not_in_sample: notInSample.length, tickets_by_module: Object.entries(modTickets).sort((x, y) => y[1] - x[1]).slice(0, 15) }, releases: releases.slice(0, 20), epics: epics.slice(0, 25), backlog };
 fs.mkdirSync(J, { recursive: true });
-fs.writeFileSync(path.join(J, 'insights.json'), JSON.stringify(result, null, 2));
-fs.writeFileSync(path.join(J, 'trace.csv'), ['key,type,status,commits,files,modules', ...trace.map(r => [r.key, r.type, r.status, r.commits, r.files, `"${r.modules.join('; ')}"`].join(','))].join('\n') + '\n');
+L.writeFileSafe(path.join(J, 'insights.json'), JSON.stringify(result, null, 2));
+L.writeFileSafe(path.join(J, 'trace.csv'), ['key,type,status,commits,files,modules', ...trace.map(r => [r.key, r.type, r.status, r.commits, r.files, `"${r.modules.join('; ')}"`].join(','))].join('\n') + '\n');
 
 const tb = (rows, head) => rows.length ? [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map(r => `| ${r.map(c => c == null ? '–' : String(c).replace(/\|/g, '/')).join(' | ')} |`)].join('\n') : '_None in the sample._';
 const md = [`# ${product}: Jira insights`, '',
@@ -92,6 +92,6 @@ const md = [`# ${product}: Jira insights`, '',
   '## Releases', '', tb(releases.slice(0, 12).map(r => [r.version, r.tickets, Object.entries(r.types).map(([k, v]) => `${k} ${v}`).join(', '), r.first, r.last]), ['Fix version', 'Tickets', 'By type', 'First resolved', 'Last resolved']), '',
   '## Epics', '', tb(epics.slice(0, 15).map(e => [e.epic, e.tickets, e.done, e.pct_done + '%']), ['Epic', 'Tickets', 'Done', 'Done %']), '',
   '## Backlog', '', `${backlog.open} open, ${backlog.unassigned_open} unassigned, ${backlog.stale} not updated for ${STALE} days.`, '', tb(backlog.by_status.slice(0, 12), ['Status', 'Open']), '', tb(backlog.by_priority, ['Priority', 'Open']), ''];
-fs.writeFileSync(path.join(J, `${product}-Jira-Insights.md`), md.join('\n'));
+L.writeFileSafe(path.join(J, `${product}-Jira-Insights.md`), md.join('\n'));
 console.log(`Jira insights: ${T.length} tickets, ${commits ? commits.length : 0} commits; ${backlog.open} open (${backlog.stale} stale); ${defects.total} bugs; ${result.trace_summary.tickets_with_code} tickets traced to code; ${releases.length} releases; ${epics.length} epics.`);
 console.log(`Wrote ${path.relative(process.cwd(), path.join(J, `${product}-Jira-Insights.md`))}, insights.json, trace.csv`);

@@ -101,9 +101,9 @@ control('J21', 'Bugs stay fixed', 'PROC', t => done(t) && /^bug$/i.test(t.type |
 const by = s => C.filter(c => c.status === s).length;
 const result = { schema: 1, product, checked_at: new Date().toISOString(), projects, meta, commits_in_window: commits ? commits.length : null, summary: { pass: by('Pass'), partial: by('Partial'), fail: by('Fail'), not_assessed: by('Not assessed') }, controls: C.map(({ all_exceptions, ...c }) => c) };
 fs.mkdirSync(J, { recursive: true });
-fs.writeFileSync(path.join(J, 'jira-compliance.json'), JSON.stringify(result, null, 2));
+L.writeFileSafe(path.join(J, 'jira-compliance.json'), JSON.stringify(result, null, 2));
 const ex = [['control', 'name', 'item']]; C.forEach(c => c.all_exceptions.forEach(k => ex.push([c.id, c.name, k])));
-fs.writeFileSync(path.join(J, 'exceptions.csv'), ex.map(r => r.map(v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v).join(',')).join('\n') + '\n');
+L.writeFileSafe(path.join(J, 'exceptions.csv'), ex.map(r => r.map(v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v).join(',')).join('\n') + '\n');
 
 let head = ''; try { head = cp.execFileSync('git', ['-C', repo, 'rev-parse', '--short', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch {}
 // suggestion candidates for the main session to review and merge (shared rule 21)
@@ -128,7 +128,7 @@ const cand = C.filter(c => c.status === 'Fail' || c.status === 'Partial').map((c
   acceptance: [`A re-run of the Jira compliance check shows ${c.id} at Pass`], related: [c.id], source: 'suggest', status: 'open', found_in: head || 'jira-check',
   jira: { type: 'Task', epic: 'Jira compliance' }
 }));
-fs.writeFileSync(path.join(J, 'suggestion-candidates.json'), JSON.stringify(cand, null, 2));
+L.writeFileSafe(path.join(J, 'suggestion-candidates.json'), JSON.stringify(cand, null, 2));
 
 const md = [`# ${product}: Jira compliance`, '',
   `Read-only check of Jira projects ${projects.join(', ')}: ${T.length} tickets${meta.total_found ? ` of ${meta.total_found} found` : ''} updated in the last ${days} days${meta.sampled ? ' (newest first, sampled)' : ''}; ticket text read for ${meta.text_read != null ? meta.text_read : T.filter(t => t.sensitive != null).length}; ${commits ? commits.length + ' commits' : 'no git history'} checked for ticket keys. Nothing in Jira was changed. Framework applicability is proposed for Legal and Compliance; this is not an audit opinion.`, '',
@@ -136,6 +136,6 @@ const md = [`# ${product}: Jira compliance`, '',
   '| Control | Status | Pass rate | Checked | Exceptions | Examples | Note |', '|---|---|---|---|---|---|---|',
   ...C.map(c => `| ${c.id} ${c.name} | ${c.status} | ${c.pass_rate == null ? '–' : c.pass_rate + '%'} | ${c.with_data} of ${c.applies} | ${c.exceptions} | ${c.sample.join(', ')} | ${c.note.replace(/\|/g, '/')} |`), '',
   'Exceptions are listed in full in `analysis/jira/exceptions.csv`. Suggested process changes for every failed or partial control are in `analysis/jira/suggestion-candidates.json`, to be reviewed and added to the suggestions register.', ''];
-fs.writeFileSync(path.join(J, `${product}-Jira-Compliance.md`), md.join('\n'));
+L.writeFileSafe(path.join(J, `${product}-Jira-Compliance.md`), md.join('\n'));
 console.log(`Jira compliance: ${result.summary.pass} pass, ${result.summary.partial} partial, ${result.summary.fail} fail, ${result.summary.not_assessed} not assessed (${T.length} tickets, ${commits ? commits.length : 0} commits); ${cand.length} suggestion candidates.`);
 console.log(`Wrote ${path.relative(process.cwd(), path.join(J, `${product}-Jira-Compliance.md`))}, jira-compliance.json, exceptions.csv, suggestion-candidates.json`);

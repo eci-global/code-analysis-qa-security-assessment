@@ -231,7 +231,7 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 |---|---|
 | `eci-build-master` | Builds the one master HTML from `analysis/master.json`, or from any folder with `--dir`: slides, reading views, the views menu, deep links, light and dark, JSON and CSV as sortable tables. Embedded pages follow the master's theme, hide their own logo bar (a search box in it stays) and open every link in the right view; IDs like V01, K3 or PROJ-1234 link to their table rows; path:line links open the code on GitHub, GitLab, Bitbucket, Gitea or Azure DevOps. See [the contract](#reusable-tools-master-builder-and-render-check). |
 | `eci-render-check` | Opens every view (or any HTML page) in headless Edge or Chrome, light and dark, at two widths; checks each scrolls to its end, the first table row is visible, there is one top bar and links work (it clicks the `#` links inside embedded pages and checks ID links reach their rows); saves screenshots. |
-| `eci-secret-scan` | Finds key, token, password and connection-string shapes (and emails, phone numbers, IP addresses to review) in the outputs. Prints the place and type only, never the value. |
+| `eci-secret-scan` | Finds key, token, password and connection-string shapes (and emails, phone numbers, IP addresses to review) in the outputs, in any text encoding and in docx, xlsx, zip, gzip and PDF files, including values split over lines or base64-encoded. Prints the place and type only, never the value; `--redact` masks them in place. |
 | `eci-security-score` | Computes the security score and grade with the fixed method, so products scored by different teams compare. |
 | `eci-check-outputs` | Final checks before sharing: right number of HTML files for the chosen format, outputs kept out of git, no secret shapes, every finding has a file and line, every runbook step has a status, the product left untouched, and a valid suggestions register. |
 | `eci-suggestions` | Checks the suggestions register (evidence, fields, dependencies, no secrets), sets priority and quick wins, and writes the suggestions report, CSV, Jira import CSV and Jira drafts. |
@@ -240,9 +240,9 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 | `eci-delta` | What changed since the assessed commit: files by module and kind, the findings, flowcharts and runbook steps that cite them, the steps to re-run, and the size (small, medium, large). |
 | `eci-snapshot` | Saves the headline numbers for the assessed commit in `analysis/history/` and rewrites the trend across all snapshots. |
 
-Two hooks back them up: a **secret guard** blocks any write into `analysis/` that contains a secret shape and any edit inside the product's code while an assessment runs (the safety guard also blocks patches and in-place edits from the shell), and at **session start** (including after a long conversation is compacted) Claude is told which stage is next and to re-read the inputs and rules.
+Hooks back them up while an assessment runs: a **safety guard** checks every shell command (Bash, PowerShell, `bash -c`, `cmd /c`, the terminal tool) and every MCP tool, and blocks commits, pushes, pull requests, publishing, writes to external tools, and changes to the product, however the command is quoted, encoded or wrapped; a **secret guard** blocks any write that contains a secret shape (also split over lines or concatenation, or base64-encoded) and any edit inside the product's code; a **secret redactor** runs after every tool call and replaces secret values with `***` in any file written into the work folder by any tool (shell redirection, PowerShell, the bin tools, MCP tools), in any text encoding and in docx, xlsx, gzip and PDF files; and at **session start** (including after a long conversation is compacted) Claude is told which stage is next and to re-read the inputs and rules.
 
-**For maintainers:** `bash plugins/eci-analyze-app/tests/tools-smoke.sh` tests the tools and hooks in seconds, with no model calls. `claude plugin eval .` (from `plugins/eci-analyze-app`, with `--scaffold`) runs the eval cases in `evals/`: the right skill starts, the tools are used, a planted key never reaches a report. The GitHub workflow `plugin-eval` runs the smoke test on every change and the evals on pull requests when an API key is configured.
+**For maintainers:** `bash plugins/eci-analyze-app/tests/tools-smoke.sh` tests the tools and hooks in seconds, with no model calls, and `node --test plugins/eci-analyze-app/tests/security/` runs the guard and secret-detector bypass tests. `claude plugin eval .` (from `plugins/eci-analyze-app`, with `--scaffold`) runs the eval cases in `evals/`: the right skill starts, the tools are used, a planted key never reaches a report. The GitHub workflow `plugin-eval` runs the smoke test on every change and the evals on pull requests when an API key is configured.
 
 ### Reusable tools: master builder and render check
 
@@ -319,7 +319,7 @@ How many people and teams use eci-analyze-app, on which products, and how far th
 | | |
 |:-:|---|
 | 🏠 | **Stays local.** Reports go to the work folder you choose. While an assessment runs there, a safety hook blocks `git commit`/`push`, pull requests, publishing, and writes to Jira, Confluence, Teams, Outlook and similar tools. |
-| 🔒 | **No secrets in reports.** Passwords, keys and tokens are recorded by location only, never by value; a hook blocks any report write that contains one. It never asks for your passwords. |
+| 🔒 | **No secrets in reports.** Passwords, keys and tokens are recorded by location only, never by value; hooks block any write that contains one and redact any that another tool writes. It never asks for your passwords. |
 | ✋ | **Asks before** installing anything (Stage T shows one install list for approval), signing in, or contacting anything outside your machine. Stage T runs the app on localhost with mocks for payments, email and partners. |
 | 👀 | **Read-only with ECI tools.** It reads Lore, Jira, Confluence, GitHub and the others; it never writes to them. |
 | 📏 | **Honest numbers.** Every claim has a file and line or a reproducible count; modernization numbers are labelled measured, derived, assumed or judged, with ranges. A reading-coverage report shows, per module, how much code scripts measured and how much Claude actually read, with a confidence level and every output that is only inferred. |
@@ -353,7 +353,9 @@ plugins/eci-analyze-app/
   skills/<stage>/references/procedure.md   the full procedure for each stage
   skills/inputs/references/inputs-schema.md
   references/shared-rules.md           rules every stage follows
-  hooks/hooks.json, hooks/eci-guard.sh     the safety hook
+  hooks/hooks.json, hooks/eci-guard.*      the safety hook (rules in tools/eci-guard-rules.js)
+  hooks/eci-secret-guard.js, hooks/eci-redact-outputs.js   the secret guard and redactor (detector in tools/eci-secrets.js)
+  tests/                               smoke test and the guard and secret-detector bypass tests
   templates/                           inputs and state templates, deck style (slides), doc style (reading views)
   templates/flowcharts/                the ECI flowchart viewer (JS, CSS, data format, demo)
   assets/                              the official ECI logo

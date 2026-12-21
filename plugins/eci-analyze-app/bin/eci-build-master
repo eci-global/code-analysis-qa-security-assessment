@@ -278,7 +278,7 @@ ${fcJs ? `<script>${fcJs.replace(/<\/script/gi, '<\\/script')}</script>` : ''}
 <script>${JS}</script>
 ${M.extra_js && ex(M.extra_js) ? `<script>${rd(M.extra_js)}</script>` : ''}
 </body></html>`;
-fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html);
+fs.mkdirSync(path.dirname(out), { recursive: true }); L.writeFileSafe(out, html);
 console.log(`master written: ${path.relative(process.cwd(), out) || out} — ${nSlides} slides, ${docs.length} documents, ${views.length} views, ${idLinks} ID links, ${(html.length / 1048576).toFixed(1)} MB`);
 for (const [f, hs] of Object.entries(dead)) warnings.push(`${hs.length} link(s) in ${f} point to no view and no file: ${[...new Set(hs)].slice(0, 5).join(', ')}${hs.length > 5 ? ', …' : ''}`);
 for (const w of warnings) console.log('warning: ' + w);

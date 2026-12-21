@@ -71,7 +71,7 @@ These apply to every stage, on top of each procedure's own rules.
 17. **Plugin tools.** The plugin's `bin/` folder is on the Bash PATH while it is enabled. Use these instead of writing your own scripts for the same job (they need Node.js 18 or later; in PowerShell, or if the name is not found, run `node "${CLAUDE_PLUGIN_ROOT}/bin/<tool>" ...`):
     - `eci-build-master analysis/master.json`: builds the one master HTML from a manifest (rule 10).
     - `eci-render-check <master.html>`: the render check of rule 15, with screenshots and `render-check.json` under `analysis/coverage/render/`.
-    - `eci-secret-scan <paths>`: secret, key, token and connection-string shapes (BLOCK) and emails, phone numbers and IP addresses (WARN), printed masked as path:line and type only.
+    - `eci-secret-scan <paths>`: secret, key, token and connection-string shapes (BLOCK) and emails, phone numbers and IP addresses (WARN), printed masked as path:line and type only. It reads any text encoding and docx, xlsx, pptx, zip, gzip and PDF files, and finds values split over lines or concatenation or base64-encoded; `--redact` replaces them with `***` in place.
     - `eci-security-score --findings <file>`: the Stage S security score (document K).
     - `eci-check-outputs analysis`: HTML count for the output format, git exclusion, secret shapes, state.json, finding evidence and runbook statuses.
     - `eci-delta [--base <commit>] [--head <commit>]`: what changed in the clean copy since the assessed commit, which modules, findings, flowcharts and runbook steps it touches, and which steps to re-run; writes `analysis/delta/`.
