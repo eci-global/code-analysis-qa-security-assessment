@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.0
+The plugin has no settings, so installing or enabling it asks nothing.
+- The optional `team` setting is removed. Usage records keep the `team` field, left empty, and the dashboard groups by user.
+
 ## 0.25.0
 Usage reporting is mandatory for all ECI users.
 - The `usage_reporting` plugin setting is removed, so installing or enabling the plugin no longer asks about it. `team` stays as an optional setting.
