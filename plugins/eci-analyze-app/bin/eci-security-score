@@ -65,7 +65,7 @@ const out = { method: { severity_points: SEV, confidence: CONF, caps: { critical
   projection: steps.map(s => ({ id: s.id, name: s.name, fixed: s.fixed, overall: s.r.overall, grade: s.r.grade, label: s.r.label, weighted: s.r.weighted, cap_reason: s.r.cap_reason, open: s.r.open })),
   not_in_any_wave: unplanned, best_value: best };
 const json = JSON.stringify(out, null, 2);
-if (a.out) fs.writeFileSync(a.out, json); else if (!a.md) console.log(json);
+if (a.out) L.writeFileSafe(a.out, json); else if (!a.md) console.log(json);
 if (a.md) {
   const md = [`## In short`, ``, `Security score **${out.overall} / 100, grade ${out.grade} (${out.label})**. Weighted average of the areas: ${out.weighted}; cap: ${out.cap_reason === 'none' ? 'none' : out.cap + ' (' + out.cap_reason + ')'}.`, ``,
     `## Areas`, ``, `| Area | Weight | Score | Grade | Open findings |`, `|---|---|---|---|---|`, ...out.areas.map(x => `| ${x.name} | ${x.weight} | ${x.score} | ${x.grade} | ${x.open.join(', ') || '–'} |`), ``,
@@ -73,6 +73,6 @@ if (a.md) {
     unplanned.length ? `Not in any wave yet: ${unplanned.join(', ')}.\n` : '',
     `## Most score for the least effort`, ``, `| Finding | Size | Weighted gain if fixed alone |`, `|---|---|---|`, ...best.map(b => `| ${b.id} | ${b.size || '?'} | +${b.gain} |`), ``,
     `## Method`, ``, `Area score = max(0, 100 − sum of severity points × confidence). Severity points: Critical 35, High 15, Medium 6, Low 2. Confidence: Confirmed 1.0, Likely 0.7, Needs check 0.4. Weighted score = sum(area score × weight) / 100. Caps: any open Critical (Confirmed or Likely) 39, any open High 69, any open Medium 89. Grades: A 90–100 Strong, B 75–89 Good, C 60–74 Fair, D 40–59 Weak, F 0–39 Poor.`, ``].join('\n');
-  fs.writeFileSync(a.md, md);
+  L.writeFileSafe(a.md, md);
 }
 console.error(`score ${out.overall} grade ${out.grade} (${out.label}); weighted ${out.weighted}; cap ${out.cap_reason}`);

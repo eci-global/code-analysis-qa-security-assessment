@@ -95,7 +95,7 @@ const out = { base, head, base_date: (git('log', '-1', '--format=%ad', '--date=s
   by_kind: byKind, by_module: byModule, findings_touched: findings, flowcharts_touched: flowcharts, runbook_steps_touched: runbook,
   rerun: [...steps], files: changed };
 const jf = path.resolve(a.json || path.join(A, 'delta', `delta-${base.slice(0, 7)}-${head.slice(0, 7)}.json`));
-fs.mkdirSync(path.dirname(jf), { recursive: true }); fs.writeFileSync(jf, JSON.stringify(out, null, 2));
+fs.mkdirSync(path.dirname(jf), { recursive: true }); L.writeFileSafe(jf, JSON.stringify(out, null, 2));
 const t = (rows, cols) => rows.length ? [`| ${cols.map(c => c[0]).join(' | ')} |`, `|${cols.map(() => '---').join('|')}|`, ...rows.map(r => `| ${cols.map(c => c[1](r)).join(' | ')} |`)].join('\n') : '_None._';
 const md = [`# Changes since the assessment: ${base.slice(0, 7)} → ${head.slice(0, 7)}`, '',
   `${out.commits} commits by ${out.authors} people between ${out.base_date} and ${out.head_date}: ${out.files_changed} files changed, +${out.lines_added} / −${out.lines_removed} lines. Size of change: **${size}**.`, '',
@@ -105,7 +105,7 @@ const md = [`# Changes since the assessment: ${base.slice(0, 7)} → ${head.slic
   '## Flowcharts that cite changed files (redraw or confirm)', '', t(flowcharts, [['Flowchart', r => L.esc(r.id)], ['Changed files', r => r.files.map(L.esc).join('<br>')]]), '',
   '## Runbook steps that cite changed files', '', t(runbook, [['Step', r => L.esc(r.id)]]), '',
   '## Steps to re-run, on the changed scope only', '', ...out.rerun.map(s => `- ${s}`), ''].join('\n');
-const mf = path.resolve(a.md || jf.replace(/\.json$/, '.md')); fs.writeFileSync(mf, md);
+const mf = path.resolve(a.md || jf.replace(/\.json$/, '.md')); L.writeFileSafe(mf, md);
 console.log(`${out.commits} commits, ${out.files_changed} files, +${out.lines_added}/-${out.lines_removed} lines (${size}); ` +
   `${findings.length} findings, ${flowcharts.length} flowcharts, ${runbook.length} runbook steps cite changed files; ${out.rerun.length} steps to re-run.`);
 console.log(`Wrote ${path.relative(process.cwd(), jf)} and ${path.relative(process.cwd(), mf)}`);

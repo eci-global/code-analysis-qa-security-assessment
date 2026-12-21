@@ -97,7 +97,7 @@ addEventListener('load',function(){setTimeout(function(){var r={errors:errs,fail
 
 function runOnce(html, flags) {
   const tmp = path.join(path.dirname(master), `.eci-render-${process.pid}-${Math.random().toString(36).slice(2, 8)}.html`);
-  fs.writeFileSync(tmp, html);
+  L.writeFileSafe(tmp, html);
   try {
     const r = cp.spawnSync(B, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--virtual-time-budget=8000', ...flags, 'file:///' + tmp.replace(/\\/g, '/')],
       { timeout, maxBuffer: 1024 * 1024 * 256, encoding: 'utf8' });
@@ -122,6 +122,6 @@ for (const t of targets) for (const w of widths) for (const th of themes) {
   if (res) { const ok = !res.fails.length; if (!ok) fail++; report.push({ view: t.name, width: w, ...res });
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${t.name} @${w}${res.tables != null ? `  (${res.tables} tables)` : ''}${ok ? '' : '  — ' + res.fails.join('; ')}`); }
 }
-fs.writeFileSync(path.join(outDir, 'render-check.json'), JSON.stringify({ master: path.basename(master), at: new Date().toISOString(), report }, null, 1));
+L.writeFileSafe(path.join(outDir, 'render-check.json'), JSON.stringify({ master: path.basename(master), at: new Date().toISOString(), report }, null, 1));
 console.log(`${fail ? fail + ' FAIL' : 'All PASS'} · ${targets.length} views × ${widths.length} widths · screenshots in ${outDir}`);
 process.exit(fail ? 1 : 0);

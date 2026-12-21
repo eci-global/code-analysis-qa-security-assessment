@@ -37,7 +37,7 @@ if (!a.trend) {
     repo_files: files, findings_open: sev, findings_total: F ? F.length : null, security_score: score ? score.overall : null, security_grade: score ? score.grade : null,
     reading_coverage_pct: pct ? parseFloat(pct[1]) : null, flowcharts: charts ? charts.length : null, runbook_steps: rbc };
   const f = path.join(H, `${(date || snap.taken.slice(0, 10))}-${(commit || 'nocommit').slice(0, 7)}.json`);
-  fs.writeFileSync(f, JSON.stringify(snap, null, 2));
+  L.writeFileSafe(f, JSON.stringify(snap, null, 2));
   console.log(`Snapshot saved: ${path.relative(process.cwd(), f)}`);
 }
 
@@ -47,6 +47,6 @@ const rows = snaps.map((s, i) => { const p = snaps[i - 1] || {}; const o = s.fin
   return `| ${s.commit_date || s.taken.slice(0, 10)} | ${(s.commit || '').slice(0, 7)} | ${s.security_score ?? '–'}${s.security_grade ? ' ' + s.security_grade : ''}${d(p.security_score, s.security_score)} | ${o.Critical ?? '–'}${d(po.Critical, o.Critical)} | ${o.High ?? '–'}${d(po.High, o.High)} | ${o.Medium ?? '–'}${d(po.Medium, o.Medium)} | ${s.reading_coverage_pct ?? '–'} | ${s.flowcharts ?? '–'} | ${s.repo_files ?? '–'}${d(p.repo_files, s.repo_files)} | ${L.esc(s.label || '')} |`; });
 const md = ['# Assessment trend', '', `${snaps.length} snapshot(s), oldest first. Brackets show the change from the previous snapshot.`, '',
   '| Commit date | Commit | Security score | Open Critical | Open High | Open Medium | Code read % | Flowcharts | Files | Note |', '|---|---|---|---|---|---|---|---|---|---|', ...rows, ''].join('\n');
-fs.writeFileSync(path.join(H, 'trend.json'), JSON.stringify(snaps, null, 2));
-fs.writeFileSync(path.resolve(a.md || path.join(H, 'trend.md')), md);
+L.writeFileSafe(path.join(H, 'trend.json'), JSON.stringify(snaps, null, 2));
+L.writeFileSafe(path.resolve(a.md || path.join(H, 'trend.md')), md);
 console.log(`Trend over ${snaps.length} snapshot(s): ${path.relative(process.cwd(), path.resolve(a.md || path.join(H, 'trend.md')))}`);
