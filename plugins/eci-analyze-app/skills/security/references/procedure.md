@@ -204,8 +204,8 @@ G) tools/: read-only check scripts for SRE/IT for questions the code can't answe
    database forces encryption, which patches are installed). They print settings and counts,
    never key values; PowerShell saved as UTF-8 with BOM, parser-checked, ASCII only; bash with
    `set -euo pipefail`. Tell me they were not run.
-H) Security briefing: a 10–15 slide leadership section of the master deck (not a separate
-   file): what we found, the ten biggest risks, risk register, single points of failure,
+H) Security briefing: a 10–15 slide leadership section of the master deck, as slide data in
+   analysis/deck/slides.json (not a separate file; slide types in Step 6): what we found, the ten biggest risks, risk register, single points of failure,
    quick wins, 90-day plan with sizes, what we need from leadership, what we could not see.
 I) <PRODUCT_NAME>-Remediation-Sizing.md: T-shirt sizes for every finding:
    S ≤ 2 weeks, M 2–6 weeks, L 6 weeks–3 months, XL > 3 months, with why; totals per size;
@@ -270,18 +270,25 @@ For each Critical finding write a section in <PRODUCT_NAME>-Finding-Deep-Dives.m
 If OUTPUT_FORMAT is md, skip this step (shared rule 10): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
 Add the security documents and views to analysis/master.json so the master
 <PRODUCT_NAME>-End-to-End-Analysis.html fills the security placeholders from Prompt 1, and re-run
-eci-build-master. Slides (titles state the point):
-  N findings, and how many are critical or high; the ten biggest security risks, worst first;
-  the risk register scored by likelihood and impact (heat map); single points of failure (one
-  breach reaches all behind it); why these risks exist; every finding traces back to a broken
-  principle; the security findings grow out of the design; findings with a network side; the
-  master/fixed key(s) and how many places hold them; methods, cross-checked; "on the committed
-  code, the same N findings stand" (pass comparison); host-scan correlation (if any); quick
-  wins first, then the design fixes (with sizes); the security score now and after each roadmap
-  wave (one slide: score, grade, area bars, projections); the shared security component; making sure it
-  doesn't happen again; some fixes are already done; what we need from leadership; what the
-  analyses could not see; appendix: all findings, source files for every finding (embedded,
-  sortable, filterable), traceability (embedded), technical terms and root principles.
+eci-build-master. Slides go into analysis/deck/slides.json after a `section` slide "Security",
+replacing the placeholders Prompt 1 left (shared rule 15: slides are data, never HTML). Titles
+state the point; the type of each slide is given first:
+  stacked: N findings by severity (critical, high, medium, low tones); bars: the ten biggest
+  security risks, worst first (`href` to each finding); heatmap: the risk register scored by
+  likelihood and impact; cards: single points of failure (one breach reaches all behind it);
+  bars: why these risks exist (findings per root cause); matrix: every finding traces back to a
+  broken principle (principles × areas); layers: the security findings grow out of the design
+  (findings placed on the architecture layers); kpis: findings with a network side; kpis: the
+  master/fixed key(s) and how many places hold them (masked, never a value); matrix: methods,
+  cross-checked (method × severity counts); kpis: "on the committed code, the same N findings
+  stand" (pass comparison); bars: host-scan correlation (if any); roadmap: quick wins first,
+  then the design fixes (with sizes); bars (`vertical`): the security score now and after each
+  roadmap wave, with the grade and area scores as a `kpis` or `matrix` slide; layers or flow: the
+  shared security component; cards: making sure it doesn't happen again; kpis: some fixes are
+  already done; messages: what we need from leadership; list: what the analyses could not see;
+  appendix (`section`, then `table` slides of ≤ 12 rows linking to the views): all findings,
+  source files for every finding (embedded, sortable, filterable as views), traceability,
+  technical terms and root principles.
 Document view: add Parts for the security assessment, network vulnerabilities, static keys,
 source files per finding (summary), server-scan correlation, sizing and the shared component,
 the security score and the per-finding deep dives, and fill "Where each part meets the security

@@ -46,7 +46,7 @@ A ──► S ─┐
 | 2 | `eci-finding-verifier` × batches of 15 hits: every Critical and High hit, then Medium hits with a security-relevant sink. `eci-module-reader` with a security brief × each trust boundary for M3 and M2. |
 | 3 | Main: Step 3 findings register (`security/data/findings.json`) from the verdicts; M10 threat model and M12 network view from the register. |
 | 4 | `eci-step-worker` × documents A, C, D, E, F, G, I, J, L; main: K with `eci-security-score`; `eci-step-worker` × Step 5 deep dive for each Critical finding. |
-| 5 | Main: H briefing slides and Step 6 master entries. `eci-doc-reviewer` × each document. Step 7 checks. |
+| 5 | Main: H briefing slides (append the runner's `analysis/security/slides.json` to `analysis/deck/slides.json`) and Step 6 master entries. `eci-doc-reviewer` × each document. Step 7 checks. |
 
 ## Stage T: testing
 

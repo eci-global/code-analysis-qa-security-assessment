@@ -15,7 +15,9 @@
 //   pages that follow the master theme (their own header hides; a search box in it stays), deep links
 //   #s<n> (slide), #view=<id>[&<anchor>] (view), #doc-<id> (document part), links between files that open the
 //   other view, IDs in the first cell of a table row turned into row anchors with every mention linked, path:line
-//   links to the repository at the commit, print styles. Prints one summary line, then any warnings.
+//   links to the repository at the commit, print styles. Every slide footer carries the plugin version, commit and
+//   date; <html data-eci-version> records the plugin version that built the file. Prints one summary line (with the
+//   share of visual slides), then any warnings.
 //
 // MANIFEST (every key optional; paths relative to base_dir)
 // { "name": "Acme App",               // shown in the top bar; aliases app_name, product
@@ -36,7 +38,9 @@
 //                                     // SP10, AB-12, PROJ-1234); use (?:…) for groups, no capture groups
 //   "embed": {"header_selector": "header.top,.topbar,body>header,body>.page>header:first-child",
 //             "control_selector": "input,select,textarea"},  // which header of an embedded page hides, and what stays
-//   "slides": "deck/slides.html",     // <section class="slide">… fragments, 1300×740 each
+//   "slides": "deck/slides.json",     // slide DATA, drawn the same way on every machine (types and fields: the top of
+//                                     // tools/eci-slides.js); a .html file of <section class="slide"> fragments still
+//                                     // works but is legacy (a warning) because hand-written slides differ run to run
 //   "documents": [{"id": "readme", "title": "Part 1 · System overview", "file": "README.md"}],   // .md, one reading view in parts
 //   "views": [ {"id": "security", "title": "Security", "file": "security/report.md", "group": "Security"},  // .md reading view
 //              {"id": "flowcharts", "title": "Flowcharts", "file": "flowcharts/flowcharts.json"},  // {charts:[…]} = flowchart viewer (one per master)
@@ -47,7 +51,8 @@
 // that view; a link to any other file opens it in a new tab, relative to the output.
 //
 // FOLDER MODE builds this manifest from the folder (skipping hidden folders, node_modules and earlier masters):
-// README.md / index.md first and then every other .md as document parts; slides.html or deck/slides.html as slides;
+// README.md / index.md first and then every other .md as document parts; slides.json or deck/slides.json (else
+// slides.html or deck/slides.html) as slides;
 // every .html, .csv and .json as a view, grouped by top folder; name = the folder name. A master.json in the folder
 // is used instead when present.
 'use strict';
@@ -68,7 +73,7 @@ function folderManifest(dir) {
   const name = a.name || path.basename(dir), used = {};
   const id = f => { let s = L.slug(f.replace(/\.[^.]+$/, '')) || 'view'; if (used[s]) s += '-' + (++used[s]); else used[s] = 1; return s; };
   const title = f => path.basename(f).replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/^\w/, c => c.toUpperCase());
-  const slides = files.find(f => /^(deck\/)?slides\.html$/i.test(f));
+  const slides = files.find(f => /^(deck\/)?slides\.json$/i.test(f)) || files.find(f => /^(deck\/)?slides\.html$/i.test(f));
   const md = files.filter(f => /\.md$/i.test(f)), first = md.filter(f => /^(readme|index)\.md$/i.test(f));
   const documents = [...first, ...md.filter(f => !first.includes(f))].map(f => ({ id: id(f), title: title(f), file: f }));
   const views = files.filter(f => f !== slides && /\.(html?|csv|json)$/i.test(f) && f !== 'master.json' && !(/\.html?$/i.test(f) && isMaster(path.join(dir, f))))
@@ -104,6 +109,7 @@ const LOGO = M.brand === false ? '' : BR.logo ? brandLogo(BR.logo) : logo('eci-l
 const LOGO_DK = M.brand === false ? '' : BR.logo_dark ? brandLogo(BR.logo_dark) : BR.logo ? LOGO : logo('eci-logo-dark');
 const ALT = BR.alt != null ? BR.alt : M.brand ? NAME : 'ECI';
 const esc = L.esc;
+const VER = (() => { try { return JSON.parse(fs.readFileSync(path.join(L.PLUGIN_ROOT, '.claude-plugin', 'plugin.json'), 'utf8')).version || ''; } catch { return ''; } })();
 const out = path.resolve(a.out ? path.resolve(a.out) : M.output ? R(M.output) : path.join(BASE, `${M.product || 'Product'}-End-to-End-Analysis.html`));
 
 // file name -> where it opens in the master
@@ -194,13 +200,24 @@ const viewHtml = views.map(v => {
   return `<section class="view docview" id="v-${v.id}">${suiteNav(v)}<div class="layout${toc.length > 2 ? '' : ' notoc'}">${toc.length > 2 ? `<aside class="toc"><b>${esc(LB.on_this_page)}</b>${toc.map(t => `<a href="#${t.id}" data-in="${v.id}">${esc(t.t.replace(/[*`]/g, ''))}</a>`).join('')}</aside>` : ''}<main>${r.html}</main></div></section>`;
 }).join('\n');
 
-const slides = M.slides && ex(M.slides) ? rd(M.slides) : '';
-const nSlides = (slides.match(/<section class="slide/g) || []).length;
+// slides: slides.json (data, drawn by tools/eci-slides.js) or a legacy HTML fragment
+let slides = '', nSlides = 0, slideStats = null;
+if (M.slides && !ex(M.slides)) warnings.push('missing slides ' + M.slides);
+else if (M.slides && /\.json$/i.test(M.slides)) {
+  let deck = null; try { deck = JSON.parse(rd(M.slides)); } catch (e) { warnings.push(`${M.slides} is not valid JSON (${e.message}); no slides`); }
+  if (deck) { const S = require(path.join(L.PLUGIN_ROOT, 'tools', 'eci-slides.js'));
+    const stamp = [VER && 'eci-analyze-app ' + VER, M.commit && String(M.commit).slice(0, 8), M.analysed].filter(Boolean).join(' · ');
+    const r = S.render(deck, { ...ctxFor(M.slides, ''), stamp }); slides = r.html; nSlides = r.count; slideStats = r.stats;
+    r.warnings.forEach(w => warnings.push(M.slides + ': ' + w)); }
+} else if (M.slides) {
+  slides = rd(M.slides); nSlides = (slides.match(/<section class="slide/g) || []).length;
+  if (nSlides) warnings.push(`${M.slides} is hand-written slide HTML (legacy): it looks different on every run and machine; write slides.json instead`);
+}
 const fcJs = fcData ? T('flowcharts/eci-flowcharts.js') : '', fcCss = fcData ? T('flowcharts/eci-flowcharts.css') : '';
 const HAS_DOC = docs.length > 0 || (!views.length && !nSlides), DEFAULT = nSlides ? 'slides' : HAS_DOC ? 'doc' : views[0].id;
 const menu = views.length ? `<select id="views" aria-label="${esc(LB.more_views)}"><option value="">${esc(LB.more_views)}</option>${views.map(v => `<option value="${v.id}">${esc(v.title)}</option>`).join('')}</select>` : '';
 
-const CSS = T('deck-style.css') + '\n' + T('doc-style.css') + '\n' + fcCss + '\n' + `
+const CSS = T('deck-style.css') + '\n' + T('eci-slides.css') + '\n' + T('doc-style.css') + '\n' + fcCss + '\n' + `
 .topbar{position:fixed;top:0;left:0;right:0;height:46px;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--hair);z-index:50;white-space:nowrap;overflow:hidden}
 .topbar img{height:24px;width:auto}.topbar .app{font-weight:650}.topbar .sp{flex:1}.topbar .meta2{font-size:12.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis}
 .topbar button,.topbar select{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--hair);border-radius:7px;padding:4px 10px;cursor:pointer}
@@ -265,7 +282,7 @@ show(0);if(!go(H0))view(DEFV);
 })();`;
 
 const html = `<!DOCTYPE html>
-<html lang="${esc(M.lang || 'en')}" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${esc(M.lang || 'en')}" data-theme="light" data-eci-version="${esc(VER)}"><head><meta charset="utf-8"><meta name="generator" content="eci-analyze-app ${esc(VER)}"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(TITLE)}</title><style>${CSS}</style></head><body>
 <div class="topbar">${LOGO ? `<img class="lg-lt" src="${LOGO}" alt="${esc(ALT)}"><img class="lg-dk" src="${LOGO_DK || LOGO}" alt="${esc(ALT)}">` : ''}<span class="app">${esc(NAME)}</span>
 ${nSlides ? `<button data-view="slides">${esc(LB.slides)}</button>` : ''}${HAS_DOC ? `<button data-view="doc">${esc(LB.document)}</button>` : ''}${menu}<span class="sp"></span>
@@ -279,6 +296,6 @@ ${fcJs ? `<script>${fcJs.replace(/<\/script/gi, '<\\/script')}</script>` : ''}
 ${M.extra_js && ex(M.extra_js) ? `<script>${rd(M.extra_js)}</script>` : ''}
 </body></html>`;
 fs.mkdirSync(path.dirname(out), { recursive: true }); L.writeFileSafe(out, html);
-console.log(`master written: ${path.relative(process.cwd(), out) || out} — ${nSlides} slides, ${docs.length} documents, ${views.length} views, ${idLinks} ID links, ${(html.length / 1048576).toFixed(1)} MB`);
+console.log(`master written: ${path.relative(process.cwd(), out) || out} — ${nSlides} slides${slideStats ? ` (${Math.round(slideStats.share * 100)}% visual)` : ''}, ${docs.length} documents, ${views.length} views, ${idLinks} ID links, ${(html.length / 1048576).toFixed(1)} MB`);
 for (const [f, hs] of Object.entries(dead)) warnings.push(`${hs.length} link(s) in ${f} point to no view and no file: ${[...new Set(hs)].slice(0, 5).join(', ')}${hs.length > 5 ? ', …' : ''}`);
 for (const w of warnings) console.log('warning: ' + w);

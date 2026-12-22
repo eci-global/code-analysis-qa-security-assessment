@@ -77,6 +77,24 @@ check "a custom id_pattern (capture groups allowed) links IDs" "$(cd "$F" && nod
 printf '{"documents":[{"id":"r","title":"R","file":"README.md"}],"id_links":false,"output":"q.html"}' > "$F/q.json"
 check "id_links false turns ID links off" "$(cd "$F" && node "$P/bin/eci-build-master" q.json 2>&1 | grep -c ' 0 ID links')" "1"
 (cd "$F" && node "$P/bin/eci-build-master" --dir "$T/none-here" >/dev/null 2>&1); check "eci-build-master exits 2 without a manifest or folder" "$?" "2"
+# slides as data (0.24.0): every type drawn by the builder, the visual share, limits, legacy HTML
+S="$T/deck"; mkdir -p "$S/analysis/deck" && cp "$P/templates/slides.example.json" "$S/analysis/deck/slides.json" && echo '# Readme' > "$S/analysis/README.md"
+printf '{"name":"Acme App","product":"Acme","commit":"0123456789ab","analysed":"2026-12-22","slides":"deck/slides.json","documents":[{"id":"readme","title":"Readme","file":"README.md"}]}' > "$S/analysis/master.json"
+out=$(cd "$S" && node "$P/bin/eci-build-master" analysis/master.json 2>&1); SH="$S/analysis/Acme-End-to-End-Analysis.html"
+check "slides.json: the example deck draws 19 slides, 76% visual" "$(echo "$out" | grep -c '19 slides (76% visual)')" "1"
+check "slides.json: all 17 slide types are drawn" "$(for t in $(node -e 'console.log(require(process.argv[1]).TYPES.join(" "))' "$(cd "$P/tools" && (pwd -W 2>/dev/null || pwd))/eci-slides.js"); do grep -q "data-type=\"$t\"" "$SH" && echo "$t"; done | wc -l | tr -d ' ')" "17"
+V=$(node -e 'console.log(require(process.argv[1]).version)' "$(cd "$P/.claude-plugin" && (pwd -W 2>/dev/null || pwd))/plugin.json")
+check "slides.json: footers carry version, commit and date; the html records the version" "$(grep -c "eci-analyze-app $V · 01234567 · 2026-12-22 · 2 / 19" "$SH") $(grep -c "data-eci-version=\"$V\"" "$SH")" "1 1"
+printf '{"slides":[{"type":"title","title":"T"},{"type":"list","title":"a","items":["x"]},{"type":"list","title":"b","items":["x"]},{"type":"table","title":"c","columns":["A"],"rows":[["1"]]},{"type":"cards","title":"d","cards":[{"title":"x"}]},{"type":"kpis","title":"e","tiles":[1,2,3,4,5,6,7,8,9,10].map(function(n){return{value:n,label:"n"}})},{"type":"bogus","title":"f","items":["x"]}]}' | sed 's/\[1,2,3,4,5,6,7,8,9,10\].map(function(n){return{value:n,label:"n"}})/[{"value":1,"label":"n"},{"value":2,"label":"n"},{"value":3,"label":"n"},{"value":4,"label":"n"},{"value":5,"label":"n"},{"value":6,"label":"n"},{"value":7,"label":"n"},{"value":8,"label":"n"},{"value":9,"label":"n"}]/' > "$S/analysis/deck/text.json"
+printf '{"name":"Acme App","output":"text.html","slides":"deck/text.json"}' > "$S/analysis/text-master.json"
+out=$(cd "$S" && node "$P/bin/eci-build-master" analysis/text-master.json 2>&1)
+check "slides.json: a mostly-text deck, too many tiles and an unknown type are warned about" "$(echo "$out" | grep -c 'only 17% of content slides are visual') $(echo "$out" | grep -c 'has 9 tiles; showing the first 8') $(echo "$out" | grep -c 'unknown type \"bogus\"; shown as a list')" "1 1 1"
+printf '<section class="slide active"><h2>Old</h2></section>' > "$S/analysis/deck/old.html"; printf '{"name":"Acme App","output":"old.html","slides":"deck/old.html"}' > "$S/analysis/old-master.json"
+check "legacy slide HTML still builds, with a warning" "$(cd "$S" && node "$P/bin/eci-build-master" analysis/old-master.json 2>&1 | grep -c 'hand-written slide HTML (legacy)')" "1"
+# eci-version-check: advisory, never fails
+check "eci-version-check runs and reports OK or WARN" "$(cd "$S" && node "$P/bin/eci-version-check" analysis/.. >/dev/null 2>&1; echo $?) $(cd "$S" && node "$P/bin/eci-version-check" . --json | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).master))')" "0 $V"
+printf '{"plugin_version":"99.0.0"}' > "$S/analysis/state.json"
+check "eci-version-check warns when the work was made by a newer version" "$(cd "$S" && node "$P/bin/eci-version-check" . | grep -c 'state.json was written by 99.0.0')" "1"
 # eci-render-check contract (needs Edge or Chrome; skipped without one)
 if node -e 'process.exit(0)' && node "$P/bin/eci-render-check" --widths 900 --themes light --no-screens "$T/none.html" >/dev/null 2>&1; [ $? -eq 2 ] && [ -n "${ECI_SKIP_BROWSER:-}" ]; then echo "SKIP  eci-render-check (ECI_SKIP_BROWSER set)"; else
   printf '<!DOCTYPE html><html><head></head><body><h1 id="top">Plain</h1><a href="#top">ok</a> <a href="#/route">route</a> <a href="#nowhere">bad</a></body></html>' > "$T/plain.html"
@@ -86,6 +104,18 @@ if node -e 'process.exit(0)' && node "$P/bin/eci-render-check" --widths 900 --th
     check "eci-render-check fails a plain page with a dead # link (route links ignored)" "$rc $(grep -c '^FAIL  page .*go nowhere (e.g. #nowhere)' "$T/rc.txt") $(grep -c 'hash-route' "$T/rc.txt") $(grep -c '#/route' "$T/rc.txt")" "1 1 1 0"
     MSYS_NO_PATHCONV=1 node "$PW/bin/eci-render-check" "$FW/site-master.html" --widths 1100 --themes light --no-screens > "$T/rc2.txt" 2>&1
     check "eci-render-check passes the folder-mode master (5 views)" "$?$(grep -c '^PASS' "$T/rc2.txt")" "05"
+    SW="$(cd "$S/analysis" && (pwd -W 2>/dev/null || pwd))"
+    MSYS_NO_PATHCONV=1 node "$PW/bin/eci-render-check" "$SW/Acme-End-to-End-Analysis.html" --widths 1440 --themes light --no-screens > "$T/rc3.txt" 2>&1
+    check "eci-render-check passes the example deck: every slide fits, 13 visual of 17" "$?$(grep -c '^PASS  slide-1 @1440  (19 slides, 13 visual, 4 text)' "$T/rc3.txt")" "01"
+    MSYS_NO_PATHCONV=1 node "$PW/bin/eci-render-check" "$SW/text.html" --widths 1440 --themes light --no-screens > "$T/rc4.txt" 2>&1
+    check "eci-render-check fails a mostly-text deck" "$?$(grep -c 'of content slides are visual (1 of 6)' "$T/rc4.txt")" "11"
+    MSYS_NO_PATHCONV=1 node "$PW/bin/eci-render-check" "$SW/old.html" --widths 1440 --themes light --no-screens > "$T/rc5.txt" 2>&1
+    check "eci-render-check fails hand-written slides (legacy)" "$?$(grep -c '1 of 1 slides are hand-written HTML' "$T/rc5.txt")" "11"
+    L7='"A long point that goes on and on to fill the line, with more words than any slide should ever hold in one bullet, and then some more words again, and again, so that it wraps onto a third line and the slide runs out of room, and still it goes on with more and more words until no slide could ever hold it"'
+    printf '{"slides":[{"type":"list","title":"Too much","items":[%s,%s,%s,%s,%s,%s,%s]}]}' "$L7" "$L7" "$L7" "$L7" "$L7" "$L7" "$L7" > "$S/analysis/deck/long.json"
+    printf '{"name":"Acme App","output":"long.html","slides":"deck/long.json"}' > "$S/analysis/long-master.json"; (cd "$S" && node "$P/bin/eci-build-master" analysis/long-master.json >/dev/null 2>&1)
+    MSYS_NO_PATHCONV=1 node "$PW/bin/eci-render-check" "$SW/long.html" --widths 1440 --themes light --no-screens > "$T/rc6.txt" 2>&1
+    check "eci-render-check fails a slide whose content does not fit" "$?$(grep -c 'content does not fit on slide 1' "$T/rc6.txt")" "11"
   fi
 fi
 

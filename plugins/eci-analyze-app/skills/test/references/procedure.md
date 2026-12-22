@@ -198,10 +198,14 @@ and add the steps the run needed that the draft missed.
 
 ## Step 7. Add to the master HTML
 If OUTPUT_FORMAT is md, skip this step (shared rule 10): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
-Add this stage's documents and views to analysis/master.json and re-run eci-build-master: slides for "the
-application builds and runs (or doesn't)", test coverage, results by module, the most important
-defects, security findings confirmed at run time, performance and accessibility, a screen
-gallery slide per module family, and the highlights video; Document-view Part for the test
+Add this stage's documents and views to analysis/master.json and re-run eci-build-master. Slides go
+into analysis/deck/slides.json after a `section` slide "Testing" (shared rule 15: slides are data,
+never HTML), with these types: flow "the application builds and runs (or doesn't)" (install,
+build, start, test steps, each toned good or critical); kpis for test coverage; stacked rows for
+results by module (passed, failed, blocked); bars for the most important defects (by severity
+tone); kpis for security findings confirmed at run time; matrix for performance and
+accessibility per page or module; a gallery slide per module family (screenshots); and a
+`cards` slide linking the highlights video; Document-view Part for the test
 report; the "Test report" view. Link each flowchart in the visual guide
 to its tests and results.
 

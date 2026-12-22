@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+// eci-version-check — says whether this copy of eci-analyze-app is the latest one this machine knows, and which
+// version built an existing assessment, so two people with different plugin versions find out before their
+// outputs differ. Read-only and advisory: it changes nothing and never goes online.
+//
+// USAGE
+//   eci-version-check [<work_dir>]     (default: the work folder found from the current folder, if any)
+//   options: --json   print the result as JSON
+//   Exit 0 always (advisory); prints "OK …" or one "WARN …" line per problem, then how to update.
+// CHECKS
+//   - running version (this plugin's .claude-plugin/plugin.json) vs the local copy of the marketplace
+//     (~/.claude/plugins/marketplaces/<any>/plugins/eci-analyze-app), which /plugin marketplace update refreshes;
+//   - another enabled copy of the plugin under an old name (analyze-app) in installed_plugins.json;
+//   - the version that built the existing master (<html data-eci-version>) and state.json plugin_version.
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os');
+const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
+const a = L.args(process.argv.slice(2));
+const rj = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const cmp = (x, y) => { const p = s => String(s || '0').split(/[.-]/).map(n => parseInt(n, 10) || 0); const A = p(x), B = p(y);
+  for (let i = 0; i < Math.max(A.length, B.length); i++) { if ((A[i] || 0) !== (B[i] || 0)) return (A[i] || 0) - (B[i] || 0); } return 0; };
+const running = (rj(path.join(L.PLUGIN_ROOT, '.claude-plugin', 'plugin.json')) || {}).version || '';
+const home = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+const plugDir = path.join(home, 'plugins');
+const r = { running, marketplace: null, marketplace_name: null, old_names: [], master: null, state: null, warnings: [] };
+
+// newest copy in any local marketplace clone
+try { for (const m of fs.readdirSync(path.join(plugDir, 'marketplaces'))) {
+  const v = (rj(path.join(plugDir, 'marketplaces', m, 'plugins', 'eci-analyze-app', '.claude-plugin', 'plugin.json')) || {}).version;
+  if (v && (!r.marketplace || cmp(v, r.marketplace) > 0)) { r.marketplace = v; r.marketplace_name = m; } } } catch {}
+// copies under an old name
+const inst = rj(path.join(plugDir, 'installed_plugins.json'));
+if (inst && inst.plugins) for (const k of Object.keys(inst.plugins)) if (/^analyze-app@/.test(k)) r.old_names.push(k);
+
+if (r.marketplace && cmp(running, r.marketplace) < 0) r.warnings.push(`this session runs eci-analyze-app ${running}, but ${r.marketplace} is already on this machine (marketplace ${r.marketplace_name}): update the plugin and restart Claude Code`);
+if (r.old_names.length) r.warnings.push(`an old copy is still installed under the name ${r.old_names.join(', ')}: uninstall it so only eci-analyze-app runs`);
+
+// what built the existing assessment
+const W = a._[0] ? path.resolve(a._[0]) : L.findWorkDir();
+if (W) { const A = path.join(W, 'analysis');
+  const st = rj(path.join(A, 'state.json')); if (st && st.plugin_version) r.state = st.plugin_version;
+  let out = (rj(path.join(A, 'master.json')) || {}).output; let mf = out && path.resolve(A, out);
+  if (!mf || !fs.existsSync(mf)) { try { const c = fs.readdirSync(A).filter(f => /-End-to-End-Analysis\.html$/.test(f)); mf = c.length ? path.join(A, c[0]) : null; } catch { mf = null; } }
+  if (mf && fs.existsSync(mf)) { const head = fs.readFileSync(mf, 'utf8').slice(0, 4000); const m = head.match(/data-eci-version="([^"]*)"/); r.master = m ? m[1] || 'unknown' : 'before 0.24.0'; }
+  const built = r.master && r.master !== 'before 0.24.0' && r.master !== 'unknown' ? r.master : null;
+  if (r.master === 'before 0.24.0') r.warnings.push(`the existing master was built before 0.24.0 (hand-written slides); rebuild it with this version so the deck matches everyone else's`);
+  else if (built && cmp(built, running) > 0) r.warnings.push(`the existing master was built with ${built}, newer than this session's ${running}: update the plugin before you add to it`);
+  else if (built && cmp(built, running) < 0) r.warnings.push(`the existing master was built with ${built}; rebuilding with ${running} will change how it looks`);
+  if (r.state && cmp(r.state, running) > 0) r.warnings.push(`state.json was written by ${r.state}, newer than this session's ${running}: update the plugin before you resume`);
+}
+
+if (a.json) { console.log(JSON.stringify(r, null, 1)); process.exit(0); }
+if (!r.warnings.length) console.log(`OK  eci-analyze-app ${running}${r.marketplace ? ` (newest on this machine: ${r.marketplace})` : ''}${r.master ? `; master built with ${r.master}` : ''}`);
+for (const w of r.warnings) console.log('WARN  ' + w);
+if (r.warnings.some(w => /update the plugin|uninstall/.test(w)))
+  console.log('To update: run /plugin marketplace update ' + (r.marketplace_name || 'eci-code-assessment') + ', then update eci-analyze-app in /plugin (Installed tab), and restart Claude Code.');

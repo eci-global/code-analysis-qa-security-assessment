@@ -1,6 +1,6 @@
 # Assessment inputs (filled by the interview; edit by hand or run /eci-analyze-app:inputs again)
 # Never put passwords, keys or tokens in this file.
-plugin_version: 0.24.0
+plugin_version: 0.27.0
 updated: 2026-01-01
 
 common:

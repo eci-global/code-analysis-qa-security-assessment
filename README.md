@@ -229,8 +229,8 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 
 | Tool | What it does |
 |---|---|
-| `eci-build-master` | Builds the one master HTML from `analysis/master.json`, or from any folder with `--dir`: slides, reading views, the views menu, deep links, light and dark, JSON and CSV as sortable tables. Embedded pages follow the master's theme, hide their own logo bar (a search box in it stays) and open every link in the right view; IDs like V01, K3 or PROJ-1234 link to their table rows; path:line links open the code on GitHub, GitLab, Bitbucket, Gitea or Azure DevOps. See [the contract](#reusable-tools-master-builder-and-render-check). |
-| `eci-render-check` | Opens every view (or any HTML page) in headless Edge or Chrome, light and dark, at two widths; checks each scrolls to its end, the first table row is visible, there is one top bar and links work (it clicks the `#` links inside embedded pages and checks ID links reach their rows); saves screenshots. |
+| `eci-build-master` | Builds the one master HTML from `analysis/master.json`, or from any folder with `--dir`: slides drawn from slide data (`slides.json`: charts, risk maps, flows, architecture layers, roadmaps; the same deck on every machine), reading views, the views menu, deep links, light and dark, JSON and CSV as sortable tables. Embedded pages follow the master's theme, hide their own logo bar (a search box in it stays) and open every link in the right view; IDs like V01, K3 or PROJ-1234 link to their table rows; path:line links open the code on GitHub, GitLab, Bitbucket, Gitea or Azure DevOps. See [the contract](#reusable-tools-master-builder-and-render-check). |
+| `eci-render-check` | Opens every view (or any HTML page) in headless Edge or Chrome, light and dark, at two widths; checks each scrolls to its end, the first table row is visible, there is one top bar and links work (it clicks the `#` links inside embedded pages and checks ID links reach their rows); checks every slide fits its frame, was drawn from slide data and that at least 60% of the deck is visual; saves a screenshot of every view and every slide. |
 | `eci-secret-scan` | Finds key, token, password and connection-string shapes (and emails, phone numbers, IP addresses to review) in the outputs, in any text encoding and in docx, xlsx, zip, gzip and PDF files, including values split over lines or base64-encoded. Prints the place and type only, never the value; `--redact` masks them in place. |
 | `eci-security-score` | Computes the security score and grade with the fixed method, so products scored by different teams compare. |
 | `eci-check-outputs` | Final checks before sharing: right number of HTML files for the chosen format, outputs kept out of git, no secret shapes, every finding has a file and line, every runbook step has a status, the product left untouched, and a valid suggestions register. |
@@ -238,6 +238,7 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 | `eci-jira-check` | Scores the 21 Jira compliance controls from the saved ticket records and the repository's commit history; writes the report, the exceptions and suggested process changes. Never contacts Jira. |
 | `eci-jira-insights` | From the same ticket records and the git history: flow metrics, defects by component and code module, the ticket-commit-file-module matrix, releases, epics and backlog health. Never contacts Jira. |
 | `eci-delta` | What changed since the assessed commit: files by module and kind, the findings, flowcharts and runbook steps that cite them, the steps to re-run, and the size (small, medium, large). |
+| `eci-version-check` | Says which plugin version this session runs, whether a newer one is already on the machine, whether an old copy under the former name is still installed, and which version built the existing master. Start and status run it, so a team finds out before their decks differ. |
 | `eci-snapshot` | Saves the headline numbers for the assessed commit in `analysis/history/` and rewrites the trend across all snapshots. |
 
 Hooks back them up while an assessment runs: a **safety guard** checks every shell command (Bash, PowerShell, `bash -c`, `cmd /c`, the terminal tool) and every MCP tool, and blocks commits, pushes, pull requests, publishing, writes to external tools, and changes to the product, however the command is quoted, encoded or wrapped; a **secret guard** blocks any write that contains a secret shape (also split over lines or concatenation, or base64-encoded) and any edit inside the product's code; a **secret redactor** runs after every tool call and replaces secret values with `***` in any file written into the work folder by any tool (shell redirection, PowerShell, the bin tools, MCP tools), in any text encoding and in docx, xlsx, gzip and PDF files; and at **session start** (including after a long conversation is compacted) Claude is told which stage is next and to re-read the inputs and rules.
@@ -246,26 +247,38 @@ Hooks back them up while an assessment runs: a **safety guard** checks every she
 
 ### Reusable tools: master builder and render check
 
-`eci-build-master` and `eci-render-check` work outside an assessment too, on any folder of reports or any HTML file. They need only Node.js 18+ (and Edge, Chrome or Chromium for the render check); from outside Claude Code run them as `node plugins/eci-analyze-app/bin/<tool>`. Both tools' header comments carry the full contract, and the smoke test checks it.
+`eci-build-master` (with its slide renderer) and `eci-render-check` work outside an assessment too, on any folder of reports or any HTML file. They need only Node.js 18+ (and Edge, Chrome or Chromium for the render check); from outside Claude Code run them as `node plugins/eci-analyze-app/bin/<tool>`. Both tools' header comments carry the full contract, and the smoke test checks it.
 
 **`eci-build-master`: many files in, one self-contained HTML out**
 
 | | |
 |---|---|
 | **Run** | `eci-build-master [master.json]` (default `<work_dir>/analysis/master.json`), or `eci-build-master --dir <folder>` with no manifest. Options: `--out file.html`, `--title`, `--name`, `--print-manifest` (folder mode: print the manifest it made, to edit and keep). |
-| **Inputs** | `.md` (document parts and reading views), `.html` (embedded as is), JSON (`{charts:[…]}` = the flowchart viewer; an array of objects = a sortable table; anything else is shown as code), `.csv` (a sortable table), a slides fragment (`<section class="slide">`, 1300×740), images (inlined). |
-| **Folder mode** | `README.md` or `index.md` first, then every other `.md` as document parts; `slides.html` or `deck/slides.html` as slides; every `.html`, `.csv` and `.json` as a view, grouped by top folder; hidden folders, `node_modules` and earlier masters skipped; a `master.json` in the folder wins. |
+| **Inputs** | `.md` (document parts and reading views), `.html` (embedded as is), JSON (`{charts:[…]}` = the flowchart viewer; an array of objects = a sortable table; anything else is shown as code), `.csv` (a sortable table), slide data (`slides.json`, below; a hand-written `<section class="slide">` fragment still builds, with a warning), images (inlined). |
+| **Folder mode** | `README.md` or `index.md` first, then every other `.md` as document parts; `slides.json` or `deck/slides.json` (else `slides.html`) as slides; every `.html`, `.csv` and `.json` as a view, grouped by top folder; hidden folders, `node_modules` and earlier masters skipped; a `master.json` in the folder wins. |
 | **Manifest keys** (all optional) | `name`, `product`, `title`, `subtitle`, `output`, `base_dir`, `commit`, `analysed`, `repo_web_url`, `repo_link_template` (`{repo} {commit} {path} {line} {end}`, only for hosts not detected), `brand` (`{logo, logo_dark, alt}`, or `false` for no logo; default the ECI logos), `lang`, `labels` (button and heading texts), `id_links`, `id_pattern` (the regex for row IDs), `embed` (`header_selector`, `control_selector`), `slides`, `documents[]`, `views[]` (`id`, `title`, `file`, `group`, `type`), `extra_css`, `extra_js`. |
-| **Output** | One HTML file, all CSS, JS, images and data inline, working offline: deep links `#s<n>`, `#view=<id>[&<anchor>]`, `#doc-<id>`; links between files open the right view; a summary line (slides, documents, views, ID links, size) and warnings for missing files and dead links. Exit 0 = written, 2 = no manifest or folder. |
+| **Output** | One HTML file, all CSS, JS, images and data inline, working offline: deep links `#s<n>`, `#view=<id>[&<anchor>]`, `#doc-<id>`; links between files open the right view; every slide footer stamped with the plugin version, commit and date, and `<html data-eci-version>`; a summary line (slides and the visual share, documents, views, ID links, size) and warnings for missing files, dead links, unknown slide types, too much on a slide and a deck that is mostly text. Exit 0 = written, 2 = no manifest or folder. |
 
 **`eci-render-check`: does the HTML really render?**
 
 | | |
 |---|---|
-| **Run** | `eci-render-check [file.html]` (default: the master named in `master.json`). Options: `--widths 1440,1000`, `--height 1000`, `--themes light,dark`, `--hashes "#/a,#/b"` (extra pages of a single-page app), `--route-pattern <regex>` (# links that are routes, not anchors), `--out <folder>`, `--no-screens`, `--browser <path>` (or `ECI_BROWSER` / `CHROME_PATH`), `--timeout 90`. |
-| **Targets** | A master: every view and the first and last slide. Any other page: the page, plus each `--hashes` entry. |
-| **Checks** | The view opens; one top bar, one line high; reading views scroll to their end; the first table row is not under its header; no script errors; every `#` link resolves; ID links reach their rows; `#` links inside embedded pages are handled by the page. |
+| **Run** | `eci-render-check [file.html]` (default: the master named in `master.json`). Options: `--widths 1440,1000`, `--height 1000`, `--themes light,dark`, `--hashes "#/a,#/b"` (extra pages of a single-page app), `--route-pattern <regex>` (# links that are routes, not anchors), `--out <folder>`, `--no-screens`, `--browser <path>` (or `ECI_BROWSER` / `CHROME_PATH`; otherwise the first installed browser that really renders headless, remembered for a day), `--timeout 90`, `--min-visual 0.6`, `--allow-legacy-slides`. |
+| **Targets** | A master: every view, the first and last slide fully, and a screenshot of every slide. Any other page: the page, plus each `--hashes` entry. |
+| **Checks** | The view opens; one top bar, one line high; reading views scroll to their end; the first table row is not under its header; no script errors; every `#` link resolves; ID links reach their rows; `#` links inside embedded pages are handled by the page. Slides: no slide's content overflows its 1280×720 frame; every slide comes from slide data (hand-written slide HTML fails); with five or more content slides, at least 60% are visual types. |
 | **Output** | PASS or FAIL per target and width, `render-check.json` and screenshots in `--out` (default `<file's folder>/coverage/render`). Exit 0 = all pass, 1 = a failure, 2 = no file or no browser. |
+
+**Slides as data: the same deck everywhere**
+
+Every stage writes its slides as data in `analysis/deck/slides.json`, never as HTML, and the builder draws them with the plugin's own styles. Two people who assess the same commit with the same plugin version get the same deck, and every slide footer says which version drew it. Each slide is `{"type": …, "title": "the point, as a sentence", …}`:
+
+| Kind | Types |
+|---|---|
+| Visual | `kpis` (big numbers), `bars` (ranked, or a series over time), `stacked` (parts of a whole), `donut`, `heatmap` (5×5 likelihood × impact), `matrix` (coloured scores), `flow` (a process), `layers` (architecture), `roadmap`, `compare` (options with a recommendation), `gallery` (screenshots) |
+| Text | `messages` (2–4 key messages), `cards`, `table` (≤ 12 rows), `list` (≤ 7 bullets) |
+| Structure | `title`, `section` |
+
+Every slide can also have `kicker`, `lede`, `source` (path:line, a data file or `#view=<id>`, shown and linked in the footer) and `notes`; values can carry `href` and `tone` (critical, high, medium, low, good, accent, neutral). A deck must be at least 60% visual. A full example with every type is `plugins/eci-analyze-app/templates/slides.example.json`; the fields are in the header of `tools/eci-slides.js`.
 
 ## Parallel work with sub-agents
 
@@ -356,7 +369,7 @@ plugins/eci-analyze-app/
   hooks/hooks.json, hooks/eci-guard.*      the safety hook (rules in tools/eci-guard-rules.js)
   hooks/eci-secret-guard.js, hooks/eci-redact-outputs.js   the secret guard and redactor (detector in tools/eci-secrets.js)
   tests/                               smoke test and the guard and secret-detector bypass tests
-  templates/                           inputs and state templates, deck style (slides), doc style (reading views)
+  templates/                           inputs and state templates, deck and slide styles, an example slides.json, doc style (reading views)
   templates/flowcharts/                the ECI flowchart viewer (JS, CSS, data format, demo)
   assets/                              the official ECI logo
 docs/standalone-prompts/               the prompts for use without the plugin

@@ -299,19 +299,23 @@ around it) if Step 3 found it credible.
      formulas, scenarios, low/likely/high)
   <PRODUCT_NAME>-Single-Points-of-Failure.xlsx (updated for the transition)
   <PRODUCT_NAME>-Delivery-Plan.md and <PRODUCT_NAME>-Product-Plan.md (+ .docx if asked)
-  Modernization briefing: a 15–20 slide decision section for leadership in the master deck
-  (not a separate file)
+  Modernization briefing: a 15–20 slide decision section for leadership in the master deck,
+  as slide data in analysis/deck/slides.json (not a separate file; types in Step 11)
   Update the persona hub with the modernization view for each audience.
   If RUNBOOK_AUDIENCE is not none, follow the runbook procedure in mode refresh to add "What changes after
   modernization" to the end of each runbook (per migration wave: steps that change or retire).
 
 ## Step 11. Add to the master HTML
 If OUTPUT_FORMAT is md, skip this step (shared rule 10): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
-Add this stage's documents and views to analysis/master.json and re-run eci-build-master: slides for the
-readiness scorecard, strategy options, the recommended target architecture, tenancy options and
-cost (if multi-tenant), capacity and infrastructure, the stack, AI integration, effort for redesign and convert
-(ranges), the comparison and recommendation, roadmap and waves, team, cost baseline, risks and
-stop criteria, decisions needed, and what we need from leadership; Document-view Parts for every
+Add this stage's documents and views to analysis/master.json and re-run eci-build-master. Slides go
+into analysis/deck/slides.json after a `section` slide "Modernization" (shared rule 15: slides are
+data, never HTML), with these types: matrix for the readiness scorecard; compare for strategy
+options; layers for the recommended target architecture; compare for tenancy options and cost
+(if multi-tenant); kpis for capacity and infrastructure; layers or cards for the stack; flow for
+AI integration; bars for effort for redesign and convert (ranges in the labels); compare for the
+comparison and recommendation; roadmap for the roadmap and waves; kpis for team and cost
+baseline; heatmap for risks, with stop criteria as a list; messages for decisions needed and
+what we need from leadership; Document-view Parts for every
 modernization document; embedded companion views for the HTML documents and model summaries.
 
 ## Step 12. Check before you finish

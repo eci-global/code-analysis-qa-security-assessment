@@ -233,14 +233,18 @@ relevant, and WCAG 2.1 AA.
      compliance/*.csv, scorecard.json (machine-readable scores, KPIs and statuses, with COMMIT
      and date, so the next run can show trends; if a previous scorecard.json exists, show the
      change per KPI and domain)
-  Scorecard briefing: 8–10 leadership slides in the master deck (not a separate file).
+  Scorecard briefing: 8–10 leadership slides in the master deck, as slide data in
+  analysis/deck/slides.json (not a separate file; types in Step 8).
 
 ## Step 8. Add to the master HTML
 If OUTPUT_FORMAT is md, skip this step (shared rule 10): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
-Add this stage's documents and views to analysis/master.json and re-run eci-build-master: slides for the overall and domain
-scores (with confidence), the KPI baseline vs targets, compliance coverage by framework,
-the biggest gaps and fastest gains, projected scores per modernization path, the governance
-operating model, and what Legal/Compliance must confirm; a Document-view Part for the
+Add this stage's documents and views to analysis/master.json and re-run eci-build-master. Slides go
+into analysis/deck/slides.json after a `section` slide "Scorecard" (shared rule 15: slides are
+data, never HTML), with these types: kpis for the overall score and grade, and bars (or matrix
+with a confidence column) for the domain scores; matrix for the KPI baseline vs targets; stacked
+rows for compliance coverage by framework (met, partly, not met, unknown); bars for the biggest
+gaps and fastest gains; bars (`vertical`) for projected scores per modernization path; layers or
+cards for the governance operating model; list for what Legal/Compliance must confirm; a Document-view Part for the
 scorecard; the dashboard as a companion view; and a "scores at a glance" panel on the title
 slide.
 

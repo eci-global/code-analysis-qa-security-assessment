@@ -138,7 +138,8 @@ row; the documents show the status as a badge next to each step and a summary at
 Follow OUTPUT_FORMAT (shared rule 10):
 - HTML (html or both): a "Runbook" view in the master with the two runbooks as tabs, a
   contents list, status badges and a filter by status; one deck slide "How to run and maintain
-  it": verified vs unverified steps, the five riskiest operations, and the gaps. Style and
+  it" in analysis/deck/slides.json (a `stacked` slide: verified vs unverified steps, with the five
+  riskiest operations and the gaps in its lede and note; never slide HTML, shared rule 15). Style and
   checks per shared rule 15.
 - Markdown (md or both): the two documents above. In `html` mode they live under
   `analysis/source/runbook/`.

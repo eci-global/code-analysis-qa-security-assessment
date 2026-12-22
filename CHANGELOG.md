@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.0
+Visual slides that look the same on every machine. Until now Claude wrote the deck as HTML by hand on every run, so two people got different, mostly text slides.
+- **Slides are data.** Every stage writes its slides to `analysis/deck/slides.json` (`"slides": "deck/slides.json"` in master.json), and eci-build-master draws them with the plugin's own renderer (`tools/eci-slides.js`) and styles (`templates/eci-slides.css` on top of deck-style.css), in light and dark. 17 slide types: visual `kpis`, `bars` (horizontal or columns), `stacked`, `donut`, `heatmap` (5×5 risk map), `matrix` (coloured scores), `flow`, `layers` (architecture), `roadmap`, `compare`, `gallery`; text `messages`, `cards`, `table`, `list`; and `title` and `section`. Values can link to their evidence (`href`), every slide can name its `source` (linked in the footer), and every footer carries the plugin version, commit and date. `templates/slides.example.json` shows every type.
+- **At least 60% of the deck is visual.** The builder warns when a deck is mostly text, when a slide holds more than its type allows (it cuts and says so) and when a type is unknown. Hand-written slide HTML still builds, with a warning.
+- **Every procedure names the type of each slide:** the Stage A deck order (Step 8), the security briefing, testing, modernization, scorecard and runbook slides. A background stage runner returns its slides as a slides.json file that the main session appends. Shared rule 15 holds the contract.
+- **eci-render-check checks the deck:** every slide is shown and measured, and a slide whose content does not fit its 1280×720 frame fails; hand-written slides fail (`--allow-legacy-slides` to accept them); a deck under 60% visual fails (`--min-visual`). It saves a screenshot of every slide. It now tests each installed browser and uses the first one that really renders headless (an installed but blocked Edge no longer stops it), and remembers it for a day.
+- **New `eci-version-check`:** shows the plugin version in use, the newest copy on this machine, an old copy still installed under the former name, and the version that built the existing master (now recorded as `<html data-eci-version>`). `/eci-analyze-app:start` runs it first and asks before continuing on an older version; `/eci-analyze-app:status` shows it.
+- Smoke test: 66 checks (new: every slide type drawn, version stamp, text-heavy deck, item limits, unknown type, legacy HTML, render check of the example deck, of a text deck, of legacy slides and of an overflowing slide, version check).
+
 ## 0.26.0
 The plugin has no settings, so installing or enabling it asks nothing.
 - The optional `team` setting is removed. Usage records keep the `team` field, left empty, and the dashboard groups by user.

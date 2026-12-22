@@ -5,13 +5,14 @@
 // USAGE
 //   eci-render-check [file.html | --master file.html] [--out <folder>] [--widths 1440,1000] [--height 1000]
 //                    [--themes light,dark] [--hashes "#a,#b"] [--route-pattern <regex>] [--no-screens]
-//                    [--browser <path>] [--timeout 90]
+//                    [--browser <path>] [--timeout 90] [--allow-legacy-slides] [--min-visual 0.6]
 //   With no file: the master named by <work_dir>/analysis/master.json ("output"), else analysis/*-End-to-End-Analysis.html.
 //   Browser: --browser, else ECI_BROWSER or CHROME_PATH, else Edge or Chrome / Chromium in the usual places or on PATH.
 //   Exit 0 = all PASS; 1 = any FAIL; 2 = no file or no browser.
 // OUTPUT
 //   One PASS/FAIL line per target and width; <out>/render-check.json ({master, at, report:[{view, width, fails,
-//   notes, tables, ...}]}); screenshots <out>/<target>-<width>-<theme>.png (unless --no-screens).
+//   notes, tables, ...}]}); screenshots <out>/<target>-<width>-<theme>.png (unless --no-screens), and one per slide
+//   <out>/slide-<n>-<first width>-<first theme>.png, so every slide can be looked at.
 //   Default <out>: <file's folder>/coverage/render.
 // TARGETS
 //   A master built by eci-build-master: every view (#view=<id>) and the first and last slide. Any other page: the
@@ -25,6 +26,9 @@
 //   - the first data row of every visible table is not under its header;
 //   - no script errors; every in-page link (#...) resolves; ID links reach their row;
 //   - up to 12 # links per embedded page are clicked and must be handled by the page (never reload the master in the frame).
+// SLIDE CHECKS (masters with slides, once): no slide's content overflows its 1280×720 frame (each slide is shown
+//   and measured); every slide was drawn from slides.json (data-type; hand-written HTML fails unless
+//   --allow-legacy-slides); with 5+ content slides at least --min-visual (default 0.6) of them are visual types.
 // Saves a screenshot per view, width and theme in --out. Prints PASS/FAIL per view; exit 1 on any FAIL.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
@@ -44,6 +48,7 @@ const widths = String(a.widths || '1440,1000').split(',').map(Number);
 const themes = String(a.themes || 'light,dark').split(',');
 const timeout = (+a.timeout || 90) * 1000, HEIGHT = +a.height || 1000;
 // # links that are routes, not anchors (never reported as broken)
+const MINV = a['min-visual'] != null ? +a['min-visual'] : 0.6, LEGACY_OK = !!a['allow-legacy-slides'];
 const ROUTES = a['route-pattern'] || '^#(s\\d+|view=|doc-|flowchart-|module-|/|!)';
 try { new RegExp(ROUTES); } catch (e) { console.error('--route-pattern is not a valid regular expression: ' + e.message); process.exit(2); }
 
@@ -56,9 +61,18 @@ function browser() {
     '/usr/bin/microsoft-edge', '/usr/bin/microsoft-edge-stable', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium',
     '/usr/bin/chromium-browser', '/snap/bin/chromium',
     process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe')].filter(Boolean);
-  const found = c.find(p => fs.existsSync(p)); if (found) return found;
   for (const n of ['msedge', 'microsoft-edge', 'google-chrome', 'chrome', 'chromium', 'chromium-browser']) {
-    try { const r = cp.execFileSync(process.platform === 'win32' ? 'where' : 'which', [n], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().split(/\r?\n/)[0].trim(); if (r && fs.existsSync(r)) return r; } catch {} }
+    try { const r = cp.execFileSync(process.platform === 'win32' ? 'where' : 'which', [n], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().split(/\r?\n/)[0].trim(); if (r) c.push(r); } catch {} }
+  // the first one that really renders headless (a browser can be installed but blocked, updating or held by policy);
+  // the answer is remembered for a day in the temp folder, so later runs start at once
+  const memo = path.join(os.tmpdir(), 'eci-render-check-browser.json');
+  if (!a.browser) { try { const m = JSON.parse(fs.readFileSync(memo, 'utf8')); if (Date.now() - m.at < 864e5 && fs.existsSync(m.path) && c.includes(m.path)) return m.path; } catch {} }
+  const tried = new Set();
+  for (const b of c) { if (tried.has(b) || !fs.existsSync(b)) continue; tried.add(b);
+    const r = cp.spawnSync(b, ['--headless=new', '--disable-gpu', '--no-first-run', '--dump-dom', 'data:text/html,<p id=eci-ok>ok</p>'], { timeout: 20000, encoding: 'utf8' });
+    if ((r.stdout || '').includes('eci-ok')) { try { fs.writeFileSync(memo, JSON.stringify({ path: b, at: Date.now() })); } catch {} return b; }
+    if (a.browser && b === a.browser) break;
+    console.error('note: ' + b + ' did not render headless; trying the next browser'); }
   return null;
 }
 const B = browser();
@@ -70,10 +84,11 @@ const nSlides = (src.match(/<section class="slide/g) || []).length;
 const targets = viewIds.filter(v => v !== 'slides').map(v => ({ name: v, hash: '#view=' + v }));
 if (!targets.length && !nSlides) targets.push({ name: 'page', hash: '', page: true });
 for (const h of String(a.hashes || '').split(',').map(x => x.trim()).filter(Boolean)) targets.push({ name: 'hash-' + (L.slug(h) || 'root'), hash: h.startsWith('#') ? h : '#' + h, page: true });
-if (nSlides) { targets.unshift({ name: 'slide-1', hash: '#s1', slide: true }); if (nSlides > 1) targets.push({ name: 'slide-' + nSlides, hash: '#s' + nSlides, slide: true }); }
+if (nSlides) { targets.unshift({ name: 'slide-1', hash: '#s1', slide: true, deck: true }); for (let k = 2; k < nSlides; k++) targets.push({ name: 'slide-' + k, hash: '#s' + k, slide: true, shotOnly: true });
+  if (nSlides > 1) targets.push({ name: 'slide-' + nSlides, hash: '#s' + nSlides, slide: true }); }
 
 // probe runs inside the page; writes its findings into <pre id="eci-probe">
-const PROBE = (hash, theme) => `<script>(function(){var errs=[];addEventListener('error',function(e){errs.push(String(e.message||e))});
+const PROBE = (hash, theme, deck) => `<script>(function(){var errs=[];addEventListener('error',function(e){errs.push(String(e.message||e))});
 if(${JSON.stringify(hash)})history.replaceState(null,'',${JSON.stringify(hash)});try{localStorage.setItem('eci-theme',${JSON.stringify(theme)})}catch(e){}
 addEventListener('load',function(){setTimeout(function(){var r={errors:errs,fails:[],notes:[]};var D=document;
  var vis=function(el){var s=getComputedStyle(el);var b=el.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&b.width>0&&b.height>0};
@@ -92,6 +107,13 @@ addEventListener('load',function(){setTimeout(function(){var r={errors:errs,fail
  var loose=0,tried=0;docs.slice(1).forEach(function(d){[].slice.call(d.querySelectorAll('a[href^="#"]')).filter(function(x){return x.getAttribute('href').length>1}).slice(0,12).forEach(function(x){tried++;var ev=new MouseEvent('click',{bubbles:true,cancelable:true,view:d.defaultView});if(x.dispatchEvent(ev))loose++});[].forEach.call(d.querySelectorAll('.eci-hit'),function(y){y.classList.remove('eci-hit')});var se=d.scrollingElement||d.documentElement;se.scrollTop=0});
  r.clicked=tried;if(loose)r.fails.push(loose+' of '+tried+' # links in the embedded page are not handled (they would load the master inside the view)');
  var lost=[];(on||D).querySelectorAll('a.idlink').forEach(function(x){var h=x.getAttribute('href');if(!D.getElementById(h.slice(1)))lost.push(h)});if(lost.length)r.fails.push(lost.length+' ID links have no row (e.g. '+lost.slice(0,3).join(', ')+')');
+ if(${deck ? 1 : 0}){var ss=[].slice.call(D.querySelectorAll('#v-slides .slide'));var act=D.querySelector('#v-slides .slide.active');var over=[],legacy=0,vis1=0,txt=0,types={};
+  ss.forEach(function(sl,k){ss.forEach(function(x){x.classList.toggle('active',x===sl)});var t=sl.getAttribute('data-type');if(!t)legacy++;else{types[t]=(types[t]||0)+1;if(t!=='title'&&t!=='section'){if(sl.getAttribute('data-visual')==='1')vis1++;else txt++}}
+   var b=sl.querySelector('.sbody');var o=Math.max(sl.scrollHeight-sl.clientHeight,sl.scrollWidth-sl.clientWidth,b?b.scrollHeight-b.clientHeight:0,b?b.scrollWidth-b.clientWidth:0);if(o>2)over.push((k+1)+' (+'+o+'px)')});
+  ss.forEach(function(x){x.classList.toggle('active',x===act)});r.slides={count:ss.length,visual:vis1,text:txt,legacy:legacy,types:types};
+  if(over.length)r.fails.push('content does not fit on slide '+over.slice(0,8).join(', ')+(over.length>8?' …':'')+' — shorten it or split the slide');
+  if(legacy)r.${LEGACY_OK ? 'notes' : 'fails'}.push(legacy+' of '+ss.length+' slides are hand-written HTML, not drawn from slides.json');
+  if(vis1+txt>=5&&vis1/(vis1+txt)<${MINV})r.fails.push('only '+Math.round(vis1/(vis1+txt)*100)+'% of content slides are visual ('+vis1+' of '+(vis1+txt)+'); at least '+Math.round(${MINV}*100)+'% must be charts, maps or diagrams')}
  if(errs.length)r.fails.push('script errors: '+errs.slice(0,3).join(' | '));
  var p=D.createElement('pre');p.id='eci-probe';p.textContent=JSON.stringify(r);D.body.appendChild(p)},1200)})})();<\/script>`;
 
@@ -104,12 +126,13 @@ function runOnce(html, flags) {
     return r.error ? { error: r.error.code === 'ETIMEDOUT' ? 'timed out' : r.error.message, out: '' } : { out: r.stdout || '' };
   } finally { try { fs.unlinkSync(tmp); } catch {} }
 }
-const inject = (hash, theme) => src.replace(/<head([^>]*)>/i, m => m + PROBE(hash, theme));
+const inject = (hash, theme, deck) => src.replace(/<head([^>]*)>/i, m => m + PROBE(hash, theme, deck));
 
 let fail = 0; const report = [];
 for (const t of targets) for (const w of widths) for (const th of themes) {
-  const H = HEIGHT, html = inject(t.hash, th);
-  const probeRun = th === themes[0] || themes.length === 1; // full DOM checks once per width; dark run only screenshots
+  if (t.shotOnly && (a['no-screens'] || w !== widths[0] || th !== themes[0])) continue; // middle slides: one screenshot each
+  const H = HEIGHT, html = inject(t.hash, th, t.deck && w === widths[0]);
+  const probeRun = !t.shotOnly && (th === themes[0] || themes.length === 1); // full DOM checks once per width; dark run only screenshots
   let res = null;
   if (probeRun) {
     const r = runOnce(html, [`--window-size=${w},${H}`, ...(th === 'dark' ? ['--blink-settings=preferredColorScheme=0'] : []), '--dump-dom']);
@@ -120,8 +143,8 @@ for (const t of targets) for (const w of widths) for (const th of themes) {
   }
   if (!a['no-screens']) runOnce(html, [`--window-size=${w},${H}`, ...(th === 'dark' ? ['--blink-settings=preferredColorScheme=0'] : []), `--screenshot=${path.join(outDir, `${t.name}-${w}-${th}.png`)}`]);
   if (res) { const ok = !res.fails.length; if (!ok) fail++; report.push({ view: t.name, width: w, ...res });
-    console.log(`${ok ? 'PASS' : 'FAIL'}  ${t.name} @${w}${res.tables != null ? `  (${res.tables} tables)` : ''}${ok ? '' : '  — ' + res.fails.join('; ')}`); }
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${t.name} @${w}${res.slides ? `  (${res.slides.count} slides, ${res.slides.visual} visual, ${res.slides.text} text)` : ''}${res.tables != null && !t.slide ? `  (${res.tables} tables)` : ''}${ok ? '' : '  — ' + res.fails.join('; ')}`); }
 }
 L.writeFileSafe(path.join(outDir, 'render-check.json'), JSON.stringify({ master: path.basename(master), at: new Date().toISOString(), report }, null, 1));
-console.log(`${fail ? fail + ' FAIL' : 'All PASS'} · ${targets.length} views × ${widths.length} widths · screenshots in ${outDir}`);
+console.log(`${fail ? fail + ' FAIL' : 'All PASS'} · ${targets.filter(t => !t.shotOnly).length} views × ${widths.length} widths${nSlides ? ` · ${nSlides} slide screenshots` : ''} · screenshots in ${outDir}`);
 process.exit(fail ? 1 : 0);

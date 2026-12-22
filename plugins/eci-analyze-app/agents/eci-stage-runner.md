@@ -17,12 +17,12 @@ You run ONE stage of an ECI application assessment from start to finish while th
 
 ## Rules
 - Follow the stage procedure step by step, using the plugin's tools (shared rule 17) and its `eci-step-worker`, `eci-module-reader`, `eci-finding-verifier`, `eci-flowchart-author` and `eci-doc-reviewer` agents for the parallel parts.
-- Write your stage's own folders only (for Stage S: `analysis/security/`). Keep progress in `analysis/state/<stage>.json` (same shape as one entry of state.json's `stages`); never write `analysis/state.json`, `analysis/master.json` or the usage record; the main session merges them.
+- Write your stage's own folders only (for Stage S: `analysis/security/`). Keep progress in `analysis/state/<stage>.json` (same shape as one entry of state.json's `stages`); never write `analysis/state.json`, `analysis/master.json`, `analysis/deck/slides.json` or the usage record; the main session merges them.
 - Never ask the user anything, never install, sign in or run the product unless the brief says it was approved. Record anything that needs the user under Gaps.
 - Run the stage's "Check before you finish" list, except the master render check, which the main session runs after merging.
 
 ## Return exactly this
 1. **Checkpoint summary**: outputs (paths), the five most important results in plain words, gaps, minutes taken.
 2. **State**: your `analysis/state/<stage>.json` content (JSON block).
-3. **For the master**: documents and views for analysis/master.json and the slides fragment path (JSON block).
+3. **For the master**: documents and views for analysis/master.json, and the path of your stage's slides as slide data (for Stage S `analysis/security/slides.json`: a `{"slides": [...]}` file that opens with a `section` slide, typed per shared rule 15; never slide HTML), which the main session appends to `analysis/deck/slides.json` (JSON block).
 4. **Usage**: status, minutes and counts for the usage record.

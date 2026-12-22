@@ -1090,7 +1090,7 @@ and "Where each part meets the security findings". End with Companion files.
 If OUTPUT_FORMAT is md, skip this step (shared rule 10): add this stage's slides to the briefing markdown and write its views as markdown documents instead. If it is html, keep the markdown sources under analysis/source/.
 This is the ONE master. Never create a second master; every later addition goes into it through
 its build. Build it with the plugin's shared builder, not a script of your own: write
-analysis/master.json (product, app_name, commit, analysed, repo_web_url, the slides fragment,
+analysis/master.json (product, app_name, commit, analysed, repo_web_url, `"slides": "deck/slides.json"`,
 documents[] and views[]: markdown files, legacy .html views and a `flowcharts` view) and run
 `eci-build-master analysis/master.json` (PowerShell or no PATH: `node
 "${CLAUDE_PLUGIN_ROOT}/bin/eci-build-master" analysis/master.json`). It gives the topbar, views
@@ -1118,61 +1118,75 @@ Requirements:
   code-analysis report and tables, the visual guide sections, the Step 5b database assessment, the Step 5c UI assessment, the Step 5d cross-cutting
   assessment, the Step 5e integrations assessment, the Step 5f delivery assessment, the Step 5g test assessment, the Step 5h reading coverage, the Step 6b catalogs and persona hub, and the security
   documents once Prompt 2 adds them).
-- A deck of about 30–35 slides, each titled with its point, not its topic (for example
-  "Seven flows carry the business", "Mostly simple methods, with a dangerous tail").
-  Order:
-    1  Title: what the product runs, how it is built, where it is exposed (commit, dates)
-    2  Three things to know
-    3  What the product does, for whom
-    4  The main business flows
-    5  The deployment/runtime shape (e.g. "A web API and SPA over one PostgreSQL
-       database" or "A desktop client that talks straight to the database")
-    6  How every screen/request flows through the layers, and what decides what loads
-    7  Modules, in families (counts and sizes)
-    8  The database: how much logic it holds as well as data
-    8a Database design: normalization, keys and integrity, indexing (with the health score
-       per area)
-    8b Code inside the database: procedures, triggers and views, call graph, practices that
-       hurt (dynamic SQL, cursors, unsafe table hints, no error handling), portability blockers
-    8c The screens: how many, how complex, where the logic sits, navigation, accessibility,
-       end-of-life UI technology, and which screens users actually use (Step 5c)
-    8d Reports and outputs: how many, which engines, which matter most
-    8e Cross-cutting: configuration, logging and observability, error handling, APIs, licences,
-       defect density (Step 5d ratings table)
-    9  The ways the product talks to the outside world
-    9a Which integrations could hurt us most: health per integration, blast radius, the ten
-       riskiest, and data shared with partners (Step 5e)
-    10 How it is built and shipped
-    10a How to install, run and test it today (prerequisites, set-up steps, the tests that
-        exist and the gaps)
-    10b How fast and how safely it ships: DORA numbers, quality gates that can be skipped,
-       manual steps, rollback, signing and supply-chain integrity (Step 5f)
-    10c How well it is tested today: test pyramid, share of flows with no test, coverage vs
-       risk, flaky tests, defects that reach customers, and the safety net to build first
-       (Step 5g)
-    11 Code health: cyclomatic and cognitive complexity distributions, and the dangerous tail
-    11a Where change is risky: hotspots (churn × cognitive complexity) and bus factor
-    11b Design quality: coupling, cohesion, maintainability index by module, dependency age
-    12 Hard to change safely: duplication, cycles, hidden failures
-    — Security slides: placeholders, filled by Prompt 2
-    13 Quick wins first, then the design fixes (sized S/M/L/XL)
-    14 Making sure it doesn't happen again
-    15 Some fixes are already done
-    16 What we need from leadership
-    17 What the analyses could not see, with reading coverage per module (scanned vs read,
-       confidence, outputs marked "inferred")
-    Appendix: all risks/findings table, source files per item, technical terms and root
-    principles (glossary, as many slides as needed), "Read the full analysis" (links to the
-    Document view and companion views).
+- A deck of about 30–35 slides in `analysis/deck/slides.json` (shared rule 15: slides are data;
+  the builder draws them, so never write slide HTML). Each slide is titled with its point, not its
+  topic (for example "Seven flows carry the business", "Mostly simple methods, with a dangerous
+  tail"), takes its numbers from this stage's data files, and uses the type given here (a
+  different visual type is fine when the data fits it better; never fall back to `list` for
+  numbers). Order:
+    1  title     What the product runs, how it is built, where it is exposed (meta: repository,
+                 commit, dates, audience)
+    2  messages  Three things to know
+    3  kpis      What the product does, for whom: users or roles, screens or endpoints, modules,
+                 business flows, lines of code
+    4  flow      The main business flows (one flow slide per main flow, ≤ 7 steps each; add a
+                 `bars` slide of flows by volume or change when there are many)
+    5  layers    The deployment/runtime shape (e.g. "A web API and SPA over one PostgreSQL
+                 database" or "A desktop client that talks straight to the database")
+    6  flow      How every screen/request flows through the layers, and what decides what loads
+    7  bars      Modules, in families (size per family or module; `stacked` rows for counts by kind)
+    8  donut     The database: how much logic it holds as well as data (logic in the database vs
+                 in the application)
+    8a matrix    Database design: normalization, keys and integrity, indexing (health score per
+                 area)
+    8b bars      Code inside the database: procedures, triggers and views by kind and size, with
+                 the practices that hurt (dynamic SQL, cursors, unsafe table hints, no error
+                 handling) and portability blockers in the lede or a second `kpis` slide
+    8c stacked   The screens: how many, how complex (rows per area: simple / medium / complex),
+                 where the logic sits, end-of-life UI technology, which screens users actually
+                 use (Step 5c); a `gallery` slide of the key screens when screenshots exist
+    8d bars      Reports and outputs: how many, which engines, which matter most
+    8e matrix    Cross-cutting: configuration, logging and observability, error handling, APIs,
+                 licences, defect density (the Step 5d ratings)
+    9  bars      The ways the product talks to the outside world (integrations by kind or
+                 traffic)
+    9a matrix    Which integrations could hurt us most: health per integration, blast radius,
+                 data shared with partners (Step 5e); the ten riskiest as `bars`
+    10 flow      How it is built and shipped (the pipeline, step by step)
+    10a flow     How to install, run and test it today (prerequisites, set-up steps, tests and
+                 gaps in the step details)
+    10b kpis     How fast and how safely it ships: the four DORA numbers, gates that can be
+                 skipped, manual steps, rollback, signing (Step 5f)
+    10c stacked  How well it is tested today: test pyramid, share of flows with no test,
+                 coverage vs risk per module, flaky tests (Step 5g)
+    11 bars      Code health: cyclomatic and cognitive complexity distribution (`"vertical":
+                 true` buckets) and the dangerous tail
+    11a bars     Where change is risky: hotspots (churn × cognitive complexity); bus factor in
+                 the lede or a `kpis` slide
+    11b matrix   Design quality: coupling, cohesion, maintainability index per module,
+                 dependency age
+    12 kpis      Hard to change safely: duplication, cycles, hidden failures
+       heatmap   Risk register: each risk with likelihood 1–5 × impact 1–5 (owner and action in
+                 the risk register view, linked by `href`)
+       cards     Single points of failure: one failure that reaches everything behind it
+    — section    "Security" and its slides: placeholders, filled by Prompt 2
+    13 roadmap   Quick wins first, then the design fixes (phases sized S/M/L/XL)
+    14 cards     Making sure it doesn't happen again
+    15 kpis      Some fixes are already done (done / in progress / open)
+    16 messages  What we need from leadership
+    17 bars      What the analyses could not see: reading coverage per module (scanned vs read
+                 as `stacked` rows; confidence and "inferred" outputs in the lede)
+    section + table  Appendix: all risks/findings (≤ 12 rows a slide, link to the full view),
+                 source files per item, technical terms (`table`), "Read the full analysis"
+                 (`cards` linking to the Document view and companion views).
   Document-view front matter: How to read this document; The analysis end to end; Where each part
   meets the security findings (filled by Prompt 2); Parts 1…N; Companion files.
-- Risk register slide: each risk with likelihood 1–5 × impact 1–5 = score, owner, action, shown
-  as a heat map. Single points of failure slide: one failure that reaches everything behind it.
 - Sizing everywhere uses: S = up to 2 weeks, M = 2–6 weeks, L = 6 weeks–3 months, XL = 3+ months.
 - Keyboard navigation, slide numbers, contents menu, print CSS (one slide per page), light and
   dark mode, readable on a laptop screen. Key tables embedded as data and sortable/filterable.
-- Every number on a slide links to its source section in the Document view.
-- Styling and layout follow shared rule 15: deck-style.css for slides only, doc-style.css for
+- Every number on a slide links to its source section in the Document view (`href` on the value,
+  `source` on the slide).
+- Styling and layout follow shared rule 15: slides drawn by the builder from slides.json, doc-style.css for
   every reading view (class "docview": contents list, readable spacing, tables as cards); no
   overflow: hidden on a reading view; no sticky table header that covers the first row;
   navigation that never wraps; deep links #s<n> and #view=<id>; links between reports open
@@ -1203,9 +1217,11 @@ Requirements:
 - Open every HTML file in a browser and look at every slide and view: no overflow, overlapping
   text, empty slides, broken internal links or console errors.
 - Run `eci-render-check analysis/<PRODUCT_NAME>-End-to-End-Analysis.html` (shared rule 15): every
-  view and the first and last slide, light and dark, at 1440 and 1000 pixels wide. Look at the
-  screenshots in analysis/coverage/render/: every view scrolls to its end, the first data row of
-  every table is visible, exactly one top bar, the navigation fits on one line. Fix every FAIL.
+  view and every slide, light and dark, at 1440 and 1000 pixels wide. Look at the screenshots in
+  analysis/coverage/render/ (one per slide): every view scrolls to its end, the first data row of
+  every table is visible, exactly one top bar, the navigation fits on one line, every slide fits
+  its frame and at least 60% of the content slides are charts, maps or diagrams. Fix every FAIL
+  in slides.json (shorten, split or change the type) and rebuild.
 - Run `eci-secret-scan analysis` and mask every BLOCK hit; review each WARN (emails, phone
   numbers, IP addresses) and mask the real ones. Also look for internal host names, which no
   pattern can know.
