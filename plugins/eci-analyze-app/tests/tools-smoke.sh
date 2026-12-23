@@ -273,7 +273,12 @@ out=$(cd "$T/rbv/analysis" && node "$P/bin/eci-build-master" runbook/rb.json 2>&
 check "runbook view builds a page of its own" "$([ -s "$RH" ] && echo yes) $(echo "$out" | grep -c warn)" "yes 0"
 check "runbook view: step cards with status, risk and callouts" "$(grep -c 'id="rb-OPS-1"' "$RH") $(grep -c 'id="rb-OPS-2"' "$RH") $(grep -o 'rb-see' "$RH" | wc -l | tr -d ' ' | sed 's/^[1-9][0-9]*$/y/') $(grep -o 'rb-ifnot' "$RH" | wc -l | tr -d ' ' | sed 's/^[1-9][0-9]*$/y/') $(grep -c 'Riskiest operations' "$RH")" "1 1 y y 1"
 check "runbook view: command from steps.csv when the doc has none, prose sections kept" "$(node -e 'const R=require(process.argv[1]);const h=R.render({title:"t",store:"s"},{head:["step_id","runbook","section","step","command","source","status","verified_on","notes","risk"],rows:[["OPS-2","Ops","2","x","a ; b","s:1","Needs site access","","","critical"]],docs:{Ops:{file:"f.md",md:"## 2. X\n\n### OPS-2 Do\n\n- **Source:** s:1\n\n## 3. Who\n\nCall the lead."}},esc:s=>String(s),md:t=>"<p>"+t+"</p>"});console.log(/a\nb/.test(h)?1:0, /Call the lead/.test(h)?1:0, /Needs site access/.test(h)?1:0)' "$(cd "$P/tools" && (pwd -W 2>/dev/null || pwd))/eci-runbook-view.js")" "1 1 1"
-check "eci-check-outputs lets a runbook page sit beside the master" "$(grep -c 'rbPage(h)' "$P/bin/eci-check-outputs")" "1"
+check "eci-check-outputs lets the runbook page and the Explorer sit beside the master" "$(grep -c 'companion(h)' "$P/bin/eci-check-outputs")" "1"
+
+# Operations and Security Explorer: generic data collection, search, hidden views, pitfalls, companion-page rule
+(cd "$P" && node --test tests/explorer.test.js > "$T/explorer.txt" 2>&1); rc=$?
+check "explorer: node tests pass (tests/explorer.test.js)" "$rc$( [ $rc -ne 0 ] && grep -m3 'not ok' "$T/explorer.txt" | tr '\n' ' ')" "0"
+check "explorer: the skill exists and records command: explorer" "$(grep -c 'command: explorer' "$P/skills/explorer/SKILL.md")" "1"
 
 node "$P/tests/check-agents.js" >/dev/null; check "agents/ files are valid and match the parallel plan" "$?" "0"
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // eci-check-outputs [work_dir] [--ci]
-// The checks every stage ends with, as code: number of HTML files for the chosen output format,
+// The checks every stage ends with, as code: number of HTML files for the chosen output format (companion pages,
+// the runbook page and the Explorer, aside),
 // outputs kept out of git, no secret shapes, valid state.json, findings with path:line, runbook steps
 // with a source and a valid status, the product left untouched (shared rule 21) and a valid suggestions
 // register. In a group clone (shared rule 22) the analysis is meant to be in git: it checks instead that the
@@ -22,13 +23,15 @@ const res = []; const ok = (name, pass, detail) => res.push({ name, pass, detail
 const files = L.walk(A);
 const html = files.filter(f => /\.html?$/i.test(f) && !/[\\/](coverage[\\/]render|node_modules)[\\/]/.test(f));
 const groot = G.findGroupRoot(W);
-if (a.ci) {} else if (fmt === 'md') ok('No HTML in markdown-only mode', html.length === 0, `${html.length} .html file(s)`);
+// Companion pages may sit beside the master (and are the only HTML allowed in markdown-only mode, because the user
+// asked for them): the runbook page of its own (analysis/runbook/*-Runbook.html, built with the runbook view) and the
+// Explorer (analysis/explorer/*-Explorer.html, built by eci-build-explorer). Any other HTML still counts.
+const companion = h => /[\\/]analysis[\\/]runbook[\\/][^\\/]*-Runbook\.html$/i.test(h) || /[\\/]analysis[\\/]explorer[\\/][^\\/]*-Explorer\.html$/i.test(h);
+const rest = html.filter(h => !companion(h));
+if (a.ci) {} else if (fmt === 'md') ok('No HTML in markdown-only mode (companion pages aside)', rest.length === 0, `${rest.length} .html file(s)${rest.length ? ': ' + rest.map(f => path.relative(W, f)).join(', ') : ''}`);
 else { let mo = null; try { mo = JSON.parse(fs.readFileSync(path.join(A, 'master.json'), 'utf8')).output; } catch {}
   const isM = h => mo ? path.resolve(A, mo) === path.resolve(h) : /-End-to-End-Analysis\.html$/.test(h);
-  // a runbook page of its own (analysis/runbook/*-Runbook.html, built with the runbook view) may sit beside the master
-  const rbPage = h => /[\\/]analysis[\\/]runbook[\\/][^\\/]*-Runbook\.html$/i.test(h);
-  const rest = html.filter(h => !rbPage(h));
-  ok('Exactly one HTML file, the master (runbook pages aside)', rest.length === 1 && isM(rest[0] || ''), html.map(f => path.relative(W, f)).join(', ') || 'none'); }
+  ok('Exactly one HTML file, the master (runbook page and Explorer aside)', rest.length === 1 && isM(rest[0] || ''), html.map(f => path.relative(W, f)).join(', ') || 'none'); }
 if (fmt === 'html') { const out = files.filter(f => /\.md$/i.test(f) && !/[\\/]source[\\/]/.test(f) && !/[\\/]analysis[\\/]README\.md$/i.test(f)); ok('Markdown sources kept under analysis/source/', out.length === 0, out.slice(0, 10).map(f => path.relative(W, f)).join(', ')); }
 if (fmt === 'md') ok('Briefing in markdown', files.some(f => /-Briefing\.md$/i.test(f)), '');
 

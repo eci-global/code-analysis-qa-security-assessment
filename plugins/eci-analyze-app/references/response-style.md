@@ -10,7 +10,9 @@ is about chat only. Reports keep their own look (rules 9, 10 and 15).
 - Clients that show markdown images show the logo. Others show the word "ECI".
 - Never redraw the logo, recolour it or imitate it with emoji or text art (rule 9).
 - For a full branded view, give the link to an HTML page that carries the logo, such as the readiness page from
-  `eci-setup-check --html` or the master HTML.
+  `eci-setup-check --html` or the master HTML. When `analysis/explorer/*-Explorer.html` exists, `status` and the end
+  of `runbook`, `security`, `suggest`, `test` and `delta` add one line: 🔗 the Explorer (searchable runbook,
+  findings, suggestions and integrations in one page), with its build date.
 - Short answers (an L1 fact, a one-line note) get no banner.
 
 ## 2. Colour, by meaning (always the same colour for the same thing)

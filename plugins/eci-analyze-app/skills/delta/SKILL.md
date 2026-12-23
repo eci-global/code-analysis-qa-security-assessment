@@ -41,6 +41,9 @@ Run `eci-group-sync` in the app folder (PowerShell or not on PATH: `node "${CLAU
 8. **Usage record** (shared rule 16): `command: delta` with `delta: {size, files_changed, findings_fixed, findings_new}` and `counts.suggestions`.
 9. **Reply**: the In short section, the score before → after, the paths, and one offer: verify the touched runbook steps (Stage T), or a full re-run if it is due.
 
+## Explorer
+If `analysis/explorer/*-Explorer.html` exists and anything was updated, offer to rebuild it before the reply ends (question dialog, "Rebuild the Explorer" first; `${CLAUDE_PLUGIN_ROOT}/skills/explorer/SKILL.md` steps 4 to 8), so its commit and data match the new state.
+
 ## Never
 - Delete history: findings are closed with a status, snapshots and delta reports are kept.
 - Re-run whole stages without asking; the point is to touch only what changed.

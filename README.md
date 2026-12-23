@@ -47,6 +47,7 @@
 | 🏗️ **M. Modernization** | Target enterprise architecture, capacity and sizing, infrastructure, platform, software stack, AI integration, cost model, effort to redesign vs effort to convert, and a recommendation |
 | 📈 **C. Scorecard and governance** | Scores (0-100 with maturity and confidence), KPIs and metrics for 13 domains, against current US standards: secure software development (NIST SSDF, CISA Secure by Design, NIST CSF 2.0, SLSA, SBOM, OWASP, DORA, Section 508), data governance and privacy (NIST Privacy Framework, GLBA, HIPAA, SOX, state privacy and breach laws) and AI governance (NIST AI RMF and GenAI profile, federal policy, FTC, state AI laws). Regulatory register checked at run time, compliance matrices, KPI register, dashboard. Not legal advice: applicability is marked "proposed" for Legal to confirm |
 | 📘 **Runbooks** (built across the stages) | A development runbook (set up, build, run, debug, test, code map, recipes for common changes, release, known traps) and an operations and maintenance runbook (deploy, rollback, configuration, monitoring, jobs, database upkeep, integration and incident playbooks, disaster recovery, key rotation, maintenance calendar). Drafted from the code in Stage A, verified by actually running the steps in Stage T; every step shows its source and status. In HTML they become a visual page: a status dashboard, search and filters, and step cards with a copyable command, what you should see, what to do if not, and a checklist. |
+| 🔎 **Operations and Security Explorer** (`/eci-analyze-app:explorer`, any time) | One offline, searchable page with the runbooks, the security findings and documents, the suggestions and the integrations side by side: `Ctrl K` search across all of them, filters, a drawer per item with evidence linked to the code, every id (V04, OPS-35, SG-SEC-001, INT-10) a link, a checklist kept in your browser, and deep links to share. Built only from the reports already written; views with no data yet are hidden. Local only: never publish it. |
 
 </details>
 
@@ -239,6 +240,7 @@ Code moves on after an assessment. Type **`/eci-analyze-app:delta`** (or ask "wh
 | `/eci-analyze-app:modernize` | 🏗️ Run only Stage M |
 | `/eci-analyze-app:score` | 📈 Run only Stage C (scorecard, KPIs, governance) |
 | `/eci-analyze-app:runbook` | 📘 Write or refresh the development and operations runbooks |
+| `/eci-analyze-app:explorer` | 🔎 Build the searchable Operations and Security Explorer page (runbooks, findings, suggestions, integrations) |
 | `/eci-analyze-app:ask` | 💡 Ask any question about the code, from a quick fact to enterprise architecture |
 | `/eci-analyze-app:delta` | 🔄 What changed since the last assessment; update only that scope |
 | `/eci-analyze-app:jira` | 🎫 Anything with Jira, read-only: questions, metrics, defects, traceability, backlog, releases, drafts and a 21-control compliance check |

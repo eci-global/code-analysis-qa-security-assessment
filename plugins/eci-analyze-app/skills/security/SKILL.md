@@ -29,3 +29,4 @@ Before the steps below, for the group (shared rules 22 and 23): update `analysis
 3. Mark the stage `done` in `state.json` with outputs, headline numbers and gaps, and record the assessed commit in `state.json` `commit`; then run `eci-snapshot --label "security"` so the trend has a point for it (shared rule 20).
 4. Update the usage record (shared rule 16): this stage's status, minutes and counts; if run on its own, create the record first with `command: security`.
 5. Reply in the procedure's "Reply to me with" format. If you were started by `/eci-analyze-app:start`, hand back to it for the checkpoint; if run on its own and no later stage is running, remove the marker file.
+6. **Explorer:** if `analysis/explorer/*-Explorer.html` exists, it is now older than its data: offer to rebuild it with the question dialog ("Rebuild the Explorer" first), and if the user agrees follow `${CLAUDE_PLUGIN_ROOT}/skills/explorer/SKILL.md` steps 4 to 8.
