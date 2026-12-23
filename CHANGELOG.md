@@ -1,9 +1,15 @@
 # Changelog
 
-## 0.28.1
+## 0.28.3
 The group repo's pull-request check no longer needs an organization owner.
 - **Deploy key instead of a token.** `eci-group-check` reads the plugin repo with a read-only deploy key (`ECI_PLUGIN_DEPLOY_KEY`), which the plugin repo's admin can add. The fine-grained token it used before needs an organization owner's approval in organizations that require it. `docs/admin.md` gives the three steps (make the key pair, add the public key to the plugin repo, add the private key as the group repo's secret).
 - **Admin guide:** a group with one admin keeps "bypass" allowed on main, because GitHub never lets you approve your own pull request; "Allow forking" greyed out means the organization already blocks forks.
+
+## 0.28.2
+The `plugin-eval` CI's `tools` job passes again on Linux. It had failed on every push to main since 0.23.0.
+- **Bar values are no longer cut off.** On a horizontal `bars` slide the value column was a fixed 120px. With the wider fonts most Linux machines fall back to (DejaVu Sans), a value such as "310 commits" is 123px, so it was clipped and eci-render-check rightly failed slide 6 of the example deck ("content does not fit … +3px"). The column now grows to fit its value (`minmax(120px, max-content)`), so the deck looks the same on Windows, macOS and Linux. The check itself is unchanged.
+- **Security tests run on any Node version.** The workflow and README now run `node --test plugins/eci-analyze-app/tests/security/*.test.js`. Node 22 and later read a bare folder argument as a module to load and fail.
+- Runs for 0.23.0 to 0.26.0 failed in the smoke test for an earlier reason. Their logs need a sign-in, so it is unconfirmed, but it was most likely the render check's browser choice. Before 0.27.0 the check used the first browser found, and on GitHub's Ubuntu image that is Microsoft Edge. 0.27.0 tests each browser headless first. The same releases pass the smoke test on Linux today.
 
 ## 0.28.0
 Group repos: one shared, approved assessment per app, and advice that draws on the other apps in the same product group. Until now every analyst kept a private copy of each analysis, the copies drifted, and nothing learned on one app reached the next.
