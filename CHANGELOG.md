@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.30.0
+Runbooks you can work from, not just read.
+- **A visual runbook page.** A new view type, `"type": "runbook"` (in `tools/eci-runbook-view.js`), turns a runbook and its `steps.csv` into a page the support team can work through:
+  - **Dashboard:** a status donut, counts, a bar per section, and the riskiest operations.
+  - **Finding a step:** a sticky list of sections with step counts, search, and filters by status and high risk.
+  - **Step cards:** each step is a card in its status colour. Open it for the command on a dark block with a Copy button, a green "You should see" box, an amber "If not" box, notes and links to the source.
+  - **Checklist mode:** tick steps off as you go; the ticks are kept in the browser.
+  - **Prose sections** such as escalation tables stay as they are. The page works in light and dark, on a phone, and in print.
+  - The master's Runbook view uses it. The same view can also be built as a runbook page of its own, next to the runbook.
+- **Runbook procedure.** `steps.csv` gains an optional `risk` column (critical, high, medium or low). Steps are written as `### OPS-n Title` headings with a command block, then **You should see**, **If not** and **Source** bullets, so the cards fill in.
+- **Fixes:**
+  - `eci-check-outputs` accepts a `*-Runbook.html` page in `analysis/runbook/` beside the master.
+  - The group-repo `.gitignore` ignores render-check screenshots in any `coverage/render/` folder under `analysis/`.
+
 ## 0.29.0
 A guided way in, and replies that are easier to scan.
 - **Setup wizard: `/eci-analyze-app:setup`.** An interactive wizard in five steps (① Welcome → ② Check → ③ Fix → ④ Pick app → ⑤ Go), with a question dialog at each step.

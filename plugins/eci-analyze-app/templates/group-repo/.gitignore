@@ -32,7 +32,7 @@
 #    group index (rebuilt from main on every machine), machine-specific inputs, packages, quarantined files
 /*/repo/
 /*/.eci-assessment/
-/*/analysis/coverage/render/
+/*/analysis/**/coverage/render/
 /*/analysis/group/
 /*/analysis/inputs.local.yaml
 **/node_modules/

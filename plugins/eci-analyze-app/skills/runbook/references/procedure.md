@@ -119,8 +119,9 @@ Record every input you used in `runbook/sources.csv` (document, section, used fo
 
 ## Step 4. Steps register
 Write `analysis/runbook/steps.csv`: step id (DEV-n / OPS-n), runbook, section, the step in
-short, command (masked), source, status, verified_on, notes. Every step in both runbooks has a
-row; the documents show the status as a badge next to each step and a summary at the top
+short, command (masked), source, status, verified_on, notes, risk (critical, high, medium or low:
+how badly the step can hurt if it goes wrong; outage or data loss is critical or high). Every
+step in both runbooks has a row; the documents show the status as a badge next to each step and a summary at the top
 (verified, corrected, from code, failed, needs site access).
 
 ## Step 5. Mode-specific work
@@ -136,9 +137,19 @@ row; the documents show the status as a badge next to each step and a summary at
 
 ## Step 6. Put it in the outputs
 Follow OUTPUT_FORMAT (shared rule 10):
-- HTML (html or both): a "Runbook" view in the master with the two runbooks as tabs, a
-  contents list, status badges and a filter by status; one deck slide "How to run and maintain
-  it" in analysis/deck/slides.json (a `stacked` slide: verified vs unverified steps, with the five
+- HTML (html or both): a "Runbook" view in the master, built by the visual runbook view, never
+  a plain markdown view. In the master manifest:
+  `{"id": "runbook", "title": "Runbook", "type": "runbook", "file": "runbook/steps.csv",
+  "docs": {"Development": "<dev runbook .md>", "Operations": "<ops runbook .md>"}}`
+  (`"doc": "<file>"` for one runbook). It gives each runbook a tab with a status dashboard, a
+  section rail, search, status and high-risk filters, step cards with copyable commands and
+  "You should see" / "If not" callouts, and a checklist. To give the team a runbook page of its
+  own, build a second manifest with only that view and `--out` next to the runbook (for example
+  `analysis/runbook/<App>-Operations-Runbook.html`). For the cards to work, write each step as a
+  `###` (or `####`) heading that starts with its id (`### OPS-12 Restart the service`), the
+  command in a fenced block, then the bullets `- **You should see:**`, `- **If not:**`,
+  `- **Source:**` and, when useful, `- **Notes:**` and `- **Risk:**`.
+- One deck slide "How to run and maintain it" in analysis/deck/slides.json (a `stacked` slide: verified vs unverified steps, with the five
   riskiest operations and the gaps in its lede and note; never slide HTML, shared rule 15). Style and
   checks per shared rule 15.
 - Markdown (md or both): the two documents above. In `html` mode they live under
