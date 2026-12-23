@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.29.0
+A guided way in, and replies that are easier to scan.
+- **Setup wizard: `/eci-analyze-app:setup`.** An interactive wizard in five steps (① Welcome → ② Check → ③ Fix → ④ Pick app → ⑤ Go), with a question dialog at each step.
+  - **Check:** it checks Node.js, git, a browser for the render check, whether the plugin is up to date with GitHub, and the companion eci-enterprise-forge plugin. It also checks the ECI connectors in the session (Lore, Jira and Confluence, Microsoft 365, GitHub) and access to the plugin repo, the group repo and the app's product repo. Each check gets 🟢 🟡 🔴 and a readiness gauge.
+  - **Fix:** everything missing comes with a 🔗 link or a ▶️ command, and can be checked again. It names the group's admin when access is missing, and can clone the group repo.
+  - **Pick app:** it shows the approved apps with their stage progress, findings and last update, as options with a preview card.
+  - **Go:** it starts, resumes, asks or brings the app up to date. `start` runs the check by itself the first time, after 30 days, after an update, or when something was left to fix.
+- **`eci-setup-check`:** the wizard's machine checks. It uses read-only `git ls-remote` only, gives a fix for every problem, writes a readiness page with the ECI logo (`--html`), and remembers your group clones and last app (`--save`). Group repos tagged with the GitHub topic `eci-analyze-group` are found by themselves when the GitHub CLI is signed in.
+- **Colourful, tabular, charted replies (shared rule 24, `references/response-style.md`).**
+  - The setup wizard, the start welcome, each checkpoint, the end of a run and `status` open with the real ECI logo.
+  - The same colour always means the same thing: status 🟢🟡🔴⚪, severity 🟥🟧🟨🟦, waves, and stage strips `A🟢 S🟢 T⚪ M⚪ C⚪`.
+  - Lists come as tables, and numbers come as charts.
+  - Decisions go through question dialogs with previews.
+- **`eci-chart`:** bars, strips, gauges, sparklines, stage chips, tables and the ECI banner as markdown, drawn the same way on every machine.
+- `status` now shows its numbers as charts and offers the next step as a dialog. When the group check stops it, it points to the setup wizard.
+
 ## 0.28.4
 The secret scan is fast enough, and quiet enough on real reports, to be a required check on group repos. On imported reports (about 110 MB, 200 to 320 files per app, a 17 MB master HTML) `eci-secret-scan` took close to two hours per app and blocked on 98 values, none of them secrets.
 - **Speed: about 10 seconds per app instead of two hours, at half the memory.** The percent-encoding pattern backtracked over the multi-MB base64 blocks in the master HTML (91% of the time; 581 s for that one file, now 1.5 s); it and the e-mail and URL-password patterns now start only at the beginning of a run of characters. The check for already-covered runs was linear per run (quadratic on CSVs with 100k+ hits) and is now a binary search; the concatenation pass keeps its offsets in a typed array (peak memory about 600 MB down to about 350 MB). Nothing is skipped: every file is still scanned in full.

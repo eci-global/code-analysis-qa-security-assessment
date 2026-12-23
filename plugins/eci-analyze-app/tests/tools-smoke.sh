@@ -223,6 +223,18 @@ check "eci-check-outputs: app card valid" "$(grep -c 'PASS  App card for the gro
 (cd "$GR/seed" && GA reset -q --hard main && GA switch -q -c alpha/code && mkdir -p alpha/analysis/tools && printf "x\n" > alpha/analysis/tools/scan.ps1 && printf "# r\n" > alpha/analysis/report.md && GA add -f -A && GA commit -qm code && BASE_SHA=$(git rev-parse main) ACTOR=someone node .github/scripts/eci-pr-check.js > "$T/pr.txt"); check "group PR check refuses generated code, even force-added" "$(grep -c "^ERROR  alpha/analysis/tools/scan.ps1" "$T/pr.txt")" "1"
 check "group repo .gitignore keeps scripts out and reports in" "$(cd "$GR/seed" && git check-ignore -q --no-index alpha/analysis/tools/scan.ps1 && ! git check-ignore -q --no-index alpha/analysis/Alpha-End-to-End-Analysis.html && echo yes)" "yes"
 
+# setup wizard and chat look (0.29.0)
+check "eci-chart bar colours by severity" "$(node "$P/bin/eci-chart" bar Critical=2 Low=4 | grep -c "🟥 Critical")" "1"
+check "eci-chart gauge" "$(node "$P/bin/eci-chart" gauge 73)" "🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ **73%**"
+check "eci-chart spark" "$(node "$P/bin/eci-chart" spark 9 7 4 2)" "█▆▃▁"
+check "eci-chart stages" "$(printf '{"stages":{"analysis":{"status":"done"},"security":{"status":"running"}}}' > "$T/st.json"; node "$P/bin/eci-chart" stages "$T/st.json")" "A🟢 S🟡 T⚪ M⚪ C⚪"
+check "eci-chart banner carries the real logo" "$(node "$P/bin/eci-chart" banner "Setup" | grep -c "assets/eci-logo.png")" "1"
+mkdir -p "$T/nowhere"; (cd "$T/nowhere" && node "$P/bin/eci-setup-check" --offline --json --save --record "$T/rec.json" --html "$T/setup.html" > "$T/setup.json"); rc=$?
+check "eci-setup-check: ready offline with no group yet (warn, not fail)" "$rc $(node -e 'const r=require(process.argv[1]);console.log(r.counts.fail, r.checks.some(c=>c.area==="Group repo"&&c.status==="warn"))' "$(cd "$T" && (pwd -W 2>/dev/null || pwd))/setup.json")" "0 0 true"
+check "eci-setup-check saves the record and writes the branded page" "$([ -s "$T/rec.json" ] && grep -c "data:image/png;base64" "$T/setup.html")" "1"
+(cd "$C/alpha" && node "$P/bin/eci-setup-check" --offline --json --record "$T/rec2.json" > "$T/setup2.json"); 
+check "eci-setup-check lists the approved apps of the clone with their stages" "$(node -e 'const r=require(process.argv[1]);const g=r.groups[0];console.log(g.apps.map(a=>a.app).join(), r.checks.some(c=>c.area==="App"&&/approved/.test(c.check)))' "$(cd "$T" && (pwd -W 2>/dev/null || pwd))/setup2.json")" "alpha,beta true"
+
 node "$P/tests/check-agents.js" >/dev/null; check "agents/ files are valid and match the parallel plan" "$?" "0"
 
 check "question catalog has 15 categories" "$(grep -c '^## [0-9]' "$P/skills/ask/references/question-catalog.md")" "15"
