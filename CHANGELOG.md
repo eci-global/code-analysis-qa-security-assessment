@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.4
+The secret scan is fast enough, and quiet enough on real reports, to be a required check on group repos. On imported reports (about 110 MB, 200 to 320 files per app, a 17 MB master HTML) `eci-secret-scan` took close to two hours per app and blocked on 98 values, none of them secrets.
+- **Speed: about 10 seconds per app instead of two hours, at half the memory.** The percent-encoding pattern backtracked over the multi-MB base64 blocks in the master HTML (91% of the time; 581 s for that one file, now 1.5 s); it and the e-mail and URL-password patterns now start only at the beginning of a run of characters. The check for already-covered runs was linear per run (quadratic on CSVs with 100k+ hits) and is now a binary search; the concatenation pass keeps its offsets in a typed array (peak memory about 600 MB down to about 350 MB). Nothing is skipped: every file is still scanned in full.
+- **No longer blocks** (each still blocks when the value is real): values already masked, also when a JSON escape follows (`pwd = ***\"`); regex alternation in search patterns (`Password=|pwd=`); rule counters (`rule.conn_password=61|28`); code in suggested fixes (`Password = pwd`, `Password = dbPassword,`, `var pwd = await …`, `PASSWORD = NULL`, a backticked `file.sql:281` reference); a host:port before `@` in a URL-confusion example; and proof-of-concept snippets inside the `details` and `summary` text of OSV records (`security/out/osv-*.json`), which are now warnings marked "public advisory text" while every other field of those files still blocks.
+- Security tests: new `tests/security/scan-speed-fp.test.js` with one test per false-positive class, near misses that must still block, and a timing test on a generated 30 MB folder.
+
 ## 0.28.3
 The group repo's pull-request check no longer needs an organization owner.
 - **Deploy key instead of a token.** `eci-group-check` reads the plugin repo with a read-only deploy key (`ECI_PLUGIN_DEPLOY_KEY`), which the plugin repo's admin can add. The fine-grained token it used before needs an organization owner's approval in organizations that require it. `docs/admin.md` gives the three steps (make the key pair, add the public key to the plugin repo, add the private key as the group repo's secret).
