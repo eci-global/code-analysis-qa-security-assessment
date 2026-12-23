@@ -16,6 +16,21 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto
 const PLACEHOLDER = /^(\*{3,}|x{3,}|<[^>]*>|\$\{[^}]*\}|\{\{[^}]*\}\}|%[A-Za-z_][A-Za-z0-9_]*%|\$[A-Za-z_][A-Za-z0-9_]*|\$\([^)]*\)|changeme|example|placeholder|redacted|masked|none|null|true|false|password|passwd|secret|pass|pwd|user|username|\.\.\.)$/i;
 // Values that are code references rather than literals (env lookups, dotted names, calls, paths with a line).
 const CODE_REF = v => /[()[\]]/.test(v) || /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)+$/.test(v) || /^[A-Z][A-Z0-9_]*$/.test(v) || /\.[a-z]{1,5}:\d+$/.test(v) || /^(\.{1,2}\/|\/|~\/|https?:\/\/)/.test(v);
+// The value of a key=value hit without the text around it: JSON or C escapes after it (`***\"` read from a
+// JSON string), Markdown code ticks, quotes and trailing punctuation.
+const core = v => v.replace(/(?:\\[nrt"'\\/]?)+$/, '').replace(/^[`'"]+/, '').replace(/[`'".,;:)\]}]+$/, '');
+// key=value hits in assessment outputs that are not secrets (0.28.1). m = the whole match, v = the value.
+const NOT_A_VALUE = (v, m) => {
+  const c = core(v);
+  if (!c || /^\*{3,}$/.test(c) || PLACEHOLDER.test(c) || CODE_REF(c)) return true; // already masked, a placeholder, a code reference
+  if (/^\|/.test(v)) return true; // regex alternation in a search pattern: `Password=|pwd=` (the "value" is the next branch)
+  if (/^\d+(?:\|\d+)+(?:,|$)/.test(c)) return true; // rule counters: `rule.conn_password=61|28` (also as a CSV cell)
+  if (/^(?:await|new|null|nil|none|undefined|string\.empty|default|this|self|typeof|getenv)$/i.test(c)) return true; // code: `var pwd = await …`
+  // A code variable in a suggested fix (`Password = dbPassword,`, `pwd = userPwd;`): an identifier with no
+  // digit that is camelCase or names a credential. A plain word (`password = letmein`) still blocks.
+  if (/^[A-Za-z_]+$/.test(c) && (/^[a-z_]+[A-Z]/.test(c) || /pass|pwd|secret|cred|key|token/i.test(c))) return true;
+  return false;
+};
 const KEY = String.raw`(?<![A-Za-z0-9])(?:secret[_-]?access[_-]?key|access[_-]?key|secret[_-]?key|private[_-]?key|client[_-]?secret|api[_-]?key|apikey|access[_-]?token|auth[_-]?token|refresh[_-]?token|bearer[_-]?token|password|passwd|secret)(?![A-Za-z0-9_-])`;
 const ASSIGN = String.raw`["']?\s*(?::=|=>|:|=)\s*`;
 const b64text = v => { try { return Buffer.from(v, 'base64').toString('utf8'); } catch { return ''; } };
@@ -38,13 +53,14 @@ const RULES = [
   { type: 'azure-account-key', level: 'block', re: /(?:AccountKey|SharedAccessKey)=([A-Za-z0-9+/=]{30,})/g, group: 1 },
   { type: 'azure-sas-signature', level: 'block', re: /[?&]sig=([A-Za-z0-9%+/=]{30,})/g, group: 1 },
   { type: 'jwt', level: 'block', token: true, re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g },
-  { type: 'url-password', level: 'block', re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@"'<>]+:([^\s@/"'<>]{3,})@/gi, group: 1 },
+  // A host:port before the @ (`http://127.0.0.1:9100@other/` in a URL-confusion write-up) is not a password.
+  { type: 'url-password', level: 'block', re: /(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/([^\s:/@"'<>]+):([^\s@/"'<>]{3,})@/gi, group: 2, skip: (v, m, g) => /^\d{2,5}$/.test(v) && /^(?:localhost|[\d.]+|[a-z0-9-]+(?:\.[a-z0-9-]+)+)$/i.test(g[1]) },
   { type: 'bearer-token', level: 'block', re: /\bBearer\s+([A-Za-z0-9._~+/-]{20,}=*)/g, group: 1 },
   { type: 'basic-auth', level: 'block', re: /\bBasic\s+([A-Za-z0-9+/]{8,}={0,2})(?![A-Za-z0-9+/=])/g, group: 1, check: v => /^[\x20-\x7e]+:[\x20-\x7e]+$/.test(b64text(v)) },
-  { type: 'connection-string-password', level: 'block', re: /(?<![A-Za-z0-9])(?:password|pwd)\s*=\s*([^;"'\s<>]{4,})/gi, group: 1, skip: CODE_REF },
-  { type: 'secret-assignment', level: 'block', re: new RegExp(KEY + ASSIGN + String.raw`["']([^"'\s*<>]{8,})["']`, 'gi'), group: 1 },
-  { type: 'secret-assignment', level: 'block', re: new RegExp(KEY + String.raw`\s*(?::=|=>|:|=)[ \t]*([^\s"'<>;,*{}]{8,})`, 'gi'), group: 1, skip: v => CODE_REF(v) || !/\d/.test(v) || !/[A-Za-z]/.test(v) },
-  { type: 'email', level: 'warn', re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g, skip: v => /@(example\.(com|org|net)|anthropic\.com|users\.noreply\.github\.com)$/i.test(v) || /^(noreply|no-reply)@/i.test(v) },
+  { type: 'connection-string-password', level: 'block', re: /(?<![A-Za-z0-9])(?:password|pwd)\s*=\s*([^;"'\s<>]{4,})/gi, group: 1, skip: (v, m) => NOT_A_VALUE(v, m) },
+  { type: 'secret-assignment', level: 'block', re: new RegExp(KEY + ASSIGN + String.raw`["']([^"'\s*<>]{8,})["']`, 'gi'), group: 1, skip: v => /^\/[\w.-]+(?:\/[\w.-]+)+$/.test(v) },
+  { type: 'secret-assignment', level: 'block', re: new RegExp(KEY + String.raw`\s*(?::=|=>|:|=)[ \t]*([^\s"'<>;,*{}]{8,})`, 'gi'), group: 1, skip: (v, m) => NOT_A_VALUE(v, m) || !/\d/.test(core(v)) || !/[A-Za-z]/.test(core(v)) },
+  { type: 'email', level: 'warn', re: /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g, skip: v => /@(example\.(com|org|net)|anthropic\.com|users\.noreply\.github\.com)$/i.test(v) || /^(noreply|no-reply)@/i.test(v) },
   { type: 'phone', level: 'warn', re: /(?<![\d.])(?:\+?1[ \t.-]?)?\(?\d{3}\)?[ \t.-]\d{3}[ \t.-]\d{4}(?![\d.])/g },
   { type: 'ipv4', level: 'warn', re: /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g, skip: v => v.split('.').some(n => +n > 255) || /^(0\.0\.0\.0|127\.0\.0\.1|255\.255\.255\.\d+)$/.test(v) },
 ].map(r => ({ ...r, re: new RegExp(r.re.source, r.re.flags.includes('d') ? r.re.flags : r.re.flags + 'd') }));
@@ -64,7 +80,7 @@ function ruleMatches(text, onlyTokens) {
     while ((m = re.exec(text))) {
       if (!m[0].length) { re.lastIndex++; continue; }
       const g = r.group || 0, v = m[g];
-      if (!v || PLACEHOLDER.test(v) || /^\*+$/.test(v) || (r.skip && r.skip(v)) || (r.check && !r.check(v))) continue;
+      if (!v || PLACEHOLDER.test(v) || /^\*+$/.test(v) || (r.skip && r.skip(v, m[0], m)) || (r.check && !r.check(v))) continue;
       out.push({ rule: r, v, start: m.indices[g][0], end: m.indices[g][1] });
     }
   }
@@ -76,14 +92,15 @@ const JOIN = /(["'])\s*(?:\+|\.|&|\|\|)?\s*\1|\\\r?\n[ \t]*|`\r?\n[ \t]*/g;
 function joined(text) {
   const J = new RegExp(JOIN.source, JOIN.flags);
   if (!J.test(text)) return null; J.lastIndex = 0;
-  let out = '', map = [], last = 0, m;
+  // map is a typed array (4 bytes a char): a plain array of numbers for a 17 MB page took hundreds of MB.
+  const parts = [], map = new Int32Array(text.length); let n = 0, last = 0, m;
   while ((m = J.exec(text))) {
-    for (let i = last; i < m.index; i++) map.push(i);
-    out += text.slice(last, m.index); last = m.index + m[0].length;
+    for (let i = last; i < m.index; i++) map[n++] = i;
+    parts.push(text.slice(last, m.index)); last = m.index + m[0].length;
   }
-  for (let i = last; i < text.length; i++) map.push(i);
-  out += text.slice(last);
-  return { text: out, map };
+  for (let i = last; i < text.length; i++) map[n++] = i;
+  parts.push(text.slice(last));
+  return { text: parts.join(''), map: map.subarray(0, n) };
 }
 
 // Encoded runs worth decoding. Each kind decodes to text, and encodes text back (for redaction).
@@ -91,7 +108,7 @@ const ENCODINGS = [
   { kind: 'base64', re: /(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/]{24,}={0,2}(?![A-Za-z0-9+/=_-])/g, dec: s => Buffer.from(s, 'base64'), enc: t => Buffer.from(t, 'utf8').toString('base64') },
   { kind: 'base64url', re: /(?<![A-Za-z0-9+/=_-])[A-Za-z0-9_-]{24,}(?![A-Za-z0-9+/=_-])/g, dec: s => Buffer.from(s, 'base64url'), enc: t => Buffer.from(t, 'utf8').toString('base64url') },
   { kind: 'hex', re: /(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}){16,}(?![0-9A-Fa-f])/g, dec: s => Buffer.from(s, 'hex'), enc: t => Buffer.from(t, 'utf8').toString('hex') },
-  { kind: 'percent', re: /(?:[A-Za-z0-9._~+-]*%[0-9A-Fa-f]{2}){3,}[A-Za-z0-9._~+-]*/g, dec: s => { try { return Buffer.from(decodeURIComponent(s.replace(/\+/g, ' ')), 'utf8'); } catch { return Buffer.alloc(0); } }, enc: t => encodeURIComponent(t) },
+  { kind: 'percent', re: /(?<![A-Za-z0-9._~+-])[A-Za-z0-9._~+-]*(?:%[0-9A-Fa-f]{2}[A-Za-z0-9._~+-]*){3,}/g, dec: s => { try { return Buffer.from(decodeURIComponent(s.replace(/\+/g, ' ')), 'utf8'); } catch { return Buffer.alloc(0); } }, enc: t => encodeURIComponent(t) },
 ];
 const printable = buf => { if (buf.length < 8) return false; let p = 0; for (const b of buf) if (b === 9 || b === 10 || b === 13 || (b >= 32 && b < 127) || b >= 0xc2) p++; return p / buf.length >= 0.9 && !buf.includes(0); };
 
@@ -99,18 +116,28 @@ const printable = buf => { if (buf.length < 8) return false; let p = 0; for (con
 function scanText(text, file, opts = {}) {
   text = String(text == null ? '' : text);
   const depth = opts.depth == null ? 2 : opts.depth;
-  const starts = lineStarts(text), found = [], seen = new Set();
+  const starts = lineStarts(text), found = [], seen = new Set(), hashes = new Set();
+  // Union of the found spans as sorted, disjoint [start, end) pairs, so "is this run already covered" is a
+  // binary search: a linear check per encoded-looking run was quadratic on CSVs with 100k+ hits.
+  const cs = [], ce = [];
+  const firstEndAfter = s => { let lo = 0, hi = cs.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ce[m] <= s) lo = m + 1; else hi = m; } return lo; };
+  const cover = (s, e) => {
+    let i = firstEndAfter(s), j = i;
+    while (j < cs.length && cs[j] < e) { s = Math.min(s, cs[j]); e = Math.max(e, ce[j]); j++; }
+    cs.splice(i, j - i, s); ce.splice(i, j - i, e);
+  };
+  const covered = (s, e) => { const i = firstEndAfter(s); return i < cs.length && cs[i] < e; };
   const add = (rule, v, start, end, extra = {}) => {
     const key = rule.type + ':' + start + ':' + end;
     if (seen.has(key)) return; seen.add(key);
-    found.push(hide({ file, line: lineAt(starts, start), type: rule.type + (extra.enc ? ` (${extra.enc.kind}-encoded)` : ''), level: rule.level, shape: extra.shape || shape(v) }, { start, end, vhash: extra.vhash || vhash(v), enc: extra.enc || null }));
+    const h = hide({ file, line: lineAt(starts, start), type: rule.type + (extra.enc ? ` (${extra.enc.kind}-encoded)` : ''), level: rule.level, shape: extra.shape || shape(v) }, { start, end, vhash: extra.vhash || vhash(v), enc: extra.enc || null });
+    found.push(h); hashes.add(h.vhash); if (end > start) cover(start, end);
   };
-  const covered = (s, e) => found.some(h => h.start < e && s < h.end);
-  for (const m of ruleMatches(text)) add(m.rule, m.v, m.start, m.end);
+  for (const m of ruleMatches(text).sort((a, b) => a.start - b.start)) add(m.rule, m.v, m.start, m.end);
   const j = joined(text);
   if (j) for (const m of ruleMatches(j.text, true)) {
     const s = j.map[m.start], e = j.map[m.end - 1] + 1;
-    if (!found.some(h => h.vhash === vhash(m.v))) add(m.rule, m.v, s, e);
+    if (!hashes.has(vhash(m.v))) add(m.rule, m.v, s, e);
   }
   if (depth > 0) for (const E of ENCODINGS) {
     const re = new RegExp(E.re.source, E.re.flags); let m; // a fresh copy: the recursive scan below must not move this loop's lastIndex
@@ -126,7 +153,21 @@ function scanText(text, file, opts = {}) {
       }
     }
   }
+  advisoryText(text, file, found);
   return found.sort((a, b) => a.start - b.start);
+}
+
+// OSV vulnerability records (osv-scanner output, security/out/osv-*.json) quote public advisory write-ups whose
+// proof-of-concept snippets hold sample keys and passwords. A hit inside a record's "details" or "summary" text
+// is reported as a warning, not a block; every other field of the file is scanned as usual.
+const ADVISORY_FIELD = /"(?:details|summary)"\s*:\s*"(?:[^"\\]|\\.)*"/g;
+function advisoryText(text, file, found) {
+  const name = path.basename(String(file || '').split('!').pop());
+  if (!found.some(h => h.level === 'block')) return;
+  if (!(/^osv.*\.json$/i.test(name) || (/"schema_version"/.test(text) && /"affected"\s*:/.test(text) && /"(?:GHSA|CVE|OSV|PYSEC|GO|RUSTSEC)-/.test(text)))) return;
+  const spans = []; const re = new RegExp(ADVISORY_FIELD.source, 'g'); let m;
+  while ((m = re.exec(text))) spans.push([m.index, m.index + m[0].length]);
+  for (const h of found) if (h.level === 'block' && spans.some(([s, e]) => h.start >= s && h.end <= e)) { h.level = 'warn'; h.type += ' (public advisory text)'; }
 }
 
 // Replace every block-level value with ***. Encoded runs are decoded, redacted and encoded again, so the
