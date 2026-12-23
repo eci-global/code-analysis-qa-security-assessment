@@ -28,3 +28,4 @@ Before the steps below, for the group (shared rules 22 and 23): update `analysis
 3. Record the runbook outputs and counts in `state.json` under `runbook`.
 4. Update the usage record (shared rule 16) under `stages.runbook`; if run on its own, create it first with `command: runbook`.
 5. Reply in the procedure's "Reply to me with" format. If run on its own and no stage is running, remove the marker file.
+6. **Explorer:** if `analysis/explorer/*-Explorer.html` exists, it is now older than its data: offer to rebuild it with the question dialog ("Rebuild the Explorer" first), and if the user agrees follow `${CLAUDE_PLUGIN_ROOT}/skills/explorer/SKILL.md` steps 4 to 8.

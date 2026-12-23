@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// eci-build-explorer — builds the interactive Operations and Security Explorer of one assessed app: one offline
+// HTML file with the runbooks, the Stage S findings and documents, the suggestions and the integrations, a global
+// search (Ctrl K or /), filters, drawers, cross-links between ids, a checklist kept in the browser and deep links.
+// The page itself is drawn by tools/eci-explorer.js (what it reads, and how missing stages are hidden, is there).
+//
+// USAGE
+//   eci-build-explorer [work_dir] [--out <file.html>] [--parts] [--json <data.json>] [--quiet]
+//   work_dir   the assessment folder or its analysis/ folder (default: found from the current folder)
+//   --out      where to write (default: analysis/explorer/<App>-Operations-and-Security-Explorer.html)
+//   --parts    add the Stage A part documents to the Documents view (they are added anyway when there is no Stage S)
+//   --json     also write the collected data (for tests and debugging)
+// OUTPUT
+//   The HTML file, then one line of counts: runbook steps (and how many have no body), sections, findings,
+//   suggestions, integrations, documents, search entries, riskiest operations and where they came from, size.
+//   Then a secret-shape scan of the page (values are never printed).
+// EXIT 0 = written and no secret-shaped value; 1 = written but the scan found a secret shape, or a step has no
+//   body (fix the source, rebuild, never commit it); 2 = no assessment folder or nothing to show.
+'use strict';
+const fs = require('fs'), path = require('path');
+const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
+const X = require(path.join(__dirname, '..', 'tools', 'eci-explorer.js'));
+const a = L.args(process.argv.slice(2));
+let W = a._[0] ? path.resolve(a._[0]) : L.findWorkDir();
+if (W && path.basename(W).toLowerCase() === 'analysis' && !fs.existsSync(path.join(W, 'analysis'))) W = path.dirname(W);
+if (!W || !fs.existsSync(path.join(W, 'analysis'))) { console.error('No assessment folder found (analysis/inputs.yaml or analysis/state.json). Pass the work folder.'); process.exit(2); }
+
+let D;
+try { D = X.collect(W, { parts: !!a.parts }); } catch (e) { console.error('eci-build-explorer: ' + e.message); process.exit(2); }
+const H = D.has;
+if (!H.runbook && !H.security && !H.sugg && !H.integ && !H.docs) { console.error('Nothing to show yet: no runbook, findings, suggestions, integrations or documents under ' + path.join(W, 'analysis') + '.'); process.exit(2); }
+const html = X.render(D, X.logos(W));
+const out = a.out && a.out !== true ? path.resolve(a.out) : X.defaultOut(W, D);
+fs.mkdirSync(path.dirname(out), { recursive: true });
+fs.writeFileSync(out, html);
+if (a.json && a.json !== true) fs.writeFileSync(path.resolve(a.json), JSON.stringify(D, null, 1));
+
+const empty = D.steps.filter(s => !strip(s.html));
+function strip(h) { return String(h || '').replace(/<[^>]+>/g, '').trim(); }
+const idx = X.buildIndex(D).length;
+const rel = p => path.relative(process.cwd(), p) || p;
+console.log(`Explorer: ${rel(out)} (${(html.length / 1048576).toFixed(1)} MB)`);
+console.log([
+  H.runbook ? `${D.steps.length} runbook steps in ${D.sections.length} sections (${D.runbooks.join(', ')})${empty.length ? `, ${empty.length} without a body: ${empty.slice(0, 8).map(s => s.id).join(', ')}` : ''}` : 'no runbook',
+  H.security ? `${D.findings.length} findings${H.score ? `, score ${D.score.overall}` : ''}` : 'no Stage S findings',
+  H.sugg ? `${D.sugg.length} suggestions` : 'no suggestions', H.integ ? `${D.integ.length} integrations` : 'no integrations',
+  `${D.docs.length} documents`, `${idx} search entries`,
+].join(' · '));
+if (D.risky.length) console.log(`Riskiest operations (${D.meta.riskySource}): ${D.risky.join(', ')}`);
+const hidden = ['runbook', 'security', 'sugg', 'integ', 'docs'].filter(k => !H[k]);
+if (hidden.length) console.log('Hidden views (no data yet): ' + hidden.map(k => ({ runbook: 'Runbook', security: 'Security', sugg: 'Suggestions', integ: 'Integrations', docs: 'Documents' })[k]).join(', '));
+if (!D.meta.commit || !D.meta.repo) console.log('NOTE  no ' + [!D.meta.commit && 'commit (state.json)', !D.meta.repo && 'repository web URL (inputs.yaml common.repo_web_url)'].filter(Boolean).join(' and ') + ': path:line evidence is shown without links.');
+
+const hits = L.scanFile(out) || []; const blocks = hits.filter(h => h.level === 'block');
+if (blocks.length) console.log(`FAIL  ${blocks.length} secret-shaped value(s) in the page (values not shown): ` + blocks.slice(0, 10).map(h => `line ${h.line} ${h.type}`).join('; ') + '. Fix the source document, rebuild, and do not commit the page.');
+else console.log(`OK    secret scan: no secret-shaped value${hits.length ? ` (${hits.length} personal-data or address shape(s) to review with eci-secret-scan)` : ''}`);
+process.exit(blocks.length || empty.length ? 1 : 0);
