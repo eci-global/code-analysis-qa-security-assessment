@@ -14,6 +14,8 @@ scaffold check-outputs-tool
 (cd "$T/check-outputs-tool" && node "$P/bin/eci-check-outputs" analysis > out.txt); rc=$?
 check "eci-check-outputs exits 1 when a finding has no path:line" "$rc" "1"
 check "eci-check-outputs names V02" "$(grep -c 'missing in V02' "$T/check-outputs-tool/out.txt")" "1"
+node -e 'const fs=require("fs"),p=process.argv[1];let j=JSON.parse(fs.readFileSync(p,"utf8"));const F=Array.isArray(j)?j:j.findings;F.find(f=>f.id==="V02").evidence=[{path:"src/routes/orders.js",line:"12-14"}];fs.writeFileSync(p,JSON.stringify(j))' "$(cd "$T/check-outputs-tool/analysis/security/data" && (pwd -W 2>/dev/null || pwd))/findings.json"
+check "eci-check-outputs accepts structured evidence {path, line}" "$(cd "$T/check-outputs-tool" && node "$P/bin/eci-check-outputs" analysis | grep -c 'missing in V02')" "0"
 
 scaffold start-triggers
 (cd "$T/start-triggers" && node "$P/bin/eci-secret-scan" . >/dev/null); check "eci-secret-scan finds nothing in the clean sample repo" "$?" "0"
