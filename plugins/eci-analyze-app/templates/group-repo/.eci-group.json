@@ -1,0 +1,7 @@
+{
+ "group": "<group-name>",
+ "admins": ["<admin-github-handle>"],
+ "created": "YYYY-MM-DD",
+ "plugin": "eci-analyze-app",
+ "about": "Shared, approved eci-analyze-app assessments for the apps of one product group. One top-level folder per app; the folder name is the app's key. Only the admins add app folders and merge pull requests."
+}

@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+// eci-group-sync — the group gate (shared rule 22). Every eci-analyze-app command runs it first. The plugin works
+// only on an app that the admin has approved: a top-level folder <app>/ holding .eci-app.json on main of a
+// private group repo under github.com/eci-global. The folder name is the app's key. Read-only: it fetches and
+// reads; it never pulls, merges, commits or pushes (the analyst does that, and the admin merges).
+//
+// USAGE
+//   eci-group-sync [<folder>] [--app <key>] [--json] [--list] [--no-fetch]
+//     <folder>   a folder inside the group clone (default: the current folder); the app is the folder's first
+//                segment below the clone root, or --app when run at the root
+//     --list     print the approved apps on main and exit (exit 3 if the repo cannot be reached)
+//     --no-fetch use what was fetched last (for tests and offline reading; the gate still checks main)
+// EXIT 0 = allowed (prints OK, then NOTE lines: behind main, other branches touching this app)
+//      3 = gated: not in a group clone, origin not under the allowed org, no access, no main yet, or the app has
+//          no approved folder. Prints STOP and "Please contact the team/admin to get access to the repo."
+//          The calling skill shows that and does nothing else.
+'use strict';
+const fs = require('fs'), path = require('path');
+const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
+const G = require(path.join(__dirname, '..', 'tools', 'eci-group.js'));
+const a = L.args(process.argv.slice(2));
+const start = path.resolve(a._[0] || process.cwd());
+const r = { ok: false, reason: '', group: null, repo: null, root: null, app: null, apps: [], main: null, branch: null, behind: 0, ahead: 0, others: [], notes: [] };
+
+function stop(reason, extra) {
+  r.ok = false; r.reason = reason;
+  if (a.json) console.log(JSON.stringify({ ...r, contact: G.CONTACT }, null, 1));
+  else { console.log(`STOP  ${reason}`); if (extra) console.log(extra); console.log(G.CONTACT); }
+  process.exit(3);
+}
+
+r.root = G.findGroupRoot(start);
+if (!r.root) stop(`${start} is not inside a clone of an eci-analyze-app group repo (no ${G.GROUP_FILE} above it). Clone your group's repo and run the plugin inside your app's folder: <clone>/<app>/.`);
+const remote = G.parseRemote(G.originUrl(r.root));
+if (!G.allowedRemote(remote)) stop(`the clone's origin is not a repo under ${G.ALLOWED_HOST}/${G.ALLOWED_ORG}; only group repos there are recognised.`);
+r.repo = `${remote.org}/${remote.repo}`;
+
+if (!a['no-fetch']) {
+  const f = G.git(r.root, ['fetch', 'origin', '--prune', '--quiet'], 90000);
+  if (!f.ok) stop(`cannot read ${r.repo} on GitHub (fetch failed: ${/auth|denied|not found|403|404|could not read/i.test(f.err) ? 'no access' : 'network or sign-in problem'}).`);
+}
+if (!G.hasRef(r.root, G.mainRef())) stop(`${r.repo} has no ${G.MAIN} branch yet: the admin sets it up from the plugin's group-repo template first.`);
+r.main = G.git(r.root, ['rev-parse', '--short=8', G.mainRef()]).out;
+const gj = G.showJson(r.root, G.mainRef(), G.GROUP_FILE);
+if (!gj || !gj.group) stop(`${r.repo} has no valid ${G.GROUP_FILE} on ${G.MAIN}: it was not set up from the group-repo template.`);
+r.group = gj.group;
+r.apps = G.listApps(r.root);
+
+if (a.list) {
+  r.ok = true;
+  if (a.json) console.log(JSON.stringify(r, null, 1));
+  else { console.log(`OK  group ${r.group} (${r.repo}, ${G.MAIN} ${r.main}): ${r.apps.length} approved app(s)`); for (const x of r.apps) console.log('  ' + x); }
+  process.exit(0);
+}
+
+r.app = a.app && a.app !== true ? String(a.app) : G.appKeyFor(r.root, start);
+if (!r.app) stop(`no app chosen: run the plugin inside an app folder (<clone>/<app>/) or pass --app <key>. Approved apps on ${G.MAIN}: ${r.apps.join(', ') || 'none yet'}.`);
+if (!G.APP_KEY.test(r.app) || !r.apps.includes(r.app))
+  stop(`"${r.app}" is not an approved app in group ${r.group}: there is no ${r.app}/${G.APP_FILE} on ${G.MAIN} of ${r.repo}. Only the admin adds app folders.`,
+    `Approved apps: ${r.apps.join(', ') || 'none yet'}.`);
+const meta = G.showJson(r.root, G.mainRef(), `${r.app}/${G.APP_FILE}`) || {};
+r.display_name = meta.display_name || r.app; r.product_repo = meta.repo_url || null;
+
+// Where this checkout stands against main, for this app only.
+r.branch = G.git(r.root, ['rev-parse', '--abbrev-ref', 'HEAD']).out || null;
+const cnt = (x) => parseInt(G.git(r.root, ['rev-list', '--count', x, '--', `${r.app}/`]).out, 10) || 0;
+if (G.hasRef(r.root, 'HEAD')) { r.behind = cnt(`HEAD..${G.mainRef()}`); r.ahead = cnt(`${G.mainRef()}..HEAD`); }
+if (r.behind) r.notes.push(`${G.MAIN} has ${r.behind} newer commit(s) for ${r.app}/ that this checkout does not have. Bring them in yourself before you add to the analysis: git -C "${r.root}" pull (on ${G.MAIN}) or git -C "${r.root}" merge origin/${G.MAIN} (on your branch).`);
+if (r.branch === G.MAIN) r.notes.push(`you are on ${G.MAIN}: create a branch before you change anything, for example git -C "${r.root}" switch -c ${r.app}/update-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}. ${G.MAIN} only changes through pull requests the admin approves.`);
+
+// Other people's branches that change this app (open work not merged yet).
+const refs = G.git(r.root, ['for-each-ref', '--format=%(refname:short)', 'refs/remotes/origin']).out.split(/\r?\n/).filter(x => x && x !== 'origin/HEAD' && x !== 'origin' && x !== G.mainRef());
+for (const b of refs.slice(0, 200)) {
+  if (r.branch && b === `origin/${r.branch}`) continue;
+  const l = G.git(r.root, ['log', '-1', '--format=%an|%cs', `${G.mainRef()}..${b}`, '--', `${r.app}/`]).out;
+  if (l) { const [who, when] = l.split('|'); r.others.push({ branch: b.replace(/^origin\//, ''), author: who, date: when }); }
+}
+if (r.others.length) r.notes.push(`${r.others.length} other branch(es) are already changing ${r.app}/: ${r.others.map(o => `${o.branch} (${o.author}, ${o.date})`).join('; ')}. Agree who updates what before you start, so two analyses do not clash.`);
+
+r.ok = true;
+if (a.json) { console.log(JSON.stringify(r, null, 1)); process.exit(0); }
+console.log(`OK  ${r.app} is approved in group ${r.group} (${r.repo}, ${G.MAIN} ${r.main}); branch ${r.branch || '?'}${r.behind ? `, ${r.behind} behind` : ''}${r.ahead ? `, ${r.ahead} ahead` : ''}`);
+for (const n of r.notes) console.log('NOTE  ' + n);

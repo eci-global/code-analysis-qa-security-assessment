@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+// eci-group-index — what the other apps in this app's group already know (shared rule 23). Reads every approved
+// app's analysis/app-card.json straight from origin/main of the group repo (git show), so it sees only content the
+// admin merged, never someone's unmerged branch, and compares it with this app's own card. Writes, under this app's
+// analysis/group/ (git-ignored, rebuilt on every machine):
+//   index.json   every sibling card (with its commit on main and its age) plus the overlaps below
+//   overlap.md   the Group view of the master: sibling apps, shared integrations, databases, stack and components,
+//                version spread, common finding areas, and suggestions already written elsewhere for the same areas
+//   slide.json   one `matrix` slide (apps × the most shared integrations and technologies) to append to the deck
+// Read-only towards git; run eci-group-sync first (it fetches).
+//
+// USAGE
+//   eci-group-index [<work_dir>] [--json] [--stale-days 180]
+// EXIT 0 = written (also when no sibling has a card yet); 3 = not inside a group clone or no main to read.
+'use strict';
+const fs = require('fs'), path = require('path');
+const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
+const G = require(path.join(__dirname, '..', 'tools', 'eci-group.js'));
+const a = L.args(process.argv.slice(2));
+const STALE = parseInt(a['stale-days'], 10) || 180;
+const rj = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const W = a._[0] ? path.resolve(a._[0]) : L.findWorkDir();
+const root = W && G.findGroupRoot(W);
+if (!root) { console.log(`STOP  not inside a group clone. ${G.CONTACT}`); process.exit(3); }
+if (!G.hasRef(root, G.mainRef())) { console.log(`STOP  the group repo has no ${G.MAIN} to read. ${G.CONTACT}`); process.exit(3); }
+const me = G.appKeyFor(root, W), A = path.join(W, 'analysis'), OUT = path.join(A, 'group');
+const group = (G.showJson(root, G.mainRef(), G.GROUP_FILE) || {}).group || '';
+const today = new Date();
+const ageDays = d => { const t = Date.parse(d); return isNaN(t) ? null : Math.floor((today - t) / 864e5); };
+const lastCommit = (p) => G.git(root, ['log', '-1', '--format=%h|%cs', G.mainRef(), '--', p]).out.split('|');
+
+const mine = rj(path.join(A, 'app-card.json'));
+const siblings = [], skipped = [];
+for (const app of G.listApps(root)) {
+  if (app === me) continue;
+  const f = `${app}/analysis/app-card.json`, c = G.showJson(root, G.mainRef(), f);
+  if (c === null) { skipped.push({ app, why: 'no app card on main yet' }); continue; }
+  if (c === undefined || c.schema !== 'eci-app-card/1') { skipped.push({ app, why: 'card on main is not valid' }); continue; }
+  const [commit, date] = lastCommit(f);
+  siblings.push({ ...c, app, source: { file: f, main_commit: commit, merged: date, age_days: ageDays(c.generated), stale: (ageDays(c.generated) ?? 1e9) > STALE } });
+}
+
+const norm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9+#.]+/g, ' ').trim();
+const named = (c, k) => (c && Array.isArray(c[k]) ? c[k] : []).map(x => typeof x === 'string' ? { name: x } : x).filter(x => x && (x.name || x.engine));
+const label = x => x.name || x.engine;
+// For one list key: which apps have each item, with their versions.
+function overlap(k) {
+  const m = new Map();
+  for (const c of [...(mine ? [{ ...mine, app: me }] : []), ...siblings]) for (const x of named(c, k)) {
+    const key = norm(label(x)); if (!key) continue;
+    if (!m.has(key)) m.set(key, { name: label(x), apps: [] });
+    const e = m.get(key); if (!e.apps.some(y => y.app === c.app)) e.apps.push({ app: c.app, version: x.version || '', id: x.id || '' });
+  }
+  return [...m.values()].filter(e => e.apps.length > 1).sort((x, y) => y.apps.length - x.apps.length || x.name.localeCompare(y.name));
+}
+const shared = { integrations: overlap('integrations'), databases: overlap('databases'), stack: overlap('stack'), shared_components: overlap('shared_components'), key_packages: overlap('key_packages') };
+const withMe = l => l.filter(e => e.apps.some(x => x.app === me));
+const spread = [...shared.stack, ...shared.key_packages, ...shared.databases, ...shared.shared_components].filter(e => new Set(e.apps.map(x => x.version).filter(Boolean)).size > 1);
+
+// Finding areas this app shares with siblings, and what siblings already suggest in the same areas.
+const myAreas = new Set(Object.keys((mine && mine.security && mine.security.open_by_area) || {}));
+const mySugAreas = new Set(((mine && mine.top_suggestions) || []).map(s => s.area));
+const commonAreas = [...myAreas].map(ar => ({ area: ar, apps: siblings.filter(s => s.security && s.security.open_by_area && s.security.open_by_area[ar]).map(s => s.app) })).filter(x => x.apps.length);
+const learned = [];
+// Suggestion areas (references/suggestions.md) that matter here: this app's own, SEC when it has open findings,
+// INTEG / DB / DEPS when it shares integrations, databases or versioned items with a sibling.
+const wantAreas = new Set([...mySugAreas, ...(myAreas.size ? ['SEC'] : []), ...(withMe(shared.integrations).length ? ['INTEG'] : []), ...(withMe(shared.databases).length ? ['DB'] : []), ...(spread.some(e => e.apps.some(x => x.app === me)) ? ['DEPS'] : [])]);
+for (const s of siblings) for (const sg of s.top_suggestions || []) if (wantAreas.has(sg.area)) learned.push({ app: s.app, ...sg, card_date: s.generated, stale: s.source.stale });
+const lessons = siblings.flatMap(s => (s.lessons || []).map(l => ({ app: s.app, text: l.text, evidence: l.evidence, card_date: s.generated, stale: s.source.stale })));
+
+const index = { generated: today.toISOString().slice(0, 10), group, app: me, main: G.git(root, ['rev-parse', '--short=8', G.mainRef()]).out, stale_days: STALE,
+  this_app_card: !!mine, siblings, skipped, shared, version_spread: spread, common_finding_areas: commonAreas, learned_elsewhere: learned.slice(0, 60), lessons: lessons.slice(0, 60) };
+
+// overlap.md — the Group view.
+const t = (rows, head) => rows.length ? [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map(r => `| ${r.map(c => String(c ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')).join(' | ')} |`)].join('\n') : '_None._';
+const appsCell = e => e.apps.map(x => x.app + (x.version ? ` ${x.version}` : '')).join(', ');
+const md = [`# Group ${group}: what the other apps know`, '',
+  `Read from \`origin/${G.MAIN}\` of the group repo at ${index.main} on ${index.generated}: only analyses the admin has merged. Every row names the app it comes from; a card older than ${STALE} days is marked **stale**. This is advice drawn from other assessments, not evidence about this app: confirm it here before you rely on it.`, '',
+  '## Apps in the group', '',
+  t(siblings.map(s => [s.app, s.display_name || s.app, s.generated + (s.source.stale ? ' **stale**' : ''), (s.commit || '').slice(0, 8), Object.entries(s.stages || {}).filter(([, v]) => v === 'done').map(([k]) => k).join(', '), s.security && s.security.grade ? `${s.security.score} ${s.security.grade}` : '–', s.source.file]),
+    ['App', 'Name', 'Card date', 'Product commit', 'Stages done', 'Security', 'Source']), '',
+  ...(skipped.length ? ['Not included: ' + skipped.map(s => `${s.app} (${s.why})`).join('; ') + '.', ''] : []),
+  ...(mine ? [] : ['This app has no `analysis/app-card.json` yet, so overlaps with it cannot be shown. Run `eci-app-card` after Stage A.', '']),
+  '## Shared integrations', '', t(shared.integrations.map(e => [e.name, e.apps.length, appsCell(e)]), ['Integration', 'Apps', 'Which']), '',
+  '## Shared databases, stack and components', '',
+  t([...shared.databases.map(e => ['Database', e.name, appsCell(e)]), ...shared.stack.map(e => ['Stack', e.name, appsCell(e)]), ...shared.shared_components.map(e => ['Component', e.name, appsCell(e)]), ...shared.key_packages.map(e => ['Package', e.name, appsCell(e)])], ['Kind', 'Name', 'Apps (version)']), '',
+  '## Version spread', '', t(spread.map(e => [e.name, appsCell(e)]), ['Item', 'Versions by app']), '',
+  '## Finding areas this app shares with others', '', t(commonAreas.map(x => [x.area, x.apps.join(', ')]), ['Area', 'Other apps with open findings there']), '',
+  '## Learned elsewhere: suggestions in the same areas', '',
+  t(learned.slice(0, 40).map(s => [s.app, s.id, s.area, s.title, s.priority || '', s.status, s.card_date + (s.stale ? ' **stale**' : '')]), ['App', 'Suggestion', 'Area', 'Title', 'Priority', 'Status', 'Card date']), '',
+  '## Lessons from other apps', '', t(lessons.slice(0, 40).map(l => [l.app, l.text, l.evidence, l.card_date + (l.stale ? ' **stale**' : '')]), ['App', 'Lesson', 'Evidence (in that app)', 'Card date']), ''];
+
+// slide.json — apps × the most shared items (integrations first, then databases and stack).
+const cols = [...withMe(shared.integrations), ...withMe(shared.databases), ...withMe(shared.stack), ...shared.integrations, ...shared.databases].filter((e, i, arr) => arr.indexOf(e) === i).slice(0, 8);
+const rowsApps = [me, ...siblings.map(s => s.app)].slice(0, 10);
+const slide = cols.length >= 2 && rowsApps.length >= 2 ? { type: 'matrix', title: `What ${me} shares with the other ${group} apps`,
+  lede: `${siblings.length} other approved app(s) with a card; ${shared.integrations.length} shared integration(s), ${spread.length} item(s) on different versions.`,
+  columns: cols.map(e => e.name), rows: rowsApps.map(ap => ({ label: ap, cells: cols.map(e => e.apps.some(x => x.app === ap) ? '✓' : '–') })),
+  note: `From the app cards on origin/${G.MAIN} at ${index.main}; ✓ = the app uses it.` } : null;
+
+fs.mkdirSync(OUT, { recursive: true });
+L.writeFileSafe(path.join(OUT, 'index.json'), JSON.stringify(index, null, 1) + '\n');
+L.writeFileSafe(path.join(OUT, 'overlap.md'), md.join('\n'));
+if (slide) L.writeFileSafe(path.join(OUT, 'slide.json'), JSON.stringify(slide, null, 1) + '\n'); else { try { fs.unlinkSync(path.join(OUT, 'slide.json')); } catch {} }
+if (a.json) { console.log(JSON.stringify(index, null, 1)); process.exit(0); }
+console.log(`OK  group ${group}: ${siblings.length} sibling card(s) read from ${G.MAIN} ${index.main}${skipped.length ? `, ${skipped.length} without a card` : ''}; ${shared.integrations.length} shared integration(s), ${spread.length} version spread(s), ${learned.length} suggestion(s) learned elsewhere${slide ? '; slide.json written' : ''}`);
+const stale = siblings.filter(s => s.source.stale).map(s => s.app);
+if (stale.length) console.log(`NOTE  stale card(s) (older than ${STALE} days): ${stale.join(', ')}`);

@@ -12,6 +12,9 @@ eci-analyze-app **suggests; it never changes the product** (shared rule 21). Thi
 
 If the user asked you to **fix, change, patch, upgrade or refactor** something: say in one line that eci-analyze-app is advisory and does not change the product, then give the suggestion for exactly what they asked (problem, evidence, suggested change with an illustration labelled "Suggested change (not applied)", effort, risk, acceptance checks, draft Jira ticket) and offer to add it to the register. Do not edit the product, even a one-line change. The team can make the change themselves, outside the plugin.
 
+## Group gate (first, every time)
+Run `eci-group-sync` in the app folder (PowerShell or not on PATH: `node "${CLAUDE_PLUGIN_ROOT}/bin/eci-group-sync"`). If it exits 3 (STOP), show its lines, including "Please contact the team/admin to get access to the repo.", and stop here: do nothing else. Otherwise show its NOTE lines (main ahead of this checkout, on main, other branches changing this app) and run `eci-group-index` so what the other apps know is current (shared rules 22 and 23, `${CLAUDE_PLUGIN_ROOT}/references/group-repos.md`). When you finish, run `eci-app-card` and `eci-group-index` again, and remind the user in one line to review `git diff`, commit on a branch, push and open a pull request for the admin.
+
 ## Steps
 
 1. **Find the assessment**: `analysis/state.json` in this folder or its parents. If none exists, say so, and offer either `/eci-analyze-app:start` (full assessment) or a scoped run: the user names an area or module and you assess only that, from the code, with the method of the matching procedure step (catalog in `skills/ask/references/question-catalog.md`), before suggesting. Read `inputs.yaml` (constraints, audience, Jira projects) and the existing register `analysis/suggestions/suggestions.json` if any. Check the clean copy is at the assessed commit; if the code has moved on, say so and offer `/eci-analyze-app:delta` first.

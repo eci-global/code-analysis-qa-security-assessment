@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+// eci-app-card — writes analysis/app-card.json, the small, stable summary of one app that the other apps in its
+// group read (shared rule 23). It merges what Claude wrote in analysis/app-profile.json (stack, databases,
+// hosting, integrations, shared components, modules, lessons, traps; the fields are in
+// references/group-repos.md) with numbers the stages already produced (state.json, findings, security score,
+// suggestions, runbook steps). Every stage runs it before it finishes. The card goes into the group repo with
+// the rest of the analysis and is reviewed in the pull request.
+//
+// USAGE
+//   eci-app-card [<work_dir>]          write analysis/app-card.json (default: the work folder found from here)
+//   eci-app-card --check <card.json>   validate a card (CI in the group repo); exit 1 on errors
+// EXIT 0 = written or valid (warnings printed); 1 = invalid; 2 = no work folder.
+'use strict';
+const fs = require('fs'), path = require('path');
+const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
+const G = require(path.join(__dirname, '..', 'tools', 'eci-group.js'));
+const a = L.args(process.argv.slice(2));
+const SCHEMA = 'eci-app-card/1';
+const rj = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const VER = (rj(path.join(L.PLUGIN_ROOT, '.claude-plugin', 'plugin.json')) || {}).version || '';
+
+// The schema check is shared by the writer and by --check (CI).
+const LISTS = ['stack', 'databases', 'hosting', 'integrations', 'shared_components', 'key_packages', 'modules', 'lessons', 'traps', 'top_findings', 'top_suggestions'];
+function validate(c) {
+  const e = [];
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return ['the card is not a JSON object'];
+  if (c.schema !== SCHEMA) e.push(`schema must be "${SCHEMA}"`);
+  if (!G.APP_KEY.test(String(c.app || ''))) e.push('app must be the app folder name (lower case letters, digits and -)');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(c.generated || ''))) e.push('generated must be YYYY-MM-DD');
+  for (const k of LISTS) if (c[k] != null && !Array.isArray(c[k])) e.push(`${k} must be a list`);
+  for (const k of ['stack', 'databases', 'integrations', 'shared_components', 'key_packages', 'modules']) (c[k] || []).forEach((x, i) => { if (!x || typeof x !== 'object' || !String(x.name || x.engine || '').trim()) e.push(`${k}[${i}] needs a name`); });
+  for (const k of ['lessons', 'traps']) (c[k] || []).forEach((x, i) => { if (!x || !String(x.text || '').trim()) e.push(`${k}[${i}] needs text`); else if (!String(x.evidence || '').trim()) e.push(`${k}[${i}] needs evidence (path:line, a finding or suggestion id, or a document section)`); });
+  const hits = L.scanText(JSON.stringify(c, null, 1), 'app-card.json').filter(h => h.level === 'block');
+  if (hits.length) e.push(`${hits.length} secret-shaped value(s) (shared rule 3): ` + hits.slice(0, 5).map(h => `line ${h.line} ${h.type}`).join('; '));
+  return e;
+}
+
+if (a.check) {
+  const f = path.resolve(a.check === true ? a._[0] || 'analysis/app-card.json' : a.check);
+  const c = rj(f); const e = c ? validate(c) : [`${f} is missing or not valid JSON`];
+  if (e.length) { for (const x of e) console.log('ERROR  ' + x); process.exit(1); }
+  console.log(`OK  ${path.basename(path.dirname(path.dirname(f)))}: valid ${SCHEMA}`); process.exit(0);
+}
+
+const W = a._[0] ? path.resolve(a._[0]) : L.findWorkDir();
+if (!W || !fs.existsSync(path.join(W, 'analysis'))) { console.error('No assessment folder found (analysis/).'); process.exit(2); }
+const A = path.join(W, 'analysis');
+const pick = (...ps) => ps.map(p => path.join(A, p)).find(f => fs.existsSync(f));
+function csv(f) {
+  if (!f) return null;
+  const rows = [], t = fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, ''); let row = [], cell = '', q = false;
+  for (let i = 0; i < t.length; i++) { const ch = t[i];
+    if (q) { if (ch === '"' && t[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') q = false; else cell += ch; }
+    else if (ch === '"') q = true; else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch; }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  const h = (rows.shift() || []).map(s => s.trim().toLowerCase());
+  return rows.filter(r => r.some(x => x.trim())).map(r => Object.fromEntries(h.map((k, i) => [k, (r[i] || '').trim()])));
+}
+const warn = [];
+const inputs = L.readInputs(W), common = inputs.common || {};
+const root = G.findGroupRoot(W);
+const app = root ? G.appKeyFor(root, W) : String(common.product_name || path.basename(W)).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+const meta = (root && rj(path.join(root, app, G.APP_FILE))) || {};
+const group = root ? (rj(path.join(root, G.GROUP_FILE)) || {}).group || null : null;
+const state = rj(path.join(A, 'state.json')) || {};
+const profile = rj(path.join(A, 'app-profile.json'));
+if (!profile) warn.push('analysis/app-profile.json is missing: write it at the end of Stage A (references/group-repos.md) so other apps learn this app\'s stack, integrations and lessons');
+
+// Numbers the stages already produced.
+let F = rj(path.join(A, 'security', 'data', 'findings.json')); F = Array.isArray(F) ? F : (F && F.findings) || null;
+const closed = f => /^(fixed|closed|rejected|resolved|false positive)$/i.test(String(f.status || '').trim());
+const SEV = ['Critical', 'High', 'Medium', 'Low'];
+const openF = F ? F.filter(f => !closed(f)) : null;
+const score = rj(path.join(A, 'security', 'data', 'score.json'));
+let S = rj(path.join(A, 'suggestions', 'suggestions.json')); S = Array.isArray(S) ? S : (S && S.suggestions) || null;
+const PRI = { Now: 0, Next: 1, Later: 2 }, IMP = { High: 0, Medium: 1, Low: 2 };
+const liveS = S ? S.filter(s => !s.status || s.status === 'open' || s.status === 'accepted') : null;
+const steps = csv(pick('runbook/steps.csv', 'source/runbook/steps.csv'));
+const ints = csv(pick('integrations/out/integrations.csv', 'source/integrations/out/integrations.csv'));
+const P = profile || {};
+const list = k => Array.isArray(P[k]) ? P[k] : [];
+let integrations = list('integrations');
+if (!integrations.length && ints) integrations = ints.map(r => ({ id: r.id || r.int_id || '', name: r.name || r.system || r.integration || r.partner || '', kind: r.kind || r.type || r.protocol || '', direction: r.direction || '' })).filter(x => x.name).slice(0, 60);
+
+const card = {
+  schema: SCHEMA, app, display_name: meta.display_name || common.app_name || app, group,
+  generated: new Date().toISOString().slice(0, 10), plugin_version: VER,
+  commit: state.commit || '', product_line: common.product_line || null,
+  stages: Object.fromEntries(Object.entries(state.stages || {}).map(([k, v]) => [k, (v && v.status) || v || 'pending'])),
+  summary: P.summary || '', tenancy: P.tenancy || null,
+  stack: list('stack'), databases: list('databases'), hosting: list('hosting'), integrations,
+  shared_components: list('shared_components'), key_packages: list('key_packages'), modules: list('modules'),
+  security: F ? { score: score ? score.overall : null, grade: score ? score.grade : null,
+    open_by_severity: SEV.reduce((o, s) => (o[s] = openF.filter(f => f.severity === s).length, o), {}),
+    open_by_area: openF.reduce((o, f) => (o[f.area || 'OTHER'] = (o[f.area || 'OTHER'] || 0) + 1, o), {}) } : null,
+  top_findings: openF ? openF.slice().sort((x, y) => SEV.indexOf(x.severity) - SEV.indexOf(y.severity)).slice(0, 15)
+    .map(f => ({ id: f.id, title: f.title, severity: f.severity, area: f.area || null, verified: f.verified || null })) : [],
+  suggestions: liveS ? liveS.reduce((o, s) => (o[s.priority || 'unranked'] = (o[s.priority || 'unranked'] || 0) + 1, o), { total: liveS.length }) : null,
+  top_suggestions: liveS ? liveS.slice().sort((x, y) => (PRI[x.priority] ?? 3) - (PRI[y.priority] ?? 3) || (IMP[x.impact] ?? 3) - (IMP[y.impact] ?? 3)).slice(0, 15)
+    .map(s => ({ id: s.id, area: s.area, title: s.title, impact: s.impact, effort: s.effort, priority: s.priority || null, status: s.status || 'open' })) : [],
+  runbook: steps ? steps.reduce((o, r) => { const k = (r.status || 'unknown').toLowerCase(); o[k] = (o[k] || 0) + 1; o.total++; return o; }, { total: 0 }) : null,
+  lessons: list('lessons'), traps: list('traps'),
+};
+const errs = validate(card);
+if (errs.length) { for (const x of errs) console.log('ERROR  ' + x); console.log('Fix analysis/app-profile.json and run eci-app-card again.'); process.exit(1); }
+L.writeFileSafe(path.join(A, 'app-card.json'), JSON.stringify(card, null, 1) + '\n');
+console.log(`OK  analysis/app-card.json for ${app}${group ? ` (group ${group})` : ''}: ${card.stack.length} stack, ${card.integrations.length} integrations, ${card.top_findings.length} findings, ${card.top_suggestions.length} suggestions, ${card.lessons.length} lessons`);
+if (!root) warn.push('this work folder is not inside a group clone: the card is written, but no other app can read it until the analysis lives in the group repo');
+for (const w of warn) console.log('WARN  ' + w);

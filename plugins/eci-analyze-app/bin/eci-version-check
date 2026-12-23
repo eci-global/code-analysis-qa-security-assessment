@@ -11,10 +11,12 @@
 //   - running version (this plugin's .claude-plugin/plugin.json) vs the local copy of the marketplace
 //     (~/.claude/plugins/marketplaces/<any>/plugins/eci-analyze-app), which /plugin marketplace update refreshes;
 //   - another enabled copy of the plugin under an old name (analyze-app) in installed_plugins.json;
+//   - the group and app when the work folder is in a group clone (shared rule 22);
 //   - the version that built the existing master (<html data-eci-version>) and state.json plugin_version.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
 const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
+const G = require(path.join(__dirname, '..', 'tools', 'eci-group.js'));
 const a = L.args(process.argv.slice(2));
 const rj = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const cmp = (x, y) => { const p = s => String(s || '0').split(/[.-]/).map(n => parseInt(n, 10) || 0); const A = p(x), B = p(y);
@@ -22,7 +24,7 @@ const cmp = (x, y) => { const p = s => String(s || '0').split(/[.-]/).map(n => p
 const running = (rj(path.join(L.PLUGIN_ROOT, '.claude-plugin', 'plugin.json')) || {}).version || '';
 const home = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const plugDir = path.join(home, 'plugins');
-const r = { running, marketplace: null, marketplace_name: null, old_names: [], master: null, state: null, warnings: [] };
+const r = { running, marketplace: null, marketplace_name: null, old_names: [], master: null, state: null, group: null, app: null, warnings: [] };
 
 // newest copy in any local marketplace clone
 try { for (const m of fs.readdirSync(path.join(plugDir, 'marketplaces'))) {
@@ -38,6 +40,7 @@ if (r.old_names.length) r.warnings.push(`an old copy is still installed under th
 // what built the existing assessment
 const W = a._[0] ? path.resolve(a._[0]) : L.findWorkDir();
 if (W) { const A = path.join(W, 'analysis');
+  const gr = G.findGroupRoot(W); if (gr) { r.group = (rj(path.join(gr, G.GROUP_FILE)) || {}).group || null; r.app = G.appKeyFor(gr, W) || null; }
   const st = rj(path.join(A, 'state.json')); if (st && st.plugin_version) r.state = st.plugin_version;
   let out = (rj(path.join(A, 'master.json')) || {}).output; let mf = out && path.resolve(A, out);
   if (!mf || !fs.existsSync(mf)) { try { const c = fs.readdirSync(A).filter(f => /-End-to-End-Analysis\.html$/.test(f)); mf = c.length ? path.join(A, c[0]) : null; } catch { mf = null; } }
@@ -50,7 +53,7 @@ if (W) { const A = path.join(W, 'analysis');
 }
 
 if (a.json) { console.log(JSON.stringify(r, null, 1)); process.exit(0); }
-if (!r.warnings.length) console.log(`OK  eci-analyze-app ${running}${r.marketplace ? ` (newest on this machine: ${r.marketplace})` : ''}${r.master ? `; master built with ${r.master}` : ''}`);
+if (!r.warnings.length) console.log(`OK  eci-analyze-app ${running}${r.marketplace ? ` (newest on this machine: ${r.marketplace})` : ''}${r.master ? `; master built with ${r.master}` : ''}${r.group ? `; group ${r.group}, app ${r.app}` : ''}`);
 for (const w of r.warnings) console.log('WARN  ' + w);
 if (r.warnings.some(w => /update the plugin|uninstall/.test(w)))
   console.log('To update: run /plugin marketplace update ' + (r.marketplace_name || 'eci-code-assessment') + ', then update eci-analyze-app in /plugin (Installed tab), and restart Claude Code.');

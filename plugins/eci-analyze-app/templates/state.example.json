@@ -1,9 +1,8 @@
 {
-  "plugin_version": "0.27.0",
+  "plugin_version": "0.28.0",
   "status": "running",
   "started": "",
   "updated": "",
-  "work_dir": "",
   "inputs_file": "analysis/inputs.yaml",
   "commit": "",
   "stages": {

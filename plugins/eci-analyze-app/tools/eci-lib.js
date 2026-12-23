@@ -26,10 +26,15 @@ function findWorkDir(start) {
   }
 }
 
-// Minimal reader for inputs.yaml: two levels (section: / key: value), comments and quotes stripped.
+// Minimal reader for inputs.yaml: two levels (section: / key: value), comments and quotes stripped. The git-ignored
+// analysis/inputs.local.yaml (machine-specific values in a group repo, shared rule 22) is read after it and wins.
 function readInputs(workDir) {
-  const f = path.join(workDir, 'analysis', 'inputs.yaml');
-  const out = {}; if (!fs.existsSync(f)) return out;
+  const out = {};
+  for (const name of ['inputs.yaml', 'inputs.local.yaml']) readYaml2(path.join(workDir, 'analysis', name), out);
+  return out;
+}
+function readYaml2(f, out) {
+  if (!fs.existsSync(f)) return out;
   let sec = null;
   for (const raw of fs.readFileSync(f, 'utf8').split(/\r?\n/)) {
     const line = raw.replace(/\s+#.*$/, '').replace(/^#.*$/, '');

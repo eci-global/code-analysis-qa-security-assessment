@@ -170,6 +170,59 @@ check "eci-jira-insights writes the trace matrix" "$(grep -c "^ABC-" "$JC/analys
 (cd "$JC" && node -e 'const f="analysis/jira/tickets.json",d=require("./"+f);d.tickets[0].description="copied ticket text";require("fs").writeFileSync(f,JSON.stringify(d))' && node "$P/bin/eci-jira-check" >/dev/null 2>&1); check "eci-jira-check refuses ticket text in the records" "$?" "1"
 (cd "$JC" && node "$P/bin/eci-jira-insights" >/dev/null 2>&1); check "eci-jira-insights refuses ticket text in the records" "$?" "1"
 
+# ---------- group repos (shared rules 22 and 23): a local bare repo stands in for github.com/eci-global/<repo> ----------
+GR="$T/group"; mkdir -p "$GR" && git init -q --bare -b main "$GR/origin.git"
+GA() { git -c user.email=t@t -c user.name=admin -c core.autocrlf=false "$@"; }
+GA init -q -b main "$GR/seed" && (cd "$GR/seed" && cp -r "$P/templates/group-repo/." . && rm -rf docs/admin.md \
+  && printf '{"group":"test-group","admins":["admin"]}\n' > .eci-group.json \
+  && mkdir -p alpha beta && printf '{"app":"alpha","display_name":"Alpha"}\n' > alpha/.eci-app.json && printf '{"app":"beta"}\n' > beta/.eci-app.json \
+  && mkdir -p beta/analysis && printf '{"schema":"eci-app-card/1","app":"beta","generated":"2026-12-01","stack":[{"name":".NET Framework","version":"4.6.1"}],"databases":[{"name":"SQL Server","version":"2016"}],"integrations":[{"name":"Tax Service"}],"top_suggestions":[{"id":"SG-INTEG-001","area":"INTEG","title":"Retry tax calls","priority":"Now","status":"open"}],"lessons":[{"text":"Tax calls need backoff","evidence":"src/Tax.cs:40"}]}\n' > beta/analysis/app-card.json \
+  && GA add -A && GA commit -qm seed && GA push -q "$GR/origin.git" main) >/dev/null 2>&1
+ORIGIN="$(cd "$GR/origin.git" && (pwd -W 2>/dev/null || pwd))"
+git clone -q "$GR/origin.git" "$GR/clone" 2>/dev/null && git -C "$GR/clone" config remote.origin.url https://github.com/eci-global/test-group.git && git -C "$GR/clone" config url."$ORIGIN".insteadOf https://github.com/eci-global/test-group.git
+C="$GR/clone"
+out=$(node "$P/bin/eci-group-sync" "$C/alpha" | head -1 | cut -c1-34); check "eci-group-sync allows an approved app" "$out" "OK  alpha is approved in group tes"
+mkdir -p "$C/gamma"; node "$P/bin/eci-group-sync" "$C/gamma" > "$T/g.txt"; check "eci-group-sync stops an app with no approved folder (exit 3)" "$?" "3"
+check "eci-group-sync says to contact the admin" "$(grep -c 'Please contact the team/admin to get access to the repo.' "$T/g.txt")" "1"
+mkdir -p "$C/gamma" && printf '{"app":"gamma"}\n' > "$C/gamma/.eci-app.json"; node "$P/bin/eci-group-sync" "$C/gamma" >/dev/null; check "a local .eci-app.json that is not on main does not pass" "$?" "3"
+node "$P/bin/eci-group-sync" "$T" >/dev/null; check "eci-group-sync stops outside a group clone" "$?" "3"
+git -C "$C" config remote.origin.url https://github.com/someone-else/test-group.git; node "$P/bin/eci-group-sync" "$C/alpha" --no-fetch >/dev/null; check "eci-group-sync stops a repo outside eci-global" "$?" "3"
+git -C "$C" config remote.origin.url https://github.com/eci-global/test-group.git
+git -C "$C" config url."$ORIGIN-missing".insteadOf https://github.com/eci-global/test-group.git; git -C "$C" config --unset url."$ORIGIN".insteadOf
+node "$P/bin/eci-group-sync" "$C/alpha" >/dev/null 2>&1; check "eci-group-sync stops when the repo cannot be read" "$?" "3"
+git -C "$C" config --unset url."$ORIGIN-missing".insteadOf; git -C "$C" config url."$ORIGIN".insteadOf https://github.com/eci-global/test-group.git
+check "eci-group-sync --list shows the approved apps" "$(node "$P/bin/eci-group-sync" "$C" --list | tail -2 | tr -d ' ' | tr '\n' ,)" "alpha,beta,"
+# someone else's branch changes beta; main moves on for alpha
+(cd "$GR/seed" && GA switch -q -c beta/update && printf 'x\n' > beta/analysis/notes.md && GA add -A && GA commit -qm b && GA push -q "$GR/origin.git" beta/update \
+  && GA switch -q main && printf '# a\n' > alpha/README.md && GA add -A && GA commit -qm a && GA push -q "$GR/origin.git" main) >/dev/null 2>&1
+node "$P/bin/eci-group-sync" "$C/beta" > "$T/g.txt"; check "eci-group-sync names another branch changing the app" "$(grep -c 'beta/update (admin' "$T/g.txt")" "1"
+node "$P/bin/eci-group-sync" "$C/alpha" > "$T/g.txt"; check "eci-group-sync says main is ahead for the app" "$(grep -c '1 newer commit' "$T/g.txt")" "1"
+# app card and index
+mkdir -p "$C/alpha/analysis/security/data" && printf '{"commit":"abc12345","stages":{"analysis":{"status":"done"}}}\n' > "$C/alpha/analysis/state.json"
+printf '{"stack":[{"name":".NET Framework","version":"4.8"}],"databases":[{"name":"SQL Server","version":"2019"}],"integrations":[{"id":"INT-01","name":"Tax Service"}],"lessons":[{"text":"Nightly job locks tables","evidence":"jobs/Nightly.cs:12"}]}\n' > "$C/alpha/analysis/app-profile.json"
+printf '[{"id":"V01","title":"SQL from input","severity":"High","area":"INPUT"}]\n' > "$C/alpha/analysis/security/data/findings.json"
+(cd "$C/alpha" && node "$P/bin/eci-app-card" >/dev/null); check "eci-app-card writes the card" "$(node -e 'const c=require(process.argv[1]);console.log(c.app,c.group,c.stack.length,c.security.open_by_severity.High)' "$C/alpha/analysis/app-card.json")" "alpha test-group 1 1"
+node "$P/bin/eci-app-card" --check "$C/alpha/analysis/app-card.json" >/dev/null; check "eci-app-card --check accepts a valid card" "$?" "0"
+printf '{"schema":"eci-app-card/1","app":"x","generated":"2026-12-01","lessons":[{"text":"no evidence"}]}\n' > "$T/bad-card.json"; node "$P/bin/eci-app-card" --check "$T/bad-card.json" >/dev/null; check "eci-app-card --check refuses a lesson without evidence" "$?" "1"
+printf '{"stack":[{"name":"Thing","notes":"key AKIAIOSFODNN7EXAMPLE"}]}\n' > "$C/alpha/analysis/app-profile.json"; (cd "$C/alpha" && node "$P/bin/eci-app-card" >/dev/null 2>&1); check "eci-app-card refuses a secret in the profile" "$?" "1"
+printf '{"stack":[{"name":".NET Framework","version":"4.8"}],"databases":[{"name":"SQL Server","version":"2019"}],"integrations":[{"id":"INT-01","name":"Tax Service"}],"lessons":[{"text":"Nightly job locks tables","evidence":"jobs/Nightly.cs:12"}]}\n' > "$C/alpha/analysis/app-profile.json"; (cd "$C/alpha" && node "$P/bin/eci-app-card" >/dev/null)
+printf '{"schema":"eci-app-card/1","app":"beta","generated":"2026-12-02","integrations":[{"name":"Unmerged Service"}]}\n' > "$C/beta/analysis/app-card.json"
+(cd "$C/alpha" && node "$P/bin/eci-group-index" >/dev/null); IX="$C/alpha/analysis/group"
+check "eci-group-index finds the shared integration" "$(node -e 'const i=require(process.argv[1]);console.log(i.shared.integrations.map(x=>x.name).join())' "$IX/index.json")" "Tax Service"
+check "eci-group-index reads main only (not the working copy)" "$(grep -c 'Unmerged Service' "$IX/overlap.md")" "0"
+check "eci-group-index lists suggestions learned elsewhere" "$(grep -c 'SG-INTEG-001' "$IX/overlap.md")" "1"
+check "eci-group-index writes a matrix slide" "$(node -e 'console.log(require(process.argv[1]).type)' "$IX/slide.json")" "matrix"
+(cd "$C/alpha" && node "$P/bin/eci-check-outputs" . --ci > "$T/co.txt"); check "eci-check-outputs: reports only (code and local files git-ignored) in the group repo" "$(grep -c 'PASS  Group repo: code and local-only files are git-ignored, reports are not' "$T/co.txt")" "1"
+check "eci-check-outputs: app card valid" "$(grep -c 'PASS  App card for the group' "$T/co.txt")" "1"
+# the template's pull-request check
+(cd "$GR/seed" && GA switch -q -c alpha/pr main && printf 'y\n' > alpha/notes.md && printf 'z\n' > beta/notes.md && GA add -A && GA commit -qm two) >/dev/null 2>&1
+(cd "$GR/seed" && BASE_SHA=$(git rev-parse main) ACTOR=someone node .github/scripts/eci-pr-check.js >/dev/null); check "group PR check refuses two apps in one pull request" "$?" "1"
+(cd "$GR/seed" && GA reset -q --hard HEAD~1 && printf 'y\n' > alpha/notes.md && GA add -A && GA commit -qm one && BASE_SHA=$(git rev-parse main) ACTOR=someone node .github/scripts/eci-pr-check.js | tail -1) > "$T/pr.txt" 2>/dev/null; check "group PR check accepts one approved app" "$(cat "$T/pr.txt")" "APP=alpha"
+(cd "$GR/seed" && printf 'x\n' >> README.md && printf '{}' > alpha/.eci-app.json && GA add -A && GA commit -qm repo && BASE_SHA=$(git rev-parse main) ACTOR=someone node .github/scripts/eci-pr-check.js > "$T/pr.txt"); check "group PR check refuses repo files and approval changes" "$(grep -c '^ERROR' "$T/pr.txt")" "2"
+(cd "$GR/seed" && BASE_SHA=$(git rev-parse main) ACTOR=admin node .github/scripts/eci-pr-check.js >/dev/null); check "group PR check lets an admin change the repo" "$?" "0"
+(cd "$GR/seed" && GA reset -q --hard main && GA switch -q -c alpha/code && mkdir -p alpha/analysis/tools && printf "x\n" > alpha/analysis/tools/scan.ps1 && printf "# r\n" > alpha/analysis/report.md && GA add -f -A && GA commit -qm code && BASE_SHA=$(git rev-parse main) ACTOR=someone node .github/scripts/eci-pr-check.js > "$T/pr.txt"); check "group PR check refuses generated code, even force-added" "$(grep -c "^ERROR  alpha/analysis/tools/scan.ps1" "$T/pr.txt")" "1"
+check "group repo .gitignore keeps scripts out and reports in" "$(cd "$GR/seed" && git check-ignore -q --no-index alpha/analysis/tools/scan.ps1 && ! git check-ignore -q --no-index alpha/analysis/Alpha-End-to-End-Analysis.html && echo yes)" "yes"
+
 node "$P/tests/check-agents.js" >/dev/null; check "agents/ files are valid and match the parallel plan" "$?" "0"
 
 check "question catalog has 15 categories" "$(grep -c '^## [0-9]' "$P/skills/ask/references/question-catalog.md")" "15"

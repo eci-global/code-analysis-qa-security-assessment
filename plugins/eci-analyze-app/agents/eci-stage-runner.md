@@ -16,6 +16,7 @@ You run ONE stage of an ECI application assessment from start to finish while th
 2. Read `analysis/inputs.yaml` and the earlier stages' outputs the procedure needs.
 
 ## Rules
+- **Group repo (shared rules 22 and 23):** write only inside the app folder you were given; sibling apps and the group repo's own files are read-only (the guard blocks writes there). Read other apps only through `analysis/group/` and `git show origin/main:<app>/...`, cite them, and never copy their findings or suggestions. Never commit, push, pull or merge.
 - Follow the stage procedure step by step, using the plugin's tools (shared rule 17) and its `eci-step-worker`, `eci-module-reader`, `eci-finding-verifier`, `eci-flowchart-author` and `eci-doc-reviewer` agents for the parallel parts.
 - Write your stage's own folders only (for Stage S: `analysis/security/`). Keep progress in `analysis/state/<stage>.json` (same shape as one entry of state.json's `stages`); never write `analysis/state.json`, `analysis/master.json`, `analysis/deck/slides.json` or the usage record; the main session merges them.
 - Never ask the user anything, never install, sign in or run the product unless the brief says it was approved. Record anything that needs the user under Gaps.

@@ -1,17 +1,17 @@
 # Assessment inputs (filled by the interview; edit by hand or run /eci-analyze-app:inputs again)
 # Never put passwords, keys or tokens in this file.
-plugin_version: 0.27.0
+plugin_version: 0.28.0
 updated: 2026-01-01
 
 common:
-  product_name: Acme-App
+  product_name: acme-app        # the app key: the app's folder name in the group repo (never typed)
   app_name: Acme App
   repo_url: https://github.com/eci-global/acme-app.git   # any git clone URL (https or ssh)
   repo_web_url: https://github.com/eci-global/acme-app   # derived: clone URL without .git
   # repo_link_template: "{repo}/src/{commit}/{path}#L{line}"   # only for hosts the plugin cannot detect; also {end}
   branch: main
-  work_dir: ~/assessments/acme-app   # on Windows e.g. C:/Users/<you>/assessments/acme-app
-  local_checkout: none
+  # work_dir is not stored: it is always the app's folder in the group clone (<clone>/<app>/)
+  # local_checkout and db_readonly_copy are machine-specific: keep them in analysis/inputs.local.yaml (git-ignored)
   audience: Engineering leadership and product owner
   lore_repo: find it
   jira_projects: find them
@@ -20,7 +20,6 @@ common:
   runbook_audience: both         # both | developers | operations | none
   parallel: auto                 # auto | off  (run independent steps at the same time with sub-agents; shared rule 18)
   max_parallel: 8                # most sub-agents running at once
-  db_readonly_copy: none          # non-production, read-only copy only: connection target and sign-in method; never a password
   eci_logo: ${CLAUDE_PLUGIN_ROOT}/assets   # eci-logo.png (light), eci-logo-dark.png (dark); shipped with the plugin
 
 security:

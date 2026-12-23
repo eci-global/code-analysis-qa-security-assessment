@@ -1,0 +1,68 @@
+name: eci-group-check
+# Pull-request checks for an eci-analyze-app group repo (shared rule 22). Make it a required check on main.
+# Needs one repository secret, ECI_PLUGIN_READ_TOKEN: a fine-grained token with read access to
+# eci-global/code-analysis-qa-security-assessment (the plugin's tools run here exactly as on analysts' machines).
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the group repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Scope (one approved app per pull request; only admins change the repo itself)
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ACTOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          node .github/scripts/eci-pr-check.js | tee scope.txt
+          echo "app=$(grep '^APP=' scope.txt | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the plugin
+        if: steps.scope.outputs.app != ''
+        uses: actions/checkout@v4
+        with:
+          repository: eci-global/code-analysis-qa-security-assessment
+          token: ${{ secrets.ECI_PLUGIN_READ_TOKEN }}
+          path: .eci-plugin
+
+      - name: Analysis checks (secret scan, findings, runbook, suggestions, app card)
+        if: steps.scope.outputs.app != ''
+        env:
+          APP: ${{ steps.scope.outputs.app }}
+        run: |
+          P=.eci-plugin/plugins/eci-analyze-app/bin
+          test -d "$APP/analysis" || { echo "no analysis/ in $APP yet"; exit 0; }
+          node $P/eci-secret-scan "$APP/analysis"
+          node $P/eci-check-outputs "$APP" --ci
+
+      - name: Build the master HTML (download it from the run's artifacts)
+        if: steps.scope.outputs.app != ''
+        env:
+          APP: ${{ steps.scope.outputs.app }}
+        run: |
+          P=.eci-plugin/plugins/eci-analyze-app/bin
+          if [ -f "$APP/analysis/master.json" ]; then (cd "$APP" && node "../$P/eci-build-master" analysis/master.json); else echo "no master.json (markdown-only analysis)"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: steps.scope.outputs.app != ''
+        with:
+          name: ${{ steps.scope.outputs.app }}-master
+          path: ${{ steps.scope.outputs.app }}/analysis/*-End-to-End-Analysis.html
+          if-no-files-found: ignore
+          retention-days: 14

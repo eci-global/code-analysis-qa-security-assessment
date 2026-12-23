@@ -129,13 +129,27 @@ The official ECI logo ships with the plugin (`plugins/eci-analyze-app/assets/`),
 
 | | Step |
 |:-:|---|
-| 📁 | Open a folder in Claude Code: an empty folder for the assessment, or your checkout of the repository |
-| ⌨️ | Type **`/eci-analyze-app:start`** (optionally followed by the repo URL) |
+| 📁 | Open your app's folder in a clone of your group repo (`<group-repo>/<app>/`), or any folder if you have not cloned it yet |
+| ⌨️ | Type **`/eci-analyze-app:start`** (or `/eci-analyze-app:start <group repo URL>` to clone it first). The plugin works only on apps the admin has approved in the group repo |
 | 💬 | Answer the questions: clickable options, about 2 minutes, including the report format (markdown, HTML or both) |
 | ✅ | After each stage, read the summary and click **Continue**, **Stop here** or **Re-run** |
 | 📊 | Open the reports it gives you at the end: the master HTML, the markdown files, or both |
 
-Close the app any time and type `/eci-analyze-app:start` in the same folder to carry on where you stopped.
+Close the app any time and type `/eci-analyze-app:start` in the same folder to carry on where you stopped. When a stage is done, review `git diff`, commit on a branch, push and open a pull request; the admin merges it, and the whole team (and the plugin, for the other apps) sees it.
+
+## Group repos: one shared assessment per app
+
+Each product group (for example field services) keeps its assessments in one private GitHub repo under `eci-global`, one folder per app. The folder name is the app's key, and only the admin adds an app (by committing `<app>/.eci-app.json` to `main`).
+
+| | |
+|:-:|---|
+| 🔐 | **Approved apps only.** Every command first checks with GitHub (`eci-group-sync`). No access to the repo, or no approved folder for the app: the plugin stops with "Please contact the team/admin to get access to the repo." |
+| 📄 | **Reports only, never code.** The repo holds the master HTML, the markdown reports and their data and images. The reports link to the product's source on GitHub or Azure DevOps; the product's code and the scripts and tests the plugin generates stay on the analyst's machine. |
+| 🤝 | **One copy, reviewed.** Analysts work in the app's folder on a branch and open pull requests; the admin approves what reaches `main`. The plugin says when `main` has newer work for the app and when someone else's branch is already changing it. It never commits, pushes or merges itself. |
+| 🧠 | **Learns from the other apps.** Each app publishes a small card (`analysis/app-card.json`: stack, databases, integrations, shared components, scores, top suggestions, lessons, traps). The plugin reads the approved cards of every other app in the group and shows what they share and what they learned in the master's **Group** view; the advice cites the other app, file and date. |
+| 🧱 | **Stays in its lane.** While an assessment runs, the guard blocks writes to other apps' folders and to the repo's own files. |
+
+Setting up a group repo: copy `plugins/eci-analyze-app/templates/group-repo/` into a new private repo under `eci-global` and follow its `docs/admin.md` (branch protection, CODEOWNERS, the `eci-group-check` workflow, adding apps).
 
 ## Ask a question
 
@@ -233,7 +247,10 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 | `eci-render-check` | Opens every view (or any HTML page) in headless Edge or Chrome, light and dark, at two widths; checks each scrolls to its end, the first table row is visible, there is one top bar and links work (it clicks the `#` links inside embedded pages and checks ID links reach their rows); checks every slide fits its frame, was drawn from slide data and that at least 60% of the deck is visual; saves a screenshot of every view and every slide. |
 | `eci-secret-scan` | Finds key, token, password and connection-string shapes (and emails, phone numbers, IP addresses to review) in the outputs, in any text encoding and in docx, xlsx, zip, gzip and PDF files, including values split over lines or base64-encoded. Prints the place and type only, never the value; `--redact` masks them in place. |
 | `eci-security-score` | Computes the security score and grade with the fixed method, so products scored by different teams compare. |
-| `eci-check-outputs` | Final checks before sharing: right number of HTML files for the chosen format, outputs kept out of git, no secret shapes, every finding has a file and line, every runbook step has a status, the product left untouched, and a valid suggestions register. |
+| `eci-group-sync` | The group gate: fetches the group repo read-only, checks access and that the app is approved on main (otherwise STOP and "Please contact the team/admin to get access to the repo."), says when main is ahead and which other branches change the app; `--list` shows the approved apps. |
+| `eci-app-card` | Writes this app's card for the group (`analysis/app-card.json`) from Claude's profile and the stages' numbers; `--check` validates one (used by the group repo's CI). |
+| `eci-group-index` | Reads every approved app's card from `origin/main` and writes the Group view, the overlaps (integrations, databases, stack, components, versions, finding areas), suggestions learned elsewhere and a matrix slide. |
+| `eci-check-outputs` | Final checks before sharing: right number of HTML files for the chosen format, outputs kept out of git (in a group repo: local-only files git-ignored and a valid app card), no secret shapes, every finding has a file and line, every runbook step has a status, the product left untouched, and a valid suggestions register. |
 | `eci-suggestions` | Checks the suggestions register (evidence, fields, dependencies, no secrets), sets priority and quick wins, and writes the suggestions report, CSV, Jira import CSV and Jira drafts. |
 | `eci-jira-check` | Scores the 21 Jira compliance controls from the saved ticket records and the repository's commit history; writes the report, the exceptions and suggested process changes. Never contacts Jira. |
 | `eci-jira-insights` | From the same ticket records and the git history: flow metrics, defects by component and code module, the ticket-commit-file-module matrix, releases, epics and backlog health. Never contacts Jira. |
@@ -331,7 +348,7 @@ How many people and teams use eci-analyze-app, on which products, and how far th
 
 | | |
 |:-:|---|
-| 🏠 | **Stays local.** Reports go to the work folder you choose. While an assessment runs there, a safety hook blocks `git commit`/`push`, pull requests, publishing, and writes to Jira, Confluence, Teams, Outlook and similar tools. |
+| 🏠 | **Publishes nothing itself.** Reports go to the app's folder in your clone of the group repo; you share them by pull request. While an assessment runs, a safety hook blocks `git commit`/`push`, pull requests, publishing, writes to other apps' folders, and writes to Jira, Confluence, Teams, Outlook and similar tools. |
 | 🔒 | **No secrets in reports.** Passwords, keys and tokens are recorded by location only, never by value; hooks block any write that contains one and redact any that another tool writes. It never asks for your passwords. |
 | ✋ | **Asks before** installing anything (Stage T shows one install list for approval), signing in, or contacting anything outside your machine. Stage T runs the app on localhost with mocks for payments, email and partners. |
 | 👀 | **Read-only with ECI tools.** It reads Lore, Jira, Confluence, GitHub and the others; it never writes to them. |

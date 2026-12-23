@@ -21,6 +21,14 @@ let input = ''; process.stdin.on('data', d => input += d); process.stdin.on('end
   const cwd = j.cwd || process.cwd();
   const abs = real(path.resolve(cwd, file));
   const act = active(path.dirname(abs)) || active(path.dirname(path.resolve(cwd, file))) || active(cwd);
+  // Shared rule 22: in a group clone where an assessment runs, only the assessed app folder(s) may be written.
+  const G = require(path.join(__dirname, '..', 'tools', 'eci-group.js'));
+  const groot = G.findGroupRoot(path.dirname(abs)) || G.findGroupRoot(cwd);
+  const apps = groot ? G.activeApps(groot) : [];
+  if (apps.length && G.outsideApps(groot, apps, abs)) {
+    console.error(`eci-analyze-app safety guard: this ${j.tool_name || 'write'} of ${path.relative(groot, abs) || path.basename(abs)} is outside the app folder being assessed (${apps.map(d => path.basename(d)).join(', ')}). In a group repo, sibling apps and the repo's own files are read-only while an assessment runs (shared rule 22): read other apps through analysis/group/ and git show origin/main:<app>/..., and write only in your own app folder.`);
+    process.exit(2);
+  }
   if (!act) process.exit(0);
   const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
   // Rule 21: the product stays untouched.

@@ -9,6 +9,7 @@
 // dropped, and newlines read as command separators. A rule that matches any variant blocks.
 'use strict';
 const fs = require('fs'), path = require('path');
+const G = require('./eci-group.js');
 
 // ---------- normalisation ----------
 function decodeAnsiC(b) {
@@ -227,6 +228,27 @@ function checkProduct(v, segs, ctx) {
   return null;
 }
 
+// ---------- group repos: only this app's folder is written (shared rule 22) ----------
+// Inside a group clone, sibling app folders and the repo's own files (.eci-group.json, .github, README, CODEOWNERS)
+// are read-only while an assessment runs; the plugin writes only in the app folder(s) being assessed.
+function checkGroup(v, segs, ctx) {
+  if (!ctx.groupRoot) return null;
+  const allowed = ctx.allowedApps && ctx.allowedApps.length ? ctx.allowedApps : [ctx.active];
+  const out = t => { if (!t || /^[a-z][a-z0-9+.-]*:\/\//i.test(t) || /^\/dev\//.test(t) || /^nul(:)?$/i.test(t) || isVarLike(t)) return false; try { return G.outsideApps(ctx.groupRoot, allowed, path.resolve(ctx.cwd || '.', t)); } catch { return false; } };
+  const what = 'outside this app\'s folder in the group repo (sibling apps and the repo\'s own files are read-only; shared rule 22)';
+  for (const sg of segs) {
+    const b = base(sg[0]), args = sg.slice(1), pos = args.filter(t => !t.startsWith('-'));
+    if ((b === 'sed' && args.some(t => /^(-[a-z]*i|--in-place)/i.test(t))) || (b === 'perl' && args.some(t => /^-[a-z]*i/i.test(t)))) { if (pos.some(out)) return `${b} -i on a file ${what}`; }
+    if ((DELETE_CMDS.test(b) || WRITE_CMDS.test(b) || MOVE_CMDS.test(b) || /^(mkdir|md|touch)$/.test(b)) && pos.some(out)) return `${b} on a path ${what}`;
+    if (/^(cp|copy|copy-item|cpi|xcopy|install|rsync)$/.test(b) && pos.length > 1 && out(pos[pos.length - 1])) return `${b} into a path ${what}`;
+    if (b === 'robocopy' && pos[1] && out(pos[1])) return `robocopy into a path ${what}`;
+    if (b === 'dd' && args.some(t => /^of=/.test(t) && out(t.slice(3)))) return `dd into a path ${what}`;
+  }
+  for (const m of v.matchAll(/(?:\d|\*)?>>?\s*([^\s;&|<>]+)/g)) if (!/^&\d$/.test(m[1]) && out(m[1])) return `Redirecting output into a file ${what}`;
+  for (const m of v.matchAll(/\[(?:system\.)?io\.file\]::(?:write|append|create|delete|move|copy|replace)\w*\s*\(\s*([^,)\s]+)/gi)) if (out(m[1].replace(/^['"]|['"]$/g, ''))) return `Writing a file ${what} through .NET`;
+  return null;
+}
+
 // ---------- the safety marker itself ----------
 function stageRunning(active) {
   try {
@@ -267,7 +289,7 @@ function checkCommand(cmd, ctx = {}) {
       if (!r) for (const [bin, sub] of PUBLISH) if (bin.test(b)) { const s = tk.slice(i + 1).find(t => !t.startsWith('-')); if (s && sub.test(s.toLowerCase())) r = `${b} ${s} (publishes outside this machine)`; }
       if (r) return r;
     }
-    const r = checkHttp(v, tk) || checkRemoteCopy(segs) || checkIndirection(v, tk) || checkObfuscation(v, tk) || checkProduct(v, segs, ctx) || checkMarker(v, segs, ctx);
+    const r = checkHttp(v, tk) || checkRemoteCopy(segs) || checkIndirection(v, tk) || checkObfuscation(v, tk) || checkProduct(v, segs, ctx) || checkGroup(v, segs, ctx) || checkMarker(v, segs, ctx);
     if (r) return r;
   }
   return null;

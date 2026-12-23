@@ -10,6 +10,9 @@ argument-hint: "[commit, branch or tag to compare to] (optional; default: latest
 
 Re-assess only what changed since the assessed commit, so an assessment stays current for a fraction of the cost of a full run. Follow the shared rules (`${CLAUDE_PLUGIN_ROOT}/references/shared-rules.md`), especially 2 (local only), 3 (no secret values), 5 (evidence), 17 (tools), 18 (parallel work) and 20 (delta).
 
+## Group gate (first, every time)
+Run `eci-group-sync` in the app folder (PowerShell or not on PATH: `node "${CLAUDE_PLUGIN_ROOT}/bin/eci-group-sync"`). If it exits 3 (STOP), show its lines, including "Please contact the team/admin to get access to the repo.", and stop here: do nothing else. Otherwise show its NOTE lines (main ahead of this checkout, on main, other branches changing this app) and run `eci-group-index` so what the other apps know is current (shared rules 22 and 23, `${CLAUDE_PLUGIN_ROOT}/references/group-repos.md`). When you finish, run `eci-app-card` and `eci-group-index` again, and remind the user in one line to review `git diff`, commit on a branch, push and open a pull request for the admin.
+
 ## Before you start
 1. Find `analysis/state.json` (current folder or parents). If there is none, say there is no assessment to update and offer `/eci-analyze-app:start`, or `/eci-analyze-app:ask` for a single question. Stop.
 2. Read `state.json` (the assessed `commit`, stages done) and `inputs.yaml`. Make sure the safety marker `<work_dir>/.eci-assessment/active` exists.

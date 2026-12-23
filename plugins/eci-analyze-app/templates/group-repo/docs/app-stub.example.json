@@ -1,0 +1,8 @@
+{
+ "app": "<app-key: the folder name, lower case letters, digits and ->",
+ "display_name": "<the name shown next to the ECI logo on every report>",
+ "repo_url": "<the product's git clone URL>",
+ "branch": "main",
+ "approved_by": "<admin-github-handle>",
+ "approved_on": "YYYY-MM-DD"
+}

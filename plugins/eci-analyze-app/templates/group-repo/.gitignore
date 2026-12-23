@@ -1,0 +1,41 @@
+# eci-analyze-app group repo (shared rule 22): app folders hold ONLY the reports the plugin generated, never code.
+# The reports link to the product's source on its git host (path:line at the assessed commit), which is enough.
+# This is an allow list: everything inside an app folder is ignored unless its type is listed below.
+
+# 1. ignore every file in every app folder ...
+/*/**
+# ... but keep walking folders, and keep the repo's own files
+!/*/**/
+!/.github/**
+!/docs/**
+
+# 2. what an app folder may hold: the approval, reports and their supporting data and images
+!/*/.eci-app.json
+!/*/**/*.md
+!/*/**/*.html
+!/*/**/*.json
+!/*/**/*.csv
+!/*/**/*.xlsx
+!/*/**/*.png
+!/*/**/*.jpg
+!/*/**/*.jpeg
+!/*/**/*.svg
+!/*/**/*.gif
+!/*/**/*.webp
+!/*/**/*.pdf
+!/*/**/*.docx
+!/*/**/*.pptx
+!/*/**/*.txt
+!/*/analysis/inputs.yaml
+
+# 3. never, whatever the type: the product's code, the local safety marker, render-check screenshots, the
+#    group index (rebuilt from main on every machine), machine-specific inputs, packages, quarantined files
+/*/repo/
+/*/.eci-assessment/
+/*/analysis/coverage/render/
+/*/analysis/group/
+/*/analysis/inputs.local.yaml
+**/node_modules/
+**/.eci-quarantine/
+**/playwright-report/
+**/test-results/

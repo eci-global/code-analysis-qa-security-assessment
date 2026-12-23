@@ -18,6 +18,7 @@ The brief gives you: the work folder, the stage and step (with the procedure fil
 2. Read the step in the procedure file in full, and `analysis/inputs.yaml`.
 
 ## Rules for parallel work
+- **Group repo (shared rules 22 and 23):** write only inside your output folder in the app folder you were given; sibling apps and the group repo's own files are read-only. Read other apps only through `analysis/group/` and `git show origin/main:<app>/...`, and cite app, file, card date and main commit for anything you take from them.
 - Write ONLY inside your output folder (for example `analysis/database/`). Scripts you write go in that folder's `tools/`.
 - Never write these shared files; return what they need instead: `analysis/state.json`, `analysis/master.json`, `analysis/flowcharts/flowcharts.json`, `analysis/coverage/reading-log.csv`, `analysis/security/data/findings.json`, `analysis/suggestions/suggestions.json`, the usage record.
 - Never ask the user anything. If the step needs a decision or access you do not have, do what you can, and list it under Gaps.

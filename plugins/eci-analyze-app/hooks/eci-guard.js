@@ -11,6 +11,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const R = require(path.join(__dirname, '..', 'tools', 'eci-guard-rules.js'));
+const G = require(path.join(__dirname, '..', 'tools', 'eci-group.js'));
 
 function findActive(start) {
   if (!start) return null;
@@ -39,16 +40,20 @@ process.stdin.on('end', () => {
   const cmd = typeof ti.command === 'string' ? ti.command : tool === 'mcp__terminal__run_in_terminal' ? String(ti.command || '') : '';
   // The marker above the session folder, or above any folder the command names (git -C, cd, absolute paths).
   let active = findActive(cwd);
-  if (!active && cmd) {
-    const cands = new Set();
-    for (const v of R.variants(cmd)) for (const t of R.tokens(v)) if (/[\\/]|^\.\.?$/.test(t) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) cands.add(t);
-    for (const t of [...cands].slice(0, 64)) { try { active = findActive(path.resolve(cwd, t)); } catch {} if (active) break; }
-  }
+  const cands = new Set();
+  if (cmd) for (const v of R.variants(cmd)) for (const t of R.tokens(v)) if (/[\\/]|^\.\.?$/.test(t) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) cands.add(t);
+  if (!active) for (const t of [...cands].slice(0, 64)) { try { active = findActive(path.resolve(cwd, t)); } catch {} if (active) break; }
+  // A group clone (shared rule 22): an assessment running in any app folder of the clone guards the whole clone,
+  // also from a session opened at the clone root or in a sibling app's folder.
+  let groupRoot = active ? G.findGroupRoot(active) : null;
+  if (!groupRoot) { groupRoot = G.findGroupRoot(cwd); if (!groupRoot) for (const t of [...cands].slice(0, 64)) { try { groupRoot = G.findGroupRoot(path.resolve(cwd, t)); } catch {} if (groupRoot) break; } }
+  const allowedApps = groupRoot ? G.activeApps(groupRoot) : [];
+  if (!active && allowedApps.length) active = allowedApps[0];
   if (!active) process.exit(0);
 
   const productRoots = [path.join(active, 'repo')];
   try { const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js')); const lc = ((L.readInputs(active).common || {}).local_checkout || '').trim(); if (lc && !/^(none|no|-)$/i.test(lc)) productRoots.push(path.resolve(active, lc)); } catch {}
-  const ctx = { cwd, active, productRoots };
+  const ctx = { cwd, active, productRoots, groupRoot: allowedApps.length ? groupRoot : null, allowedApps };
 
   // Browser tools: remember the last page each browser opened, so clicks and typing are allowed only in a
   // local app (Stage T), never in a signed-in external site.

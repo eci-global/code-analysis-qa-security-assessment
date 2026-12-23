@@ -14,11 +14,15 @@ Follow the shared rules (`${CLAUDE_PLUGIN_ROOT}/references/shared-rules.md`), es
 
 > Questions about what changed since the last assessment ("what changed?", "is it still accurate?", "did the fix land?") go to the delta skill (`/eci-analyze-app:delta`, shared rule 20), not here.
 
+## Group gate (first, every time)
+Run `eci-group-sync` in the app folder (PowerShell or not on PATH: `node "${CLAUDE_PLUGIN_ROOT}/bin/eci-group-sync"`). If it exits 3 (STOP), show its lines, including "Please contact the team/admin to get access to the repo.", and stop here: do nothing else. Otherwise show its NOTE lines (main ahead of this checkout, on main, other branches changing this app) and run `eci-group-index` so what the other apps know is current (shared rules 22 and 23, `${CLAUDE_PLUGIN_ROOT}/references/group-repos.md`).
+
 ## Steps
 1. **Find the code and what is already known.**
    - The repository is the current folder, the folder or repo the user names, or the clean copy recorded in `analysis/state.json` (look in the current folder and its parents).
    - If an assessment exists, read `analysis/state.json` and `analysis/inputs.yaml`, and use its outputs before reading code again: catalogs, `security/data/findings.json`, `flowcharts/flowcharts.json`, `coverage/reading-log.csv`, the database, UI, integrations, delivery and quality folders, and the scorecard.
    - Compare the commit those outputs were made from with the code's current commit (`git rev-parse HEAD`). If the code has moved on, say so and check the parts the answer relies on against the current code.
+   - **Other apps in the group** (shared rule 23): when the question names another app, a shared system or integration, or asks how other apps do something, read `analysis/group/index.json` and `overlap.md` first, then the sibling's own files with `git show origin/main:<app>/analysis/<file>` (never their working folders), and cite app, file, card date and main commit for every cross-app statement.
 2. **Classify the question** with [references/question-catalog.md](references/question-catalog.md): its category (1 to 15) and its depth level.
    - **L1 Fact**: one fact, count or location.
    - **L2 Explain / trace**: how something works, end to end.

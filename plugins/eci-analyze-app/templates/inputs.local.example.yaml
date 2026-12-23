@@ -1,0 +1,5 @@
+# Machine-specific inputs for one analyst (git-ignored in the group repo; shared rule 22).
+# Never put passwords, keys or tokens in this file.
+common:
+  local_checkout: none             # your own checkout of the product, if any (path on this machine)
+  db_readonly_copy: none           # non-production, read-only copy only: connection target and sign-in method; never a password

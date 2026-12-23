@@ -1192,6 +1192,8 @@ Requirements:
   navigation that never wraps; deep links #s<n> and #view=<id>; links between reports open
   the other view inside the master.
 
+- Group (shared rule 23): write `analysis/app-profile.json` (`${CLAUDE_PLUGIN_ROOT}/references/group-repos.md` section 4), run `eci-app-card` and `eci-group-index`, add the view `{"id": "group", "title": "Group", "file": "group/overlap.md"}` to master.json, and append `group/slide.json` (when it exists) as the last slide of the Stage A section. Where another approved app shares an integration, database, component or trap with this one, say so in the relevant section with the citation the rule asks for.
+
 ## Step 9. Check before you finish
 - Reading coverage: every flowchart, business rule and module explanation cites files that
   appear in coverage/reading-log.csv, or is marked "inferred"; reading-coverage.csv has a row
