@@ -32,7 +32,7 @@ jobs:
         run: bash plugins/eci-analyze-app/tests/tools-smoke.sh
       - name: Guard and secret-detector bypass tests
         if: ${{ !cancelled() }}
-        run: node --test plugins/eci-analyze-app/tests/security/
+        run: node --test plugins/eci-analyze-app/tests/security/*.test.js
 
   evals:
     needs: tools

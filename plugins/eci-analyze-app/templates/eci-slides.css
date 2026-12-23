@@ -33,7 +33,7 @@
 .kpi a { border: 0; }
 
 /* horizontal bars */
-.hbars { display: grid; grid-template-columns: minmax(150px, 300px) 1fr 120px; gap: 9px 16px; align-items: center; align-content: start; font-size: 15.5px; }
+.hbars { display: grid; grid-template-columns: minmax(150px, 300px) 1fr minmax(120px, max-content); gap: 9px 16px; align-items: center; align-content: start; font-size: 15.5px; }
 .hbars .ht { height: 24px; background: var(--accent-soft); border-radius: 4px; overflow: hidden; }
 .hbars .hf { height: 100%; background: var(--c); border-radius: 4px; min-width: 2px; }
 .hbars .hv { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }

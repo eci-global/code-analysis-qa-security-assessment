@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.2
+The `plugin-eval` CI's `tools` job passes again on Linux. It had failed on every push to main since 0.23.0.
+- **Bar values are no longer cut off.** On a horizontal `bars` slide the value column was a fixed 120px. With the wider fonts most Linux machines fall back to (DejaVu Sans), a value such as "310 commits" is 123px, so it was clipped and eci-render-check rightly failed slide 6 of the example deck ("content does not fit … +3px"). The column now grows to fit its value (`minmax(120px, max-content)`), so the deck looks the same on Windows, macOS and Linux. The check itself is unchanged.
+- **Security tests run on any Node version.** The workflow and README now run `node --test plugins/eci-analyze-app/tests/security/*.test.js`. Node 22 and later read a bare folder argument as a module to load and fail.
+- Runs for 0.23.0 to 0.26.0 failed in the smoke test for an earlier reason. Their logs need a sign-in, so it is unconfirmed, but it was most likely the render check's browser choice. Before 0.27.0 the check used the first browser found, and on GitHub's Ubuntu image that is Microsoft Edge. 0.27.0 tests each browser headless first. The same releases pass the smoke test on Linux today.
+
 ## 0.28.0
 Group repos: one shared, approved assessment per app, and advice that draws on the other apps in the same product group. Until now every analyst kept a private copy of each analysis, the copies drifted, and nothing learned on one app reached the next.
 - **The group repo is the registry.** Each product group has one private repo under github.com/eci-global (for example `field-services`) with one top-level folder per app. The folder name is the app's key. An app exists only when the admin has committed `<app>/.eci-app.json` to `main`; anyone on the team opens pull requests, and the admin approves them.
