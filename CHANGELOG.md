@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.30.1
+- **Fix: `eci-check-outputs` reads structured finding evidence.** A finding whose evidence is `{"path": "a/b.cs", "line": "76-98"}` (or `file` / `start_line`, in `evidence` or `locations`) now counts as having a path and line. Before, only the text form `a/b.cs:76` counted, so a group repo's PR check failed on findings that did cite their code.
+
 ## 0.30.0
 Runbooks you can work from, not just read.
 - **A visual runbook page.** A new view type, `"type": "runbook"` (in `tools/eci-runbook-view.js`), turns a runbook and its `steps.csv` into a page the support team can work through:

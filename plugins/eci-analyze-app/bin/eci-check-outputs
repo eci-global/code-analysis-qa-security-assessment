@@ -62,7 +62,10 @@ if (fs.existsSync(sj)) { let p = true; try { JSON.parse(fs.readFileSync(sj, 'utf
 const fj = ['security/data/findings.json'].map(f => path.join(A, f)).find(f => fs.existsSync(f));
 if (fj) {
   let F = JSON.parse(fs.readFileSync(fj, 'utf8')); F = Array.isArray(F) ? F : (F.findings || []);
-  const bad = F.filter(f => !f.id || !f.severity || !/[A-Za-z0-9_.\/-]+\.[A-Za-z0-9]{1,8}:\d+/.test(JSON.stringify(f)));
+  // a location is either the text path:line or structured evidence {path|file: "a/b.cs", line: 76 | "76-98"}
+  const hasLoc = f => /[A-Za-z0-9_.\/-]+\.[A-Za-z0-9]{1,8}:\d+/.test(JSON.stringify(f)) ||
+    [].concat(f.evidence || [], f.locations || [], f.location || []).some(e => e && typeof e === 'object' && /\.[A-Za-z0-9]{1,8}$/.test(String(e.path || e.file || '')) && /^\s*\d+/.test(String(e.line ?? e.start_line ?? '')));
+  const bad = F.filter(f => !f.id || !f.severity || !hasLoc(f));
   ok('Every finding has an id, a severity and a path:line', bad.length === 0, bad.length ? 'missing in ' + bad.slice(0, 10).map(f => f.id || '?').join(', ') : `${F.length} findings`);
 }
 
