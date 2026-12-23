@@ -1,7 +1,8 @@
 name: eci-group-check
 # Pull-request checks for an eci-analyze-app group repo (shared rule 22). Make it a required check on main.
-# Needs one repository secret, ECI_PLUGIN_READ_TOKEN: a fine-grained token with read access to
+# Needs one repository secret, ECI_PLUGIN_DEPLOY_KEY: the private half of a read-only deploy key on
 # eci-global/code-analysis-qa-security-assessment (the plugin's tools run here exactly as on analysts' machines).
+# A deploy key needs only the plugin repo's admin, not an org owner; docs/admin.md shows how to make one.
 
 on:
   pull_request:
@@ -38,7 +39,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: eci-global/code-analysis-qa-security-assessment
-          token: ${{ secrets.ECI_PLUGIN_READ_TOKEN }}
+          ssh-key: ${{ secrets.ECI_PLUGIN_DEPLOY_KEY }}
           path: .eci-plugin
 
       - name: Analysis checks (secret scan, findings, runbook, suggestions, app card)

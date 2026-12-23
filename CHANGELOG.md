@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.1
+The group repo's pull-request check no longer needs an organization owner.
+- **Deploy key instead of a token.** `eci-group-check` reads the plugin repo with a read-only deploy key (`ECI_PLUGIN_DEPLOY_KEY`), which the plugin repo's admin can add. The fine-grained token it used before needs an organization owner's approval in organizations that require it. `docs/admin.md` gives the three steps (make the key pair, add the public key to the plugin repo, add the private key as the group repo's secret).
+- **Admin guide:** a group with one admin keeps "bypass" allowed on main, because GitHub never lets you approve your own pull request; "Allow forking" greyed out means the organization already blocks forks.
+
 ## 0.28.0
 Group repos: one shared, approved assessment per app, and advice that draws on the other apps in the same product group. Until now every analyst kept a private copy of each analysis, the copies drifted, and nothing learned on one app reached the next.
 - **The group repo is the registry.** Each product group has one private repo under github.com/eci-global (for example `field-services`) with one top-level folder per app. The folder name is the app's key. An app exists only when the admin has committed `<app>/.eci-app.json` to `main`; anyone on the team opens pull requests, and the admin approves them.
