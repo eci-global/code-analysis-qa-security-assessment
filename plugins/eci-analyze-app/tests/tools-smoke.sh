@@ -235,6 +235,44 @@ check "eci-setup-check saves the record and writes the branded page" "$([ -s "$T
 (cd "$C/alpha" && node "$P/bin/eci-setup-check" --offline --json --record "$T/rec2.json" > "$T/setup2.json"); 
 check "eci-setup-check lists the approved apps of the clone with their stages" "$(node -e 'const r=require(process.argv[1]);const g=r.groups[0];console.log(g.apps.map(a=>a.app).join(), r.checks.some(c=>c.area==="App"&&/approved/.test(c.check)))' "$(cd "$T" && (pwd -W 2>/dev/null || pwd))/setup2.json")" "alpha,beta true"
 
+# visual runbook view (type "runbook"): cards, callouts, statuses from steps.csv, risk panel, check-outputs allows the page
+R="$T/rbv/analysis/runbook"; mkdir -p "$R" "$T/rbv/analysis/source/runbook"
+cat > "$T/rbv/analysis/source/runbook/Ops-Runbook.md" <<'MD'
+# Operations runbook
+
+Who this is for: the support team.
+
+## 2. Deploy
+
+### OPS-1 Stop the service
+
+```powershell
+Stop-Service app-svc
+```
+
+- **You should see:** the service is Stopped.
+- **If not:** kill the process, then retry.
+- **Source:** deploy/install.ps1:12
+
+### OPS-2 Restore the database
+
+- **Source:** db/restore.sql:1
+- **Risk:** Critical - data loss if the wrong backup is picked.
+
+## 3. Escalation
+
+| Tier | Owns |
+|---|---|
+| 1 | First response |
+MD
+printf 'step_id,runbook,section,step,command,source,status,verified_on,notes,risk\nOPS-1,Operations,2. Deploy,Stop the service,Stop-Service app-svc,deploy/install.ps1:12,Verified,2026-12-01,,low\nOPS-2,Operations,2. Deploy,Restore the database,sqlcmd -i restore.sql ; check rows,db/restore.sql:1,Needs site access,,,critical\n' > "$R/steps.csv"
+printf '{"title":"Ops","base_dir":"..","output":"runbook/Demo-Operations-Runbook.html","views":[{"id":"runbook","title":"Operations runbook","type":"runbook","file":"runbook/steps.csv","doc":"source/runbook/Ops-Runbook.md"}]}' > "$R/rb.json"
+out=$(cd "$T/rbv/analysis" && node "$P/bin/eci-build-master" runbook/rb.json 2>&1); RH="$R/Demo-Operations-Runbook.html"
+check "runbook view builds a page of its own" "$([ -s "$RH" ] && echo yes) $(echo "$out" | grep -c warn)" "yes 0"
+check "runbook view: step cards with status, risk and callouts" "$(grep -c 'id="rb-OPS-1"' "$RH") $(grep -c 'id="rb-OPS-2"' "$RH") $(grep -o 'rb-see' "$RH" | wc -l | tr -d ' ' | sed 's/^[1-9][0-9]*$/y/') $(grep -o 'rb-ifnot' "$RH" | wc -l | tr -d ' ' | sed 's/^[1-9][0-9]*$/y/') $(grep -c 'Riskiest operations' "$RH")" "1 1 y y 1"
+check "runbook view: command from steps.csv when the doc has none, prose sections kept" "$(node -e 'const R=require(process.argv[1]);const h=R.render({title:"t",store:"s"},{head:["step_id","runbook","section","step","command","source","status","verified_on","notes","risk"],rows:[["OPS-2","Ops","2","x","a ; b","s:1","Needs site access","","","critical"]],docs:{Ops:{file:"f.md",md:"## 2. X\n\n### OPS-2 Do\n\n- **Source:** s:1\n\n## 3. Who\n\nCall the lead."}},esc:s=>String(s),md:t=>"<p>"+t+"</p>"});console.log(/a\nb/.test(h)?1:0, /Call the lead/.test(h)?1:0, /Needs site access/.test(h)?1:0)' "$(cd "$P/tools" && (pwd -W 2>/dev/null || pwd))/eci-runbook-view.js")" "1 1 1"
+check "eci-check-outputs lets a runbook page sit beside the master" "$(grep -c 'rbPage(h)' "$P/bin/eci-check-outputs")" "1"
+
 node "$P/tests/check-agents.js" >/dev/null; check "agents/ files are valid and match the parallel plan" "$?" "0"
 
 check "question catalog has 15 categories" "$(grep -c '^## [0-9]' "$P/skills/ask/references/question-catalog.md")" "15"

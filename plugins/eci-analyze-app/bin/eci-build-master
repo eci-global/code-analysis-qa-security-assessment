@@ -45,6 +45,10 @@
 //   "views": [ {"id": "security", "title": "Security", "file": "security/report.md", "group": "Security"},  // .md reading view
 //              {"id": "flowcharts", "title": "Flowcharts", "file": "flowcharts/flowcharts.json"},  // {charts:[…]} = flowchart viewer (one per master)
 //              {"id": "findings", "title": "Findings", "file": "data/findings.json"},  // JSON array of objects or .csv = table
+//              {"id": "runbook", "title": "Runbook", "type": "runbook", "file": "runbook/steps.csv",   // visual runbook:
+//               "docs": {"Development": "runbook/Development-Runbook.md", "Operations": "runbook/Operations-Runbook.md"}},
+//               // dashboard, section rail, search and status/risk filters, collapsible step cards with copyable
+//               // commands, "You should see" / "If not" callouts, checklist (tools/eci-runbook-view.js); "doc" for one
 //              {"id": "page", "title": "Old page", "file": "some/page.html"} ],        // .html embedded as is; other JSON shown as code
 //   "extra_css": "deck/extra.css", "extra_js": "deck/extra.js" }
 // Views with the same "group" get a tab row. A local link in any file that names another file of the master opens
@@ -124,7 +128,8 @@ const parseCsv = t => { const rows = []; let row = [], cell = '', q = false; t =
 let fcSeen = false;
 for (const v of views) {
   const ext = path.extname(v.file).toLowerCase();
-  if (v.type === 'flowcharts') v.kind = 'flowcharts';
+  if (v.type === 'runbook' && ext === '.csv') { const r = parseCsv(rd(v.file)); v.kind = 'runbook'; v.rows = r.slice(1); v.head = r[0] || []; }
+  else if (v.type === 'flowcharts') v.kind = 'flowcharts';
   else if (/^\.html?$/.test(ext)) v.kind = 'html';
   else if (ext === '.csv') { const r = parseCsv(rd(v.file)); v.kind = 'table'; v.rows = r.slice(1); v.head = r[0] || []; }
   else if (ext === '.json') { let j; try { j = JSON.parse(rd(v.file)); } catch (e) { warnings.push(`${v.file} is not valid JSON (${e.message}); shown as text`); j = undefined; }
@@ -176,7 +181,7 @@ const linkIds = (html, part) => { if (!ID_ON) return html; let skip = 0, cell = 
     return s.replace(IDW, (w, id) => { const by = IDS[id]; if (!by) return w; const ps = Object.keys(by); const anc = by[part] || (ps.length === 1 ? by[ps[0]] : null); if (!anc) return w; idLinks++; return `<a class="idlink" href="#${anc}">${id}</a>`; }); }).join(''); };
 const docParts = docs.map(d => { const r = L.md2html(rd(d.file), ctxFor(d.file, 'doc-' + d.id + '-')); r.html = rowIds(r.html, 'doc-' + d.id + '-', 'doc:' + d.id); return { d, r }; });
 const mdViews = {};
-for (const v of views) if (!['flowcharts', 'html'].includes(v.kind)) {
+for (const v of views) if (!['flowcharts', 'html', 'runbook'].includes(v.kind)) {
   const r = v.kind === 'md' ? L.md2html(rd(v.file), ctxFor(v.file, '')) : v.kind === 'table' ? { html: dataTable(v), toc: [] } : { html: `<h1>${esc(v.title)}</h1><pre><code>${esc(rd(v.file))}</code></pre>`, toc: [] };
   r.html = rowIds(r.html, v.id + '-', 'view:' + v.id); mdViews[v.id] = r; }
 const docToc = docParts.map(({ d }) => `<a href="#doc-${d.id}">${esc(d.title)}</a>`).join('');
@@ -192,6 +197,11 @@ var MR=/^#(s\\d+|view=|doc-)/;function hit(t){var r=(t.closest&&t.closest('tr'))
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented)return;var h=a.getAttribute('href');if(!h)return;if(h.charAt(0)==='#'){if(h.length<2)return;e.preventDefault();var id=h.slice(1);try{id=decodeURIComponent(id)}catch(x){}var t=document.getElementById(id)||document.getElementsByName(id)[0];if(t){hit(t);return}if(MR.test(h)){e.stopImmediatePropagation();parent.postMessage({eciOpen:h},'*');return}try{location.hash=h}catch(x){}return}if(/^([a-z][\\w+.-]*:|\\/\\/)/i.test(h)&&!/^file:/i.test(h)){if(!a.target){a.target='_blank';a.rel='noopener'}return}e.preventDefault();e.stopImmediatePropagation();parent.postMessage({eciOpen:h},'*')},true)})();<\/script>`;
 let fcData = null;
 const viewHtml = views.map(v => {
+  if (v.kind === 'runbook') { const RB = require(path.join(L.PLUGIN_ROOT, 'tools', 'eci-runbook-view.js'));
+    const spec = v.docs || (v.doc ? { [String((v.rows[0] || [])[(v.head || []).indexOf('runbook')] || 'Runbook')]: v.doc } : {}); const docs = {};
+    for (const [k, file] of Object.entries(spec)) { if (ex(file)) docs[k] = { file, md: rd(file) }; else warnings.push(`runbook view ${v.id}: missing ${file}`); }
+    const html = RB.render({ title: v.title, store: 'eci-rb-' + v.id }, { head: v.head, rows: v.rows, docs, esc, md: (t, file) => L.md2html(t, ctxFor(file || v.file, '')).html });
+    return `<section class="view docview" id="v-${v.id}">${suiteNav(v)}<div class="layout notoc"><main class="rbmain">${html}</main></div></section>`; }
   if (v.kind === 'flowcharts') { fcData = rd(v.file); return `<section class="view docview" id="v-${v.id}">${suiteNav(v)}<div class="layout notoc"><main><h1>${esc(v.title)}</h1><div class="eci-fc" id="fc-root"></div></main></div></section>`; }
   if (v.kind === 'html') { const src = rd(v.file).replace(/<head([^>]*)>/i, m => m + EMBED); const raw = rd(v.file); for (const m of raw.matchAll(/\shref="([^"]+)"/g)) if (isLocal(m[1]) && !/[${}'+]/.test(m[1])) noteDead(v.file, m[1], resolveLink(v.file, m[1]));
   return `<section class="view" id="v-${v.id}"><iframe title="${esc(v.title)}" data-dir="${esc(path.dirname(relOf(R(v.file))) === '.' ? '' : path.dirname(relOf(R(v.file))) + '/')}" data-src="${Buffer.from(src, 'utf8').toString('base64')}"></iframe></section>`; }

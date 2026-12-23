@@ -25,7 +25,10 @@ const groot = G.findGroupRoot(W);
 if (a.ci) {} else if (fmt === 'md') ok('No HTML in markdown-only mode', html.length === 0, `${html.length} .html file(s)`);
 else { let mo = null; try { mo = JSON.parse(fs.readFileSync(path.join(A, 'master.json'), 'utf8')).output; } catch {}
   const isM = h => mo ? path.resolve(A, mo) === path.resolve(h) : /-End-to-End-Analysis\.html$/.test(h);
-  ok('Exactly one HTML file, the master', html.length === 1 && isM(html[0] || ''), html.map(f => path.relative(W, f)).join(', ') || 'none'); }
+  // a runbook page of its own (analysis/runbook/*-Runbook.html, built with the runbook view) may sit beside the master
+  const rbPage = h => /[\\/]analysis[\\/]runbook[\\/][^\\/]*-Runbook\.html$/i.test(h);
+  const rest = html.filter(h => !rbPage(h));
+  ok('Exactly one HTML file, the master (runbook pages aside)', rest.length === 1 && isM(rest[0] || ''), html.map(f => path.relative(W, f)).join(', ') || 'none'); }
 if (fmt === 'html') { const out = files.filter(f => /\.md$/i.test(f) && !/[\\/]source[\\/]/.test(f) && !/[\\/]analysis[\\/]README\.md$/i.test(f)); ok('Markdown sources kept under analysis/source/', out.length === 0, out.slice(0, 10).map(f => path.relative(W, f)).join(', ')); }
 if (fmt === 'md') ok('Briefing in markdown', files.some(f => /-Briefing\.md$/i.test(f)), '');
 
