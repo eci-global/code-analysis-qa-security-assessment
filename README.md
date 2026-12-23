@@ -117,7 +117,7 @@ Type these in the Code tab's message box (or the CLI). **All three steps are nee
 ```
 
 > [!TIP]
-> ✅ You should see **`1 plugin · 13 skills · 6 agents`** and the plugin's hooks (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **eci-analyze-app**.
+> ✅ You should see **`1 plugin · 14 skills · 6 agents`** and the plugin's hooks (plus counts from any other plugins you have). If it says `0 plugins`, step 2 was skipped. Prefer menus? Type `/plugin`, open **eci-code-assessment**, install **eci-analyze-app**.
 >
 > 🔄 **Update later:** `/plugin marketplace update eci-code-assessment`, then `/reload-plugins`.
 >
@@ -127,13 +127,19 @@ The official ECI logo ships with the plugin (`plugins/eci-analyze-app/assets/`),
 
 ## Use it
 
+> [!TIP]
+> 🧭 **New here? Type `/eci-analyze-app:setup`.** It is an interactive wizard. It checks your machine, the plugin, the ECI connectors (Lore, Jira and Confluence, Microsoft 365) and your access to the plugin repo, your team's group repo and the product's repo. Each check gets a 🟢 🟡 🔴 status, and anything missing comes with a 🔗 link or a ▶️ command. Then it lets you pick your app from the approved ones, with their progress, and starts the assessment. `start` runs the same check by itself the first time.
+
 | | Step |
 |:-:|---|
+| 🧭 | Type **`/eci-analyze-app:setup`** once (or after an update): checks, fixes, and your app |
 | 📁 | Open your app's folder in a clone of your group repo (`<group-repo>/<app>/`), or any folder if you have not cloned it yet |
 | ⌨️ | Type **`/eci-analyze-app:start`** (or `/eci-analyze-app:start <group repo URL>` to clone it first). The plugin works only on apps the admin has approved in the group repo |
 | 💬 | Answer the questions: clickable options, about 2 minutes, including the report format (markdown, HTML or both) |
 | ✅ | After each stage, read the summary and click **Continue**, **Stop here** or **Re-run** |
 | 📊 | Open the reports it gives you at the end: the master HTML, the markdown files, or both |
+
+🎨 **Replies are easy to scan.** Every main reply opens with the ECI logo and uses the same colour code: 🟢 done, 🟡 running or to check, 🔴 to fix, ⚪ not started, and 🟥🟧🟨🟦 for Critical, High, Medium and Low. Lists come as tables, and numbers come as charts such as bars, gauges and trend lines. You make every decision by clicking an option.
 
 Close the app any time and type `/eci-analyze-app:start` in the same folder to carry on where you stopped. When a stage is done, review `git diff`, commit on a branch, push and open a pull request; the admin merges it, and the whole team (and the plugin, for the other apps) sees it.
 
@@ -223,6 +229,7 @@ Code moves on after an assessment. Type **`/eci-analyze-app:delta`** (or ask "wh
 
 | Command | What it does |
 |---|---|
+| `/eci-analyze-app:setup` | 🧭 Setup wizard: check access and tools, get links to fix what is missing, pick your app |
 | `/eci-analyze-app:start` | ▶️ Start or resume the full assessment |
 | `/eci-analyze-app:status` | 📍 Show progress, reports and open gaps |
 | `/eci-analyze-app:inputs` | ✏️ Review or change your answers |
@@ -256,6 +263,8 @@ Some jobs are the same for every product, so the plugin ships them as tools inst
 | `eci-jira-insights` | From the same ticket records and the git history: flow metrics, defects by component and code module, the ticket-commit-file-module matrix, releases, epics and backlog health. Never contacts Jira. |
 | `eci-delta` | What changed since the assessed commit: files by module and kind, the findings, flowcharts and runbook steps that cite them, the steps to re-run, and the size (small, medium, large). |
 | `eci-version-check` | Says which plugin version this session runs, whether a newer one is already on the machine, whether an old copy under the former name is still installed, and which version built the existing master. Start and status run it, so a team finds out before their decks differ. |
+| `eci-setup-check` | The setup wizard's machine checks: Node.js, git, browser, plugin version against GitHub, the companion eci-enterprise-forge plugin, access to the plugin repo, the group repos and the app's product repo (read-only `git ls-remote`), and the approved apps with their progress on main. Gives a fix for each problem and can write a readiness page with the ECI logo. |
+| `eci-chart` | Colourful markdown bars, gauges, sparklines, strips, stage chips and the ECI banner for chat replies, the same on every machine. |
 | `eci-snapshot` | Saves the headline numbers for the assessed commit in `analysis/history/` and rewrites the trend across all snapshots. |
 
 Hooks back them up while an assessment runs: a **safety guard** checks every shell command (Bash, PowerShell, `bash -c`, `cmd /c`, the terminal tool) and every MCP tool, and blocks commits, pushes, pull requests, publishing, writes to external tools, and changes to the product, however the command is quoted, encoded or wrapped; a **secret guard** blocks any write that contains a secret shape (also split over lines or concatenation, or base64-encoded) and any edit inside the product's code; a **secret redactor** runs after every tool call and replaces secret values with `***` in any file written into the work folder by any tool (shell redirection, PowerShell, the bin tools, MCP tools), in any text encoding and in docx, xlsx, gzip and PDF files; and at **session start** (including after a long conversation is compacted) Claude is told which stage is next and to re-read the inputs and rules.
@@ -333,7 +342,7 @@ This is a **Claude Code** plugin. What matters is that Claude Code is running it
 - **ECI connectors** (Lore, Atlassian, Microsoft 365, BuildBetter): in the desktop app they come from your claude.ai organisation; in the CLI or an editor, check with `/mcp` that they're connected. If one is missing, the plugin records it as a gap and carries on.
 - **How the interview looks:** dialogs in the desktop app and editor extensions, a selection prompt in the CLI. Same questions either way.
 
-To confirm a new setup, run `/reload-plugins` after installing: it should report eci-analyze-app with 13 skills, 6 agents and its hooks (plus anything else you have installed).
+To confirm a new setup, run `/reload-plugins` after installing: it should report eci-analyze-app with 14 skills, 6 agents and its hooks (plus anything else you have installed).
 
 ## Usage dashboard
 

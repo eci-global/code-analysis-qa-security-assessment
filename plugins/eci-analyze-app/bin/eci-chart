@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+// eci-chart — colourful markdown charts for chat responses (shared rule 24, references/response-style.md), the
+// same on every machine. Prints markdown to paste into the reply as it is. Read-only; changes nothing.
+//
+// USAGE
+//   eci-chart bar   <label=value> ...  [--title <t>] [--label <col>] [--value <col>] [--width 10] [--share]
+//                    a bar chart as a table; severity, wave (Now/Next/Later) and status labels get their colour
+//   eci-chart strip <label=value> ...   one coloured square per item, e.g. findings by severity: 🟥🟧🟧🟨🟨🟨
+//   eci-chart gauge <percent> [--label <t>]   🟩🟩🟩🟩🟩🟩🟩⬜⬜⬜ 73%
+//   eci-chart spark <n> <n> ...         ▁▃▅█ (a trend in one line)
+//   eci-chart stages [<state.json>]     A🟢 S🟢 T⚪ M⚪ C⚪ (default: analysis/state.json of the work folder)
+//   eci-chart table <file.json|->       an array of objects as a markdown table; status and severity words get chips
+//   eci-chart chip <word>               🟢 done, 🟥 Critical, 🟧 Next ...
+//   eci-chart banner <title> [<sub>]    the ECI logo line and a title, to open the wizard and main responses
+// EXIT 0, or 2 on bad usage.
+'use strict';
+const fs = require('fs'), path = require('path');
+const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
+const S = require(path.join(__dirname, '..', 'tools', 'eci-style.js'));
+const a = L.args(process.argv.slice(2)); const [cmd, ...rest] = a._;
+const pairs = () => rest.map(x => { const i = x.lastIndexOf('='); return i > 0 ? [x.slice(0, i), Number(x.slice(i + 1)) || 0] : null; }).filter(Boolean);
+const usage = () => { console.error('usage: eci-chart bar|strip|gauge|spark|stages|table|chip|banner ... (see the header of this file)'); process.exit(2); };
+
+switch (cmd) {
+  case 'bar': { const p = pairs(); if (!p.length) usage();
+    console.log(S.barTable(p, { title: a.title === true ? '' : a.title || '', label: a.label, value: a.value, width: Number(a.width) || 10, share: !!a.share })); break; }
+  case 'strip': { const p = pairs(); if (!p.length) usage();
+    console.log(`${S.strip(p)}  ${p.map(([l, n]) => `${S.colourFor(l)} ${l} ${n}`).join(' · ')}`); break; }
+  case 'gauge': if (!rest.length) usage(); console.log(`${a.label && a.label !== true ? a.label + ' ' : ''}${S.gauge(rest[0])}`); break;
+  case 'spark': if (!rest.length) usage(); console.log(S.spark(rest)); break;
+  case 'stages': { let f = rest[0]; if (!f) { const W = L.findWorkDir(); f = W && path.join(W, 'analysis', 'state.json'); }
+    let st = null; try { st = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
+    console.log(S.stages(st)); break; }
+  case 'table': { if (!rest.length) usage();
+    const raw = rest[0] === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(rest[0], 'utf8'); let rows = JSON.parse(raw);
+    if (!Array.isArray(rows)) rows = [rows]; const head = [...new Set(rows.flatMap(r => Object.keys(r || {})))];
+    console.log(S.table(head, rows.map(r => head.map(h => { const v = r[h]; return typeof v === 'object' && v ? JSON.stringify(v) : S.chip(v == null ? '' : v); })))); break; }
+  case 'chip': if (!rest.length) usage(); console.log(rest.map(w => S.chip(w, '🔵')).join(' ')); break;
+  case 'banner': if (!rest.length) usage(); console.log(S.banner(rest[0], rest[1])); break;
+  default: usage();
+}

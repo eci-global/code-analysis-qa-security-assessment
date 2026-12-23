@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+// eci-setup-check — the machine side of the setup wizard (/eci-analyze-app:setup, references/setup-wizard.md).
+// Checks what this computer has and can reach: tools, the plugin and its ECI companions, the plugin repo and the
+// group repos on GitHub, the chosen app's product repo, and lists the approved apps with their progress. Every
+// problem comes with the fix: a command or a link. Read-only: git ls-remote and read-only git reads only; it never
+// clones, pulls, installs or signs in. Connectors (Lore, Jira, Microsoft 365, ...) are checked by Claude in the
+// session, not here.
+//
+// USAGE
+//   eci-setup-check [--clone <dir>] [--group <url>[,<url>]] [--app <key>] [--json] [--html <file>] [--save]
+//                   [--record <file>] [--offline]
+//     --clone   a group clone (default: found from the current folder, then the clones remembered in the record)
+//     --group   group repo URL(s) to check access to (github.com/eci-global/...)
+//     --app     the app to check (default: the app folder you are in)
+//     --html    also write a branded readiness page (the ECI logo, colours, links) to this file
+//     --save    remember the result and the group clones in the setup record
+//     --record  the setup record (default: <claude config>/eci-analyze-app/setup.json)
+//     --offline skip every network check (tests)
+// EXIT 0 = ready (no FAIL), 1 = at least one FAIL. Text output is colourful markdown (shared rule 24).
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os'), { spawnSync } = require('child_process');
+const L = require(path.join(__dirname, '..', 'tools', 'eci-lib.js'));
+const G = require(path.join(__dirname, '..', 'tools', 'eci-group.js'));
+const S = require(path.join(__dirname, '..', 'tools', 'eci-style.js'));
+const a = L.args(process.argv.slice(2));
+const rj = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const run = (cmd, args, o = {}) => { const r = spawnSync(cmd, args, { encoding: 'utf8', timeout: o.timeout || 30000, windowsHide: true, cwd: o.cwd,
+  env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' } });
+  return { ok: r.status === 0, out: (r.stdout || '').trim(), err: (r.stderr || '').trim() + (r.error ? String(r.error.message) : '') }; };
+const VER = (rj(path.join(L.PLUGIN_ROOT, '.claude-plugin', 'plugin.json')) || {}).version || '';
+const PLUGIN_REPO = 'https://github.com/eci-global/code-analysis-qa-security-assessment';
+const FORGE_REPO = 'eci-global/eci-enterprise-forge';
+const home = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+const recordFile = a.record && a.record !== true ? path.resolve(a.record) : path.join(home, 'eci-analyze-app', 'setup.json');
+const record = rj(recordFile) || {};
+const offline = !!a.offline;
+const checks = [];
+const add = (area, check, status, detail, fix = '', link = '') => checks.push({ area, check, status, detail, fix, link });
+
+// ---- 1. tools on this machine
+const nodeMajor = parseInt(process.versions.node, 10);
+add('Tools', 'Node.js 18+', nodeMajor >= 18 ? 'ok' : 'fail', `Node.js ${process.versions.node}`, nodeMajor >= 18 ? '' : 'Install Node.js 18 or later (LTS)', 'https://nodejs.org/en/download');
+const gitV = run('git', ['--version']);
+add('Tools', 'git', gitV.ok ? 'ok' : 'fail', gitV.ok ? gitV.out.replace(/^git version /, 'git ') : 'not found', gitV.ok ? '' : 'Install git', 'https://git-scm.com/downloads');
+const gh = run('gh', ['--version']); let ghAuthed = false;
+if (gh.ok) { ghAuthed = run('gh', ['auth', 'status']).ok; add('Tools', 'GitHub CLI (optional)', ghAuthed ? 'ok' : 'warn', ghAuthed ? 'signed in' : 'installed, not signed in', ghAuthed ? '' : 'Run: gh auth login', 'https://cli.github.com/manual/gh_auth_login'); }
+else add('Tools', 'GitHub CLI (optional)', 'warn', 'not installed: git still works through Git Credential Manager', 'Optional: install it, then gh auth login (lets the wizard find your group repos)', 'https://cli.github.com');
+const browsers = [process.env.ECI_BROWSER, process.env.CHROME_PATH,
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/microsoft-edge', '/usr/bin/google-chrome', '/usr/bin/chromium', process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe')].filter(Boolean);
+const br = browsers.find(b => { try { return fs.existsSync(b); } catch { return false; } });
+add('Tools', 'Edge or Chrome (render check)', br ? 'ok' : 'warn', br ? path.basename(br) : 'not found', br ? '' : 'Install Microsoft Edge or Google Chrome, or set ECI_BROWSER', 'https://www.microsoft.com/edge');
+
+// ---- 2. the plugin and its companions
+const plugDir = path.join(home, 'plugins'); const inst = rj(path.join(plugDir, 'installed_plugins.json')) || {}; const ip = Object.keys(inst.plugins || {});
+let mkt = null; try { for (const m of fs.readdirSync(path.join(plugDir, 'marketplaces'))) { const d = path.join(plugDir, 'marketplaces', m); const v = (rj(path.join(d, 'plugins', 'eci-analyze-app', '.claude-plugin', 'plugin.json')) || {}).version; if (v) mkt = { name: m, dir: d, version: v }; } } catch {}
+add('Plugin', 'eci-analyze-app', 'ok', `version ${VER} running`);
+if (!offline) {
+  const rem = run('git', ['ls-remote', PLUGIN_REPO + '.git', 'refs/heads/main'], { timeout: 45000 });
+  if (!rem.ok) add('Plugin', 'Plugin repo on GitHub', 'fail', 'cannot read it: not signed in to GitHub, or no access', 'Sign in to GitHub with git (gh auth login), then ask the plugin repo admin for read access', PLUGIN_REPO);
+  else { const head = rem.out.split(/\s+/)[0]; const local = mkt ? run('git', ['-C', mkt.dir, 'rev-parse', 'HEAD']).out : '';
+    const fresh = local && head && local === head;
+    add('Plugin', 'Up to date with GitHub', fresh ? 'ok' : 'warn', fresh ? `marketplace copy is at the latest commit ${head.slice(0, 7)}` : `GitHub has ${head.slice(0, 7)}, this machine has ${(local || 'none').slice(0, 7)}`,
+      fresh ? '' : `Run /plugin marketplace update ${mkt ? mkt.name : 'eci-code-assessment'}, then /reload-plugins`, PLUGIN_REPO + '/blob/main/CHANGELOG.md'); }
+}
+if (mkt && mkt.version !== VER) add('Plugin', 'Running the newest copy', 'warn', `this session runs ${VER}, the machine has ${mkt.version}`, 'Update eci-analyze-app in /plugin (Installed tab), then /reload-plugins');
+const old = ip.filter(k => /^analyze-app@/.test(k));
+if (old.length) add('Plugin', 'Old name removed', 'warn', `${old.join(', ')} is still installed`, `Run /plugin uninstall ${old[0]}`);
+const forge = ip.find(k => /^eci-enterprise-forge@/.test(k));
+add('Plugin', 'eci-enterprise-forge (companion)', forge ? 'ok' : 'warn', forge ? 'installed: ECI standards, reviews and Lore skills' : 'not installed (recommended for ECI work)',
+  forge ? '' : `Run /plugin marketplace add ${FORGE_REPO}, then /plugin install eci-enterprise-forge@eci-enterprise-forge-marketplace, then /reload-plugins`, `https://github.com/${FORGE_REPO}`);
+
+// ---- 3. group repos and clones
+const clones = new Set(); const here = G.findGroupRoot(process.cwd()); if (here) clones.add(here);
+if (a.clone && a.clone !== true) { const r = G.findGroupRoot(path.resolve(a.clone)); if (r) clones.add(r); else add('Group repo', `Clone ${a.clone}`, 'fail', 'not a clone of a group repo (no .eci-group.json)', 'Clone the group repo with the wizard, or point at its folder'); }
+for (const g of record.groups || []) if (g.clone && G.findGroupRoot(g.clone)) clones.add(G.findGroupRoot(g.clone));
+const urls = new Set(String(a.group && a.group !== true ? a.group : '').split(',').map(s => s.trim()).filter(Boolean));
+for (const g of record.groups || []) if (g.url) urls.add(g.url);
+const groups = [];
+for (const root of clones) { const o = G.originUrl(root); const rm = G.parseRemote(o); const meta = rj(path.join(root, G.GROUP_FILE)) || {};
+  groups.push({ root, url: rm ? `https://github.com/${rm.org}/${rm.repo}` : o, group: meta.group || path.basename(root), admins: meta.admins || [] }); }
+for (const u of urls) { const rm = G.parseRemote(u); if (!rm) continue; const url = `https://github.com/${rm.org}/${rm.repo}`; if (!groups.some(g => g.url.toLowerCase() === url.toLowerCase())) groups.push({ root: null, url, group: rm.repo, admins: [] }); }
+// discovery: group repos you can see, by their GitHub topic (needs the GitHub CLI)
+if (!offline && ghAuthed) { const s = run('gh', ['search', 'repos', '--owner', G.ALLOWED_ORG, '--topic', 'eci-analyze-group', '--json', 'name,url', '--limit', '50'], { timeout: 45000 });
+  if (s.ok) { try { for (const r of JSON.parse(s.out)) if (!groups.some(g => g.url.toLowerCase() === String(r.url).toLowerCase())) groups.push({ root: null, url: r.url, group: r.name, admins: [], discovered: true }); } catch {} } }
+if (!groups.length) add('Group repo', 'A group repo', 'warn', 'none found on this machine yet', 'Give the wizard your group repo URL (github.com/eci-global/<group>); your admin can send it');
+for (const g of groups) {
+  const rm = G.parseRemote(g.url); const allowed = G.allowedRemote(rm);
+  if (!allowed) { add('Group repo', g.group, 'fail', `${g.url} is not under github.com/${G.ALLOWED_ORG}`, 'Only group repos under eci-global are recognised'); g.access = false; continue; }
+  if (offline) { g.access = null; } else { const r = run('git', ['ls-remote', '--heads', g.url + '.git', G.MAIN], { timeout: 45000 }); g.access = r.ok && /refs\/heads\/main/.test(r.out); }
+  const who = g.admins.length ? ` (admin: ${g.admins.map(x => '@' + x).join(', ')})` : '';
+  if (g.access === false) add('Group repo', g.group, 'fail', 'no access, or not signed in to GitHub', `${G.CONTACT}${who}`, g.url);
+  else add('Group repo', g.group, g.access ? 'ok' : 'skip', `${g.access ? 'access OK' : 'not checked (offline)'}${g.root ? `; cloned at ${g.root}` : '; not cloned yet'}`, g.root ? '' : 'The wizard can clone it for you', g.url);
+}
+
+// ---- 4. the approved apps in each clone, with their progress on main
+const SEV = ['Critical', 'High', 'Medium', 'Low'];
+for (const g of groups) { if (!g.root) continue; g.apps = [];
+  for (const app of G.listApps(g.root)) {
+    const meta = G.showJson(g.root, G.mainRef(), `${app}/${G.APP_FILE}`) || {};
+    const st = G.showJson(g.root, G.mainRef(), `${app}/analysis/state.json`) || null;
+    const card = G.showJson(g.root, G.mainRef(), `${app}/analysis/app-card.json`) || null;
+    const files = G.git(g.root, ['ls-tree', '-r', '--name-only', G.mainRef(), '--', `${app}/analysis`]).out.split(/\r?\n/).filter(Boolean).length;
+    const last = G.git(g.root, ['log', '-1', '--format=%cs', G.mainRef(), '--', app]).out;
+    const sev = card && card.security && card.security.open_by_severity ? SEV.map(s => [s, card.security.open_by_severity[s] || 0]) : null;
+    const local = fs.existsSync(path.join(g.root, app, 'repo', '.git'));
+    g.apps.push({ app, name: meta.display_name || app, repo_url: meta.repo_url || '', branch: meta.branch || '', stages: S.stages(st),
+      state: st ? (st.status || 'in progress') : (files ? 'reports, no progress file' : 'not started'), reports: files, updated: last, open_by_severity: sev, card: card ? card.generated : null, code_here: local });
+  }
+}
+
+// ---- 5. the chosen app: approved, its product repo reachable, code and branch
+const pick = a.app && a.app !== true ? a.app : (here ? G.appKeyFor(here, process.cwd()) : '');
+if (pick) { const g = groups.find(x => x.root && (x.apps || []).some(p => p.app === pick)); const ap = g && g.apps.find(p => p.app === pick);
+  if (!ap) add('App', pick, 'fail', 'not an approved app in your group clones', G.CONTACT);
+  else {
+    add('App', `${ap.name} approved`, 'ok', `${ap.app} in ${g.group}; ${ap.stages}`);
+    if (!ap.repo_url) add('App', 'Product repo URL', 'warn', 'not set in the app\'s .eci-app.json', 'start will ask for it; the admin can add it on main');
+    else if (!offline) { const r = run('git', ['ls-remote', '--heads', ap.repo_url], { timeout: 60000 });
+      add('App', 'Product repo access', r.ok ? 'ok' : 'fail', r.ok ? `can read ${ap.repo_url}` : `cannot read ${ap.repo_url}`, r.ok ? '' : 'Sign in to that git host (Git Credential Manager signs in on the first git command), or request access to the project', ap.repo_url); }
+    add('App', 'Product code on this machine', ap.code_here ? 'ok' : 'warn', ap.code_here ? `${path.join(g.root, ap.app, 'repo')}` : 'not cloned yet', ap.code_here ? '' : 'start clones it into <app>/repo when it needs it (git-ignored)');
+    const b = G.git(g.root, ['rev-parse', '--abbrev-ref', 'HEAD']).out;
+    add('App', 'Working branch', b && b !== G.MAIN ? 'ok' : 'warn', b ? `on ${b}` : 'unknown', b === G.MAIN ? `Run: git -C "${g.root}" switch -c ${ap.app}/update-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}` : '');
+  } }
+
+// ---- result
+const n = s => checks.filter(c => c.status === s).length;
+const scored = checks.filter(c => c.status !== 'skip'); const pct = scored.length ? Math.round(scored.filter(c => c.status === 'ok').length / scored.length * 100) : 0;
+const result = { version: VER, date: new Date().toISOString(), ready: n('fail') === 0, score: pct, counts: { ok: n('ok'), warn: n('warn'), fail: n('fail'), skip: n('skip') },
+  logo: S.LOGO, logo_url: S.fileUrl(S.LOGO), record: recordFile, checks, groups: groups.map(({ root, url, group, admins, access, apps, discovered }) => ({ group, url, clone: root, admins, access, discovered: !!discovered, apps: apps || [] })) };
+
+if (a.save) { const keep = { version: VER, date: result.date, ready: result.ready, score: pct, counts: result.counts,
+    groups: result.groups.map(g => ({ group: g.group, url: g.url, clone: g.clone })), last_app: pick || record.last_app || null };
+  try { fs.mkdirSync(path.dirname(recordFile), { recursive: true }); fs.writeFileSync(recordFile, JSON.stringify(keep, null, 1)); } catch (e) { console.error('could not save the setup record: ' + e.message); } }
+
+if (a.html && a.html !== true) {
+  const esc = L.esc, logo = (() => { try { return 'data:image/png;base64,' + fs.readFileSync(S.LOGO_DARK).toString('base64'); } catch { return ''; } })();
+  const col = { ok: '#15803D', warn: '#B45309', fail: '#DC2626', skip: '#6B7280' }, word = { ok: 'Ready', warn: 'Check', fail: 'Fix', skip: 'Skipped' };
+  const rows = checks.map(c => `<tr><td>${esc(c.area)}</td><td>${esc(c.check)}</td><td><span class="b" style="background:${col[c.status]}">${word[c.status]}</span></td><td>${esc(c.detail)}</td><td>${esc(c.fix)}${c.link ? ` <a href="${esc(c.link)}">open</a>` : ''}</td></tr>`).join('');
+  const apps = result.groups.flatMap(g => g.apps.map(p => `<tr><td>${esc(g.group)}</td><td><b>${esc(p.name)}</b><br><small>${esc(p.app)}</small></td><td>${esc(p.stages)}</td><td>${esc(p.state)}</td><td>${p.reports}</td><td>${esc(p.updated || '')}</td></tr>`)).join('');
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>eci-analyze-app setup</title>
+<style>:root{color-scheme:light dark}body{margin:0;font:15px/1.55 Inter,'Segoe UI',system-ui,sans-serif;background:light-dark(#fff,#101216);color:light-dark(#14161a,#eceef2)}
+header{background:#14161a;color:#fff;padding:28px max(5vw,16px)}header img{width:88px;display:block;margin-bottom:14px}h1{margin:0 0 6px;font-size:30px}header p{margin:0;color:#c9cdd4}
+main{padding:24px max(5vw,16px);max-width:1200px}.g{height:14px;border-radius:7px;background:light-dark(#e5e7eb,#2a2e37);overflow:hidden;margin:6px 0 4px}.g i{display:block;height:100%;background:${pct >= 80 ? '#15803D' : pct >= 50 ? '#D97706' : '#DC2626'};width:${pct}%}
+.k{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 22px}.k b{font-size:26px;display:block}table{width:100%;border-collapse:collapse;margin:8px 0 26px}th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid light-dark(#e2e4e9,#2a2e37)}
+th{font-size:13px;color:light-dark(#585e69,#a3a9b4)}.b{color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}a{color:#F22A2A}.scroll{overflow-x:auto}</style></head><body>
+<header>${logo ? `<img src="${logo}" alt="ECI">` : ''}<h1>eci-analyze-app setup</h1><p>Version ${esc(VER)} · checked ${esc(result.date.slice(0, 16).replace('T', ' '))}</p></header><main>
+<h2>Readiness ${pct}%</h2><div class="g"><i></i></div><div class="k"><span><b style="color:#15803D">${n('ok')}</b>ready</span><span><b style="color:#B45309">${n('warn')}</b>to check</span><span><b style="color:#DC2626">${n('fail')}</b>to fix</span></div>
+<div class="scroll"><table><thead><tr><th>Area</th><th>Check</th><th>Status</th><th>Detail</th><th>Fix</th></tr></thead><tbody>${rows}</tbody></table></div>
+${apps ? `<h2>Approved apps</h2><div class="scroll"><table><thead><tr><th>Group</th><th>App</th><th>Stages</th><th>State</th><th>Report files</th><th>Last update</th></tr></thead><tbody>${apps}</tbody></table></div>` : ''}
+<p><small>Connectors (Lore, Jira and Confluence, Microsoft 365, GitHub) are checked by Claude in the session; see the chat.</small></p></main></body></html>`;
+  try { fs.mkdirSync(path.dirname(path.resolve(a.html)), { recursive: true }); fs.writeFileSync(path.resolve(a.html), html); result.html = path.resolve(a.html); } catch (e) { console.error('could not write the page: ' + e.message); }
+}
+
+if (a.json) { console.log(JSON.stringify(result, null, 1)); process.exit(result.ready ? 0 : 1); }
+const out = [S.banner('eci-analyze-app setup', `Version ${VER} · readiness ${S.gauge(pct)} · 🟢 ${n('ok')} ready · 🟡 ${n('warn')} to check · 🔴 ${n('fail')} to fix`), ''];
+for (const area of [...new Set(checks.map(c => c.area))]) {
+  out.push(`### ${area}`, S.table(['', 'Check', 'Detail', 'Fix'], checks.filter(c => c.area === area).map(c => [S.STATUS[c.status], c.check, c.detail, [c.fix, c.link && (c.status !== 'ok' || /Group repo|App/.test(c.area)) ? `[open](${c.link})` : ''].filter(Boolean).join(' ')])), '');
+}
+for (const g of result.groups) if (g.apps.length) out.push(`### Approved apps in ${g.group}`, S.table(['App', 'Stages', 'State', 'Reports', 'Updated'], g.apps.map(p => [`**${p.name}** \`${p.app}\``, p.stages, p.state, p.reports, p.updated || ''])), '');
+if (result.html) out.push(`Readiness page with the ECI logo: [open](${S.fileUrl(result.html)})`);
+console.log(out.join('\n'));
+process.exit(result.ready ? 0 : 1);
