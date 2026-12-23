@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.3
+The group repo's pull-request check no longer needs an organization owner.
+- **Deploy key instead of a token.** `eci-group-check` reads the plugin repo with a read-only deploy key (`ECI_PLUGIN_DEPLOY_KEY`), which the plugin repo's admin can add. The fine-grained token it used before needs an organization owner's approval in organizations that require it. `docs/admin.md` gives the three steps (make the key pair, add the public key to the plugin repo, add the private key as the group repo's secret).
+- **Admin guide:** a group with one admin keeps "bypass" allowed on main, because GitHub never lets you approve your own pull request; "Allow forking" greyed out means the organization already blocks forks.
+
 ## 0.28.2
 The `plugin-eval` CI's `tools` job passes again on Linux. It had failed on every push to main since 0.23.0.
 - **Bar values are no longer cut off.** On a horizontal `bars` slide the value column was a fixed 120px. With the wider fonts most Linux machines fall back to (DejaVu Sans), a value such as "310 commits" is 123px, so it was clipped and eci-render-check rightly failed slide 6 of the example deck ("content does not fit … +3px"). The column now grows to fit its value (`minmax(120px, max-content)`), so the deck looks the same on Windows, macOS and Linux. The check itself is unchanged.
